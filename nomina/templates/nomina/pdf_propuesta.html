@@ -40,7 +40,7 @@ vive en esta plantilla, y un componente no capturado no aparece.
   <tbody>{% for b in horario %}<tr><td>{{ b.bloque }}</td><td>{{ b.horas }}</td></tr>{% endfor %}</tbody>
 </table>
 <p class="doc-texto">Un día antes recibes por WhatsApp la lista de citas del día siguiente, con la hora, el nombre de la persona y cuántos asisten. Por ejemplo, el domingo por la tarde te llega la agenda del lunes.</p>
-<p class="doc-texto">Cada visita en la que el visitante se presenta se paga a {{ condiciones.pago_visita|moneda }}, contrate o no, hasta {{ condiciones.tope_visitas_semana }} visitas pagadas por semana ({{ tope_semanal|moneda }}). Las visitas adicionales de esa semana no tienen pago por visita, pero si esa persona contrata, tu comisión se paga completa.</p>
+<p class="doc-texto">Cada visita en la que el visitante se presenta se paga a {{ condiciones.pago_visita|moneda }}, contrate o no, hasta {{ condiciones.tope_visitas_semana }} visitas por semana ({{ tope_semanal|moneda }}). A partir de la visita {{ condiciones.tope_visitas_semana|add:1 }} de la semana ya no hay pago por visita, pero <strong>la comisión por contratación se paga siempre</strong>, sin importar cuántas visitas lleves.</p>
 {% endif %}
 
 {% if escalones %}
