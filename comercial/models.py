@@ -699,6 +699,16 @@ class Cotizacion(models.Model):
             "anteriores al ISH quedan en 0 y ahí se quedan."
         ),
     )
+    tipo_persona_aplicada = models.CharField(
+        max_length=10, choices=[('FISICA', 'Física'), ('MORAL', 'Moral')], blank=True, editable=False,
+        verbose_name='Tipo de persona aplicado',
+        help_text=(
+            "Tipo de persona con el que se calculó la retención de ISR. Sigue al "
+            "cliente mientras la cotización está en Borrador o Cotizada; después "
+            "queda fijo, igual que la tasa de ISH: si el cliente da un RFC de "
+            "persona moral ya pagada su reservación, el precio no cambia solo."
+        ),
+    )
     retencion_isr = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name='Retención ISR')
     retencion_iva = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name='Retención IVA')
     precio_final = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
@@ -767,6 +777,23 @@ class Cotizacion(models.Model):
     # Estados que todavía no apartan la fecha: el rango solo se bloquea en
     # CONFIRMADA (ver `comercial.disponibilidad`).
     ESTADOS_SIN_APARTAR = ('BORRADOR', 'COTIZADA')
+
+    # Estados en los que el precio aún sigue a los costos y al cliente. Fuera de
+    # ellos el precio quedó sellado (Rutina Operativa 2026-12-01, R1): la barra
+    # solo se recotiza si alguien cambia a propósito sus datos y la retención usa
+    # `tipo_persona_aplicada`. Si aun así cambia el precio de una venta, se avisa.
+    ESTADOS_PRECIO_ABIERTO = ('BORRADOR', 'COTIZADA')
+    ESTADOS_AVISO_CAMBIO_PRECIO = ('CONFIRMADA', 'EJECUTADA', 'CERRADA')
+
+    # Lo que lee `CalculadoraBarraService`: con el precio sellado, la barra solo
+    # se recotiza si cambia alguno de estos (nunca por el costo de un insumo).
+    CAMPOS_BARRA = (
+        'num_personas', 'horas_servicio', 'clima', 'factor_utilidad_barra',
+        'incluye_refrescos', 'incluye_cerveza', 'incluye_licor_nacional', 'incluye_licor_premium',
+        'incluye_cocteleria_basica', 'incluye_cocteleria_premium',
+        'insumo_hielo_id', 'insumo_refresco_id', 'insumo_agua_id', 'insumo_alcohol_basico_id',
+        'insumo_alcohol_premium_id', 'insumo_barman_id', 'insumo_auxiliar_id',
+    )
 
     # Porcentaje del total que confirma la cotización en automático al entrar
     # un pago (`confirmar_por_pago`) cuando PORCENTAJE_ANTICIPO_MINIMO no está
@@ -1059,7 +1086,9 @@ class Cotizacion(models.Model):
         # decimal). Para el IVA ambos coinciden siempre: con una base de dos
         # decimales, base*0.16 nunca cae en un empate .005.
         self.iva = impuestos.iva_de(base)
-        if self.cliente.tipo_persona == 'MORAL':
+        if self.estado in self.ESTADOS_PRECIO_ABIERTO or not self.tipo_persona_aplicada:
+            self.tipo_persona_aplicada = self.cliente.tipo_persona
+        if self.tipo_persona_aplicada == 'MORAL':
             self.retencion_isr = impuestos.ret_isr_de(base)
             self.retencion_iva = Decimal('0.00')
         else:
@@ -1139,17 +1168,25 @@ class Cotizacion(models.Model):
             if self.tipo_servicio == 'HOSPEDAJE' and (
                     self._state.adding or self.estado == 'BORRADOR'):
                 self.tasa_ish_aplicada = impuestos.tasa_ish()
-            super().save(*args, **kwargs)
             # Un guardado que solo cambia estado/auditoría no debe recalcular
             # precios: `actualizar_item_cotizacion` recotiza la barra con los
             # costos de HOY, y hacerlo al confirmar por pago, al cancelar o al
             # subir la INE movía el precio de algo que el cliente ya aceptó.
             update_fields = kwargs.get('update_fields')
+            barra_antes = None
+            if (not self._state.adding and update_fields is None
+                    and self.estado not in self.ESTADOS_PRECIO_ABIERTO):
+                barra_antes = Cotizacion.objects.filter(pk=self.pk).values(*self.CAMPOS_BARRA).first()
+            super().save(*args, **kwargs)
             if not self.es_historica and (
                     update_fields is None
                     or not set(update_fields) <= self.CAMPOS_SIN_EFECTO_EN_PRECIO):
-                from .services import actualizar_item_cotizacion
-                actualizar_item_cotizacion(self)
+                # Con el precio sellado, la barra solo se recotiza si cambió a
+                # propósito algo de lo que la calcula (personas, horas, bebidas…).
+                if barra_antes is None or any(
+                        getattr(self, campo) != barra_antes[campo] for campo in self.CAMPOS_BARRA):
+                    from .services import actualizar_item_cotizacion
+                    actualizar_item_cotizacion(self)
                 self.persistir_totales()
             try:
                 from .models import PortalCliente
@@ -1172,14 +1209,32 @@ class Cotizacion(models.Model):
         if self.es_historica:
             return
         from .services_descuentos import DescuentoService
-        self.descuento = Cotizacion.objects.filter(pk=self.pk).values_list('descuento', flat=True).get()
+        self.descuento, precio_antes, estado = Cotizacion.objects.filter(pk=self.pk).values_list(
+            'descuento', 'precio_final', 'estado').get()
         DescuentoService.recalcular(self)
         self.calcular_totales()
         Cotizacion.objects.filter(pk=self.pk).update(
             descuento=self.descuento, subtotal=self.subtotal, iva=self.iva,
-            impuesto_hospedaje=self.impuesto_hospedaje,
+            impuesto_hospedaje=self.impuesto_hospedaje, tipo_persona_aplicada=self.tipo_persona_aplicada,
             retencion_isr=self.retencion_isr, retencion_iva=self.retencion_iva,
             precio_final=self.precio_final,
+        )
+        if estado in self.ESTADOS_AVISO_CAMBIO_PRECIO and self.precio_final != precio_antes:
+            self._avisar_cambio_de_precio(precio_antes)
+
+    def _avisar_cambio_de_precio(self, precio_antes):
+        """Pendiente NORMAL a Dirección: cambió el precio de una venta ya confirmada."""
+        from comunicacion.services_pendientes import registrar_pendiente
+        registrar_pendiente(
+            titulo=f'Cambió el precio de COT-{self.pk:03d}, ya confirmada',
+            rol='DIRECCION', tipo='ALERTA', severidad='NORMAL', objeto=self,
+            detalle='\n'.join([
+                f'Antes: ${precio_antes:,.2f}',
+                f'Ahora: ${self.precio_final:,.2f}',
+                f'Saldo por cobrar: ${self.saldo_pendiente():,.2f}',
+                'Revisa que el cambio fue a propósito y avísale al cliente.',
+            ]),
+            clave_idempotencia=f'precio_cotizacion:{self.pk}:{precio_antes}:{self.precio_final}',
         )
 
     def total_pagado(self):

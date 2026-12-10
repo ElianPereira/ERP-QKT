@@ -285,6 +285,15 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-10 — **Precio sellado de una venta confirmada** (R1 de la Rutina Operativa 2026-12-01, PR #523; aprobado por el
+  propietario; sin zonas restringidas; migración `comercial.0128`: un campo + llenado desde lo guardado). Fuera de
+  `ESTADOS_PRECIO_ABIERTO` (BORRADOR/COTIZADA) un guardado completo ya no recotiza la barra con los costos de hoy: solo si
+  cambió algo de `CAMPOS_BARRA` (personas, horas, bebidas, clima, insumos elegidos). La retención de ISR usa
+  `tipo_persona_aplicada`, que sigue al cliente mientras el precio está abierto y luego queda fijo (la migración lo sella
+  con lo ya calculado: `retencion_isr > 0` = MORAL). `persistir_totales` es la única ruta que cambia precios (el
+  `save_formset` del admin ya la usa) y, si el `precio_final` de una CONFIRMADA/EJECUTADA/CERRADA cambia, deja un
+  `Pendiente` NORMAL a DIRECCION con antes, después y saldo (idempotente por cotización y montos).
+
 - 2026-11-25 — **La «Hoja del evento» se fusionó con la Hoja de operación** (PR #517 llegó a `main` con el mismo propósito mientras
   esta rama esperaba merge). Se quedó la de `operaciones/services_hoja.py` (PRE/DURANTE/POST, sin datos fiscales) y se retiró la
   duplicada `comercial/services_hoja_evento.py`. Lo que aportaba la otra quedó integrado: «Contactos» trae el encargado (o suplente) y

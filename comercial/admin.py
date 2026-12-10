@@ -1043,12 +1043,7 @@ class CotizacionAdmin(admin.ModelAdmin):
         formset.save_m2m()
         cot = formset.instance
         if isinstance(cot, Cotizacion):
-            cot.calcular_totales()
-            Cotizacion.objects.filter(pk=cot.pk).update(
-                subtotal=cot.subtotal, iva=cot.iva,
-                retencion_isr=cot.retencion_isr, retencion_iva=cot.retencion_iva,
-                precio_final=cot.precio_final
-            )
+            cot.persistir_totales()
 
     def ver_contrato(self, obj):
         # Va al formulario intermedio (no genera nada todavía) — ahí se ven
