@@ -263,6 +263,14 @@ class PropuestaPdfTest(TestCase):
             self.assertIn(esperado, texto)
         self.assertNotIn('$350.00', texto)
 
+    def test_aclara_que_el_tope_semanal_no_limita_la_comision(self):
+        texto = ' '.join(texto_pdf(services_documentos.pdf_propuesta(condiciones_completas(self.e))[0]).split())
+        self.assertIn('A partir de la visita 6 de la semana ya no hay pago por visita', texto)
+        self.assertIn('la comisión por contratación se paga siempre', texto)
+        c = condiciones_completas(Empleado.objects.create(nombre='Otra', puesto='VENTAS'), tope_visitas_semana=3)
+        texto = ' '.join(texto_pdf(services_documentos.pdf_propuesta(c)[0]).split())
+        self.assertIn('A partir de la visita 4 de la semana', texto)
+
     def test_solo_los_componentes_capturados(self):
         c = CondicionesPago.objects.create(empleado=self.e, vigente_desde=date(2026, 12, 1),
                                            pago_fijo=Decimal('1500.00'), pago_fijo_periodo='SEMANAL')
