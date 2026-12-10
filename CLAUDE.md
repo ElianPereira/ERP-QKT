@@ -285,6 +285,11 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-10 — **«Mis comisiones» daba 403 a Dirección y el 403 sacaba del ERP.** El enlace del menú se muestra con
+  `ventas.ver_mis_comisiones` y un superusuario tiene todos los permisos, pero no es vendedora: ahora un superusuario sin Empleado
+  VENTAS va a «Ventas» con un aviso (el resto sin Empleado sigue en 403). Las páginas de error mandan «Ir al inicio» a `/admin/` si
+  la ruta es del admin o el usuario es personal; el público (y el 500, sin request) sigue yendo a `quintakooxtanil.com`.
+
 - 2026-11-25 — **La «Hoja del evento» se fusionó con la Hoja de operación** (PR #517 llegó a `main` con el mismo propósito mientras
   esta rama esperaba merge). Se quedó la de `operaciones/services_hoja.py` (PRE/DURANTE/POST, sin datos fiscales) y se retiró la
   duplicada `comercial/services_hoja_evento.py`. Lo que aportaba la otra quedó integrado: «Contactos» trae el encargado (o suplente) y

@@ -62,3 +62,19 @@ class PaginasErrorTest(TestCase):
                 self.assertIn('https://wa.me/529991699191?text=', html)
                 self.assertIn(f'error%20{codigo}', html)
                 self.assertNotIn('529994457178', html)
+
+    def test_dentro_del_erp_ir_al_inicio_regresa_al_panel(self):
+        """Un 403 dentro de /admin/ no debe mandar al personal al sitio público (caso «Mis comisiones»)."""
+        from django.test import RequestFactory
+        rf = RequestFactory()
+        anonimo = type('Anonimo', (), {'is_staff': False})()
+        staff = type('Staff', (), {'is_staff': True})()
+        casos = (
+            (rf.get('/admin/ventas/algo/'), anonimo, '/admin/'),
+            (rf.get('/mi-evento/abc/'), staff, '/admin/'),
+            (rf.get('/mi-evento/abc/'), anonimo, 'https://quintakooxtanil.com/'),
+        )
+        for peticion, usuario, destino in casos:
+            with self.subTest(ruta=peticion.path, staff=usuario.is_staff):
+                html = get_template('403.html').render({'request': peticion, 'user': usuario})
+                self.assertIn(f'href="{destino}" class="btn btn-primary"', html)
