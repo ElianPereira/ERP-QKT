@@ -41,10 +41,12 @@ class TraspasosBase(TestCase):
         self.puente = ConfiguracionContable.obtener_cuenta('TRASPASOS_EN_TRANSITO')
         self.cobro = CuentaBancaria.objects.create(
             nombre='Ingresos', banco='BBVA', clabe='012345678901230001', numero_cuenta=NUM_COBRO,
-            cuenta_contable=self.contable_cobro, unidad_negocio=self.unidad, rol='COBRO')
+            cuenta_contable=self.contable_cobro, unidad_negocio=self.unidad, rol='COBRO',
+            fecha_saldo_inicial=date(2026, 1, 1))
         self.pago = CuentaBancaria.objects.create(
             nombre='Egresos', banco='BBVA', clabe='012345678901230002', numero_cuenta=NUM_PAGO,
-            cuenta_contable=self.contable_pago, unidad_negocio=self.unidad, rol='PAGO')
+            cuenta_contable=self.contable_pago, unidad_negocio=self.unidad, rol='PAGO',
+            fecha_saldo_inicial=date(2026, 1, 1))
         enviar = patch('comunicacion.services_pendientes._enviar_aviso')
         enviar.start()
         self.addCleanup(enviar.stop)
