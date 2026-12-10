@@ -17,6 +17,10 @@ Cotización nueva, pago recibido, visita por confirmar, llegada de un cliente, c
 3. Si no trae botón, abre el enlace, resuelve el caso en el sistema y vuelve a **Comunicación → Pendientes**.
 4. Marca el pendiente como resuelto: selecciónalo, elige **Resolver** en el menú de acciones y toca **Ejecutar**.
 
+:::rol DIRECCION
+El resumen de cada mañana numera los pendientes (por ejemplo **#12**). Los que ya atendiste se cierran sin entrar al sistema: escríbele a Kooxi desde tu número de Dirección «resuelve 12 y 15» o «resuelve todos». Kooxi te contesta cuántos cerró y cuántos quedan, y cada pendiente guarda la nota «Resuelto por WhatsApp desde Dirección». Si no recuerdas el número, pregúntale «¿qué pendientes tengo?».
+:::
+
 ### Cuánto tiempo tienes
 
 | Tipo | Plazo |

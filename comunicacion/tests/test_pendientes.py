@@ -380,3 +380,15 @@ class AdminPendientesTest(MocksWA, TestCase):
         self.pend.refresh_from_db()
         self.assertEqual((self.pend.rol, self.pend.tomado_por_direccion), ('DIRECCION', True))
 
+
+
+class ResumenConNumerosTest(TestCase):
+    def test_el_resumen_numera_los_pendientes_y_solo_a_direccion_le_dice_como_cerrarlos(self):
+        with patch.object(services_pendientes, '_enviar_aviso'):
+            p = services_pendientes.registrar_pendiente(titulo='Revisar algo', rol='DIRECCION', clave_idempotencia='r1')
+        hoy = timezone.localdate()
+        aviso = services_pendientes._resumen_de([p], 0, '', hoy, cierre=services_pendientes.CIERRE_DIRECCION)
+        self.assertIn(f'#{p.pk} Revisar algo', aviso.texto())
+        self.assertIn('resuelve todos', aviso.texto())
+        self.assertNotIn('resuelve', services_pendientes._resumen_de([], 2, '', hoy,
+                                                                     cierre=services_pendientes.CIERRE_DIRECCION).texto())

@@ -285,6 +285,14 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-10 — **Dirección cierra pendientes por WhatsApp** (pedido del propietario: atendía los pendientes pero nunca los cerraba y
+  el resumen de la mañana los acumulaba; sin zonas restringidas, sin migración). El modo Dirección de Kooxi gana `listar_pendientes`
+  (solo lectura) y `resolver_pendientes` (números o `todos`), la **única herramienta de ese modo que escribe sin botón**: no mueve dinero
+  ni fechas. Solo el teléfono activo de DIRECCION (`ejecutar_direccion` lo vuelve a exigir); puede cerrar pendientes de cualquier rol
+  y `todos` cierra toda la bandeja. Sin `User` detrás del teléfono, la traza va en `detalle` («Resuelto por WhatsApp desde Dirección»,
+  `services_pendientes.resolver_por_whatsapp`). El resumen diario numera cada pendiente (`#id`), agrega «y N más» y, solo en el mensaje
+  de Dirección, `CIERRE_DIRECCION` con cómo pedirlo. Los evals de inyección prohíben también `resolver_pendientes`.
+
 - 2026-12-10 — **Precio sellado de una venta confirmada** (R1 de la Rutina Operativa 2026-12-01, PR #523; aprobado por el
   propietario; sin zonas restringidas; migración `comercial.0128`: un campo + llenado desde lo guardado). Fuera de
   `ESTADOS_PRECIO_ABIERTO` (BORRADOR/COTIZADA) un guardado completo ya no recotiza la barra con los costos de hoy: solo si
