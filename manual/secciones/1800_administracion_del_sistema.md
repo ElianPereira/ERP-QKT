@@ -17,7 +17,7 @@ roles: [DIRECCION]
 
 2. **Baja de alguien**: desactiva su usuario; **no lo borres**.
 3. El usuario de **Dirección** es superusuario y pide código de verificación al entrar.
-4. Si cambias los permisos de los grupos, el equipo técnico corre `python manage.py crear_grupos_permisos`; **no corre solo con el deploy.**
+4. Los permisos de los grupos (Ventas, Contabilidad, Nómina, Vendedor) se vuelven a aplicar solos en cada actualización del sistema. **Un permiso que agregues a mano a uno de esos grupos se pierde en la siguiente actualización**: si una persona necesita algo extra, dáselo a su usuario, no al grupo.
 
 ### A quién le llegan los avisos
 

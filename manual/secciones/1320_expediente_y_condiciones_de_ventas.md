@@ -31,7 +31,7 @@ Solo puede haber **una versión aceptada** por empleado. Para cambiar algo, crea
 
 ### 4. Acceso al ERP
 
-- Crea su usuario del ERP y agrégalo al grupo **Vendedor**. Para correr los permisos del grupo, el equipo técnico ejecuta `crear_grupos_permisos`.
+- Crea su usuario del ERP y agrégalo al grupo **Vendedor**. Los permisos del grupo ya vienen listos.
 - **No se puede ligar el usuario al empleado** si no tiene el acuerdo firmado cargado.
 - Da de alta su **Responsable de Ventas** en **Comunicación → Responsables**, con su teléfono de WhatsApp, para que reciba los avisos de cotizaciones, visitas y prospectos. Su número debe contestar «ACEPTO» al mensaje que recibe.
 - Captura los **horarios de visita** en **Comunicación → Horarios**.
