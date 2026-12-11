@@ -35,4 +35,4 @@ Solo cuando el incidente involucre **datos fiscales o de pago** (RFC, razón soc
 
 Verifica que la causa quedó corregida (no solo contenida), que las credenciales rotadas funcionan en producción, y escribe el post-mortem: qué pasó, cuándo se detectó, cuánto tardó la contención y qué falló en el proceso.
 
-[CONFIRMAR: ¿Quién tiene acceso a Railway, Cloudflare y los demás paneles aparte de la Dirección y a quién se le llama a cualquier hora si la Dirección no contesta? ¿Hay un contacto técnico de guardia?]
+Solo la Dirección tiene acceso a Railway, Cloudflare y los demás paneles. No hay contacto técnico de guardia: si la Dirección no contesta, nadie más puede actuar. Mientras tanto, el equipo anota lo que vio y la hora, no toca nada y sigue intentando localizarla.

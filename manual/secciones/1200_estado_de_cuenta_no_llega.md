@@ -30,7 +30,7 @@ Desde el **día 7** del mes, si no hay estado de cuenta del mes anterior, el sis
 2. En **Contabilidad → Estados** toca **Agregar Estado de cuenta bancario**.
 3. Elige la cuenta bancaria, el mes y el año, y adjunta el archivo. Guarda.
 
-[CONFIRMAR: ¿Quién descarga el estado de cuenta del portal del banco cuando no llega por correo: el contador o la Dirección? ¿Y qué hace el contador si el mes ya debe cerrarse y el estado todavía no está: espera, lo pide al banco o cierra con el saldo según libros?]
+La **Dirección** descarga el estado de cuenta del portal del banco y lo sube. Si el mes ya debe cerrarse y el estado todavía no está, el contador avisa a la Dirección y espera a que lo suba; no se cierra con el saldo según libros.
 
 ### Paso 3. Procesarlo
 

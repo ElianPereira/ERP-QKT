@@ -14,4 +14,11 @@ Un pago ya registrado genera su solicitud de factura en el momento, con los dato
 
 ### Si el cliente manda sus datos después
 
-[CONFIRMAR: ¿Qué hace el contador cuando el cliente manda sus datos fiscales después de que su pago ya se facturó a Público en general: cancela y vuelve a emitir, emite una nueva, o no corrige? ¿Hasta cuándo se acepta ese cambio (mismo mes, antes de la declaración)? ¿Quién avisa al cliente?]
+- **Si la factura a Público en general es del mismo mes**: el contador la cancela en el SAT, captura en la solicitud los datos fiscales del cliente (RFC, razón social, código postal, régimen y uso de CFDI) y sube la nueva factura.
+- **Si ya pasó el mes**: no se puede corregir. La factura a Público en general se queda como está.
+
+Quien reciba los datos del cliente (vendedora, encargado o Dirección) los captura también en la ficha del cliente, para que sus siguientes pagos ya salgan a su nombre. La Dirección le avisa al cliente cuál fue el resultado y, si no le llegó la nueva factura por correo, se la reenvía.
+
+:::nota
+Para evitar el caso, pide los datos fiscales antes de cobrar y recuérdale al cliente que solo se pueden cambiar dentro del mismo mes del pago.
+:::

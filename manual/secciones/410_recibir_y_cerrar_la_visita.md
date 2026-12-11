@@ -8,7 +8,16 @@ La visita es la mejor oportunidad de venta: el cliente ve la Quinta y tú ya tie
 
 ### Cuando llega la persona
 
-[CONFIRMAR: ¿Cómo se recibe a un visitante (quién lo recibe, qué se le muestra y en qué orden, cuánto dura el recorrido y qué material se le entrega)? ¿Se le pide identificación o se anota algo al llegar?]
+Recibe al visitante la vendedora; si no está, el encargado. No se le pide identificación: basta confirmar su nombre contra la cita.
+
+1. Recíbelo en la entrada, preséntate y ofrécele agua.
+2. Haz el recorrido en este orden: estacionamiento, área de eventos, jardines, alberca, baños, cocina y, si no están ocupadas, las habitaciones Ka'an y Otoch. Cuenta lo que incluye cada área según lo que quiere contratar.
+3. El recorrido dura de 30 a 40 minutos; deja el resto de la cita para sentarse a revisar su cotización.
+4. Al cerrar, repasa la cotización con él, resuelve dudas y explícale que la fecha se aparta al pagar el {{ porcentaje_anticipo }}% y que puede pagar desde su portal. El material que se le entrega es su cotización (el enlace a su portal); no se reparten folletos.
+
+:::nohagas
+Prometer descuentos, servicios fuera de la cotización o una fecha sin revisarla en el sistema. Si pide algo especial, dile que lo consultas y pásalo a la Dirección.
+:::
 
 Si el visitante escribió "ya llegué" por WhatsApp, el encargado recibe un aviso con su nombre y a qué viene. Toca **Ya lo recibí** cuando lo atiendas.
 
