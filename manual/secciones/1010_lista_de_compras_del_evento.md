@@ -24,4 +24,13 @@ En **Eventos → Cotizaciones**, abre el menú **⋯** del renglón de la cotiza
 Dar por surtida una lista sin comprar: el evento se queda sin el insumo y el cliente lo nota.
 :::
 
-[CONFIRMAR: ¿A quién se le compra cada cosa (hielo, bebidas, desechables) y cómo se paga (efectivo, tarjeta de la empresa, a crédito)? ¿Quién autoriza una compra mayor a cierto monto y a quién se le entregan los tickets y facturas?]
+### Quién compra y cómo se paga
+
+- La persona de compras descarga la lista y hace las compras ella misma.
+- Todo se paga con la **tarjeta empresarial**. No se usa efectivo ni dinero propio.
+- En cada compra, pide **factura** con los datos fiscales que te dio la Dirección. Si el comercio no factura en caja, pídela en su portal ese mismo día; muchos solo la dan dentro del mismo mes.
+- Guarda el ticket hasta que la factura esté emitida. El sistema descarga las facturas del SAT por su cuenta.
+
+:::nohagas
+Comprar algo que no está en la lista sin preguntarle antes a la Dirección.
+:::

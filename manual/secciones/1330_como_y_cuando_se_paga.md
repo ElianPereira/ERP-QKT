@@ -4,6 +4,6 @@ capitulo: Nómina y pagos
 orden: 1330
 roles: [OPERACION, DIRECCION]
 ---
-[CONFIRMAR: ¿Qué día de la semana se paga al personal de servicio, en efectivo o por transferencia, quién entrega el pago y cómo se firma de recibido? ¿A quién le pregunta el personal si el pago no coincide con sus horas?]
+Al personal de servicio se le paga **el mismo día del evento**, por **transferencia**. Si tienes una duda sobre tu pago o no coincide con tus horas, pregúntale a la Dirección.
 
 Lo que el sistema sí hace: cada semana genera el recibo de cada persona a partir de sus checadas en Jibble, con el desglose de días y horas. Si algo no coincide, el recibo del periodo es la referencia.

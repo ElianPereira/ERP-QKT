@@ -54,7 +54,15 @@ El sistema no te deja registrar **reembolsos** ni **condonaciones o cortesías**
 El efectivo no pasa por el banco: el sistema lo toma como dinero en caja hasta que alguien lo deposita. Cuando se deposita, el movimiento se empareja solo al cargar el estado de cuenta.
 :::
 
-[CONFIRMAR: ¿Quién recibe el efectivo de los clientes, dónde se guarda mientras tanto y a quién se entrega el sobre con el recibo? ¿Se le da un comprobante al cliente y de qué tipo?]
+Quien recibe el efectivo (la vendedora o el encargado) lo cuenta frente al cliente y registra el pago **en ese momento**. Al guardarlo, el sistema le manda al cliente la confirmación del pago por WhatsApp o correo: ese es su comprobante. No se entregan recibos hechos a mano.
+
+1. Guarda el dinero en un sobre cerrado con el folio, el nombre del cliente, la fecha y el monto escritos por fuera.
+2. Entrega el sobre a la Dirección el mismo día o, a más tardar, al día siguiente. Mientras tanto, no se usa para nada ni se mezcla con dinero propio.
+3. La Dirección cuenta el sobre y registra la entrega en **Ventas → Entregas**, marcando los cobros que cubre.
+
+:::nohagas
+Pagar compras, cambios o propinas con el efectivo de un cliente, aunque sea "para reponerlo después".
+:::
 
 ### Qué hacer si…
 

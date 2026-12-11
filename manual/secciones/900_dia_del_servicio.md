@@ -53,4 +53,43 @@ Las horas que falten en la cotización salen como renglón en blanco (____) para
 
 Al día siguiente del servicio, el sistema le pide al encargado revisar la Quinta para decidir el depósito en garantía. Ver *Inspección y devolución del depósito*.
 
-[CONFIRMAR: ¿Qué se revisa y en qué orden al recibir a un grupo y al despedirlo (limpieza mínima, objetos olvidados, cierre de áreas, quién apaga luces, alberca y portón)? ¿Qué se hace con un incidente o accidente durante el servicio (lesionado, daño a la propiedad, conflicto)?]
+### Checklist del encargado
+
+**Antes del servicio** (todo listo de 1 a 2 horas antes del inicio):
+
+1. **Limpieza** de todas las áreas disponibles y contratadas: alberca, jardines, estacionamiento, baños, habitaciones, cocina y salas.
+2. **Alberca**: agua limpia y en su nivel; sin objetos en el agua ni alrededor.
+3. **Baños**: papel, jabón y toallas o secador en cada uno.
+4. **Mobiliario**: armar mesas, sillas, utensilios, vajilla y cristalería **solo si se contrataron con la Quinta**. Si son de otro proveedor, no estamos obligados a montarlos; solo indícales dónde.
+5. **Luces, contactos y sonido** de la Quinta funcionando; botiquín y extintor a la mano.
+6. **Personal contratado con nosotros**: confirmar que llegó cada persona (encargado, limpieza, acomodo vehicular, meseros, barman, hostess, etc.).
+7. Revisar en la **hoja de operación** el saldo por cobrar, el depósito en garantía y si el contrato está firmado.
+
+**Al recibir a los anfitriones**:
+
+1. Darles la bienvenida y las indicaciones iniciales: áreas que pueden usar, horario de término, uso de la alberca y las reglas del reglamento que les apliquen.
+2. Compartir la red wifi y el número de WhatsApp para consultas.
+3. Cobrar el saldo pendiente antes de iniciar, si lo hay.
+
+**Durante**: vigilar el aforo y el horario de término, y estar localizable en todo momento.
+
+**Al despedirlos**:
+
+1. Hacer un recorrido final con el anfitrión y anotar en la hoja de operación cualquier daño o faltante.
+2. Revisar objetos olvidados: guárdalos con una etiqueta (nombre del cliente y fecha) y avisa al cliente.
+3. Confirmar que los proveedores externos retiraron su mobiliario y equipo.
+4. Cerrar baños, habitaciones, cocina y salas; apagar luces y sonido; asegurar la alberca y cerrar el portón. Esto lo hace el encargado, al final.
+
+### Si hay un incidente
+
+:::quehacer Una persona se lastima
+Da primeros auxilios con el botiquín. Si es grave, llama al **911** sin esperar. Avisa a la Dirección de inmediato y anota en la hoja qué pasó, a qué hora y quién estuvo.
+:::
+
+:::quehacer Se daña algo de la Quinta
+Toma fotos, enséñaselo al anfitrión en ese momento y anótalo en la hoja. Se resuelve en la inspección del depósito en garantía, no discutiendo con el cliente.
+:::
+
+:::quehacer Hay un pleito o una situación de riesgo
+No confrontes a nadie. Habla con el anfitrión para que lo controle. Si hay riesgo para alguien, llama al **911** y avisa a la Dirección.
+:::
