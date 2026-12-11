@@ -228,9 +228,11 @@ class PantallasTest(TestCase):
         contador = User.objects.create_user('conta', password=CLAVE, is_staff=True)
         self.client.force_login(contador)
         self.assertEqual(self.client.get(reverse(URL_MIS)).status_code, 403)
+
+    def test_direccion_sin_empleado_va_al_tablero(self):
         su = User.objects.create_superuser('dir', 'd@x.mx', CLAVE)
         login_superuser_con_totp(self.client, su)
-        self.assertEqual(self.client.get(reverse(URL_MIS)).status_code, 403)
+        self.assertRedirects(self.client.get(reverse(URL_MIS)), reverse(URL_TABLERO))
 
     def test_vendedora_dada_de_baja_pierde_la_pantalla(self):
         Empleado.objects.filter(pk=self.ana.pk).update(fecha_baja=timezone.localdate() - timedelta(days=1))

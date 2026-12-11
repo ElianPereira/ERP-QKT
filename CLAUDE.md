@@ -285,6 +285,11 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-10 — **«Mis comisiones» daba 403 a Dirección y el 403 sacaba del ERP.** El enlace del menú se muestra con
+  `ventas.ver_mis_comisiones` y un superusuario tiene todos los permisos, pero no es vendedora: ahora un superusuario sin Empleado
+  VENTAS va a «Ventas» con un aviso (el resto sin Empleado sigue en 403). Las páginas de error mandan «Ir al inicio» a `/admin/` si
+  la ruta es del admin o el usuario es personal; el público (y el 500, sin request) sigue yendo a `quintakooxtanil.com`.
+
 - 2026-12-10 — **Dirección cierra pendientes por WhatsApp** (pedido del propietario: atendía los pendientes pero nunca los cerraba y
   el resumen de la mañana los acumulaba; sin zonas restringidas, sin migración). El modo Dirección de Kooxi gana `listar_pendientes`
   (solo lectura) y `resolver_pendientes` (números o `todos`), la **única herramienta de ese modo que escribe sin botón**: no mueve dinero

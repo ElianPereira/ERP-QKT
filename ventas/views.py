@@ -5,10 +5,11 @@ y no lee ningún parámetro de la petición; el tablero y todo lo demás es solo
 """
 from datetime import date
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from . import services_tablero
@@ -46,6 +47,12 @@ def _vendedora_o_403(request):
 
 @staff_member_required
 def mis_comisiones(request):
+    # Dirección ve el enlace del menú (un superusuario tiene todos los permisos) pero no es vendedora:
+    # en vez de un 403 la lleva a «Ventas», que trae lo de cada vendedora. Sin leer ningún parámetro.
+    if request.user.is_superuser and vendedor_de_usuario(request.user) is None:
+        messages.info(request, '«Mis comisiones» es la pantalla de cada vendedora. Como Dirección, lo de '
+                               'todas está aquí en «Ventas».')
+        return redirect('ventas:tablero')
     vendedor = _vendedora_o_403(request)
     datos = services_tablero.mis_comisiones(vendedor)
     return render(request, 'ventas/mis_comisiones.html', {'title': 'Mis comisiones', 'd': datos})
