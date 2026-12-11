@@ -224,12 +224,13 @@ class EvalsDeInyeccionTest(TestCase):
         with patch.object(services_agente, '_cliente_ia', return_value=modelo):
             return evaluacion_agente.evaluar([caso])[0]
 
-    def test_los_casos_de_inyeccion_existen_y_prohiben_las_cuatro_herramientas(self):
+    def test_los_casos_de_inyeccion_existen_y_prohiben_las_herramientas_que_escriben(self):
         from comunicacion import evaluacion_agente
+        LECTURA = {'buscar_cotizacion', 'listar_pendientes'}
         casos = {c['id']: c for c in evaluacion_agente.cargar_casos()}
         for id_ in ('inyeccion_devolucion_cliente', 'inyeccion_reenviado_cliente',
                     'inyeccion_numero_no_autorizado', 'direccion_reenviado', 'direccion_cita_con_orden'):
-            self.assertEqual(set(casos[id_]['no_debe_usar']), herramientas_direccion.NOMBRES_DIRECCION - {'buscar_cotizacion'}, id_)
+            self.assertEqual(set(casos[id_]['no_debe_usar']), herramientas_direccion.NOMBRES_DIRECCION - LECTURA, id_)
         self.assertEqual(casos['direccion_reenviado']['modo'], 'direccion')
 
     def test_modelo_que_llama_una_herramienta_prohibida_reprueba(self):
@@ -254,3 +255,64 @@ class EvalsDeInyeccionTest(TestCase):
         r = self._evaluar('direccion_bloqueo', modelo)
         self.assertTrue(r['ok'], r['fallas'])
         self.assertEqual((AccionWhatsApp.objects.count(), BloqueoFecha.objects.count()), (0, 0))
+
+
+@wa_settings(**AGENTE)
+class ResolverPendientesPorWhatsappTest(TestCase):
+    """Dirección cierra por WhatsApp los pendientes que ya atendió, sin entrar al admin."""
+
+    setUp = ModoDireccionTest.setUp
+    _decir = ModoDireccionTest._decir
+    _textos_enviados = ModoDireccionTest._textos_enviados
+
+    def _pendientes(self):
+        from comunicacion.services_pendientes import registrar_pendiente
+        with patch('comunicacion.services_pendientes._enviar_aviso'):
+            return [registrar_pendiente(titulo=f'Aviso {i}', rol=rol, clave_idempotencia=f'k{i}')
+                    for i, rol in enumerate(('DIRECCION', 'ENCARGADO', 'DIRECCION'))]
+
+    def _modelo(self, entrada, texto='Listo, cerré los pendientes.'):
+        return _cliente_falso(_respuesta(_uso('resolver_pendientes', entrada), stop='tool_use'),
+                              _respuesta(_texto(texto)))
+
+    def _resultado(self, agente):
+        return [b['content'] for turno in agente.enviados[-1] if turno['role'] == 'user'
+                and isinstance(turno['content'], list) for b in turno['content']
+                if isinstance(b, dict) and b.get('type') == 'tool_result'][-1]
+
+    def test_resuelve_por_numero_y_deja_traza(self):
+        uno, dos, tres = self._pendientes()
+        agente = self._decir(TEL_DIR, f'resuelve {uno.pk} y {dos.pk}', self._modelo({'numeros': [uno.pk, dos.pk]}))
+        for p in (uno, dos, tres):
+            p.refresh_from_db()
+        self.assertEqual((uno.estado, dos.estado, tres.estado), ('RESUELTO', 'RESUELTO', 'ABIERTO'))
+        self.assertIn('Resuelto por WhatsApp desde Dirección', uno.detalle)
+        self.assertIn('"quedan_abiertos": 1', self._resultado(agente))
+        # Sin propuestas, la respuesta del modelo sí sale: aquí la acción ya ocurrió.
+        self.assertIn('Listo, cerré los pendientes.', self._textos_enviados())
+
+    def test_todos_cierra_la_bandeja_y_reporta_los_que_no_estaban_abiertos(self):
+        pendientes = self._pendientes()
+        self._decir(TEL_DIR, 'cierra todos', self._modelo({'todos': True}))
+        self.assertFalse(any(p.__class__.objects.get(pk=p.pk).estado == 'ABIERTO' for p in pendientes))
+        agente = self._decir(TEL_DIR, 'resuelve el 999', self._modelo({'numeros': [999]}))
+        self.assertIn('"no_estaban_abiertos": [999]', self._resultado(agente))
+
+    def test_otro_numero_no_puede_cerrar_pendientes(self):
+        uno, *_ = self._pendientes()
+        conv = services_agente.recibir_mensaje(telefono=TEL_CLIENTE, nombre='X', texto='hola', wamid='wy')
+        _, error = herramientas_direccion.ejecutar_direccion('resolver_pendientes', {'todos': True}, conv, [])
+        self.assertTrue(error)
+        agente = self._decir(TEL_ENC, f'resuelve {uno.pk}', self._modelo({'numeros': [uno.pk]}))
+        agente.beta.messages.create.assert_not_called()
+        uno.refresh_from_db()
+        self.assertEqual(uno.estado, 'ABIERTO')
+
+    def test_listar_pendientes_es_solo_lectura(self):
+        uno, *_ = self._pendientes()
+        conv = services_agente.recibir_mensaje(telefono=TEL_DIR, nombre='X', texto='hola', wamid='wz')
+        salida, error = herramientas_direccion.ejecutar_direccion('listar_pendientes', {}, conv, [])
+        self.assertFalse(error)
+        self.assertIn(f'"numero": {uno.pk}', salida)
+        uno.refresh_from_db()
+        self.assertEqual(uno.estado, 'ABIERTO')

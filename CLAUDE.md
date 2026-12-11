@@ -290,6 +290,23 @@ salvo que queden obsoletas.
   VENTAS va a «Ventas» con un aviso (el resto sin Empleado sigue en 403). Las páginas de error mandan «Ir al inicio» a `/admin/` si
   la ruta es del admin o el usuario es personal; el público (y el 500, sin request) sigue yendo a `quintakooxtanil.com`.
 
+- 2026-12-10 — **Dirección cierra pendientes por WhatsApp** (pedido del propietario: atendía los pendientes pero nunca los cerraba y
+  el resumen de la mañana los acumulaba; sin zonas restringidas, sin migración). El modo Dirección de Kooxi gana `listar_pendientes`
+  (solo lectura) y `resolver_pendientes` (números o `todos`), la **única herramienta de ese modo que escribe sin botón**: no mueve dinero
+  ni fechas. Solo el teléfono activo de DIRECCION (`ejecutar_direccion` lo vuelve a exigir); puede cerrar pendientes de cualquier rol
+  y `todos` cierra toda la bandeja. Sin `User` detrás del teléfono, la traza va en `detalle` («Resuelto por WhatsApp desde Dirección»,
+  `services_pendientes.resolver_por_whatsapp`). El resumen diario numera cada pendiente (`#id`), agrega «y N más» y, solo en el mensaje
+  de Dirección, `CIERRE_DIRECCION` con cómo pedirlo. Los evals de inyección prohíben también `resolver_pendientes`.
+
+- 2026-12-10 — **Precio sellado de una venta confirmada** (R1 de la Rutina Operativa 2026-12-01, PR #523; aprobado por el
+  propietario; sin zonas restringidas; migración `comercial.0128`: un campo + llenado desde lo guardado). Fuera de
+  `ESTADOS_PRECIO_ABIERTO` (BORRADOR/COTIZADA) un guardado completo ya no recotiza la barra con los costos de hoy: solo si
+  cambió algo de `CAMPOS_BARRA` (personas, horas, bebidas, clima, insumos elegidos). La retención de ISR usa
+  `tipo_persona_aplicada`, que sigue al cliente mientras el precio está abierto y luego queda fijo (la migración lo sella
+  con lo ya calculado: `retencion_isr > 0` = MORAL). `persistir_totales` es la única ruta que cambia precios (el
+  `save_formset` del admin ya la usa) y, si el `precio_final` de una CONFIRMADA/EJECUTADA/CERRADA cambia, deja un
+  `Pendiente` NORMAL a DIRECCION con antes, después y saldo (idempotente por cotización y montos).
+
 - 2026-11-25 — **La «Hoja del evento» se fusionó con la Hoja de operación** (PR #517 llegó a `main` con el mismo propósito mientras
   esta rama esperaba merge). Se quedó la de `operaciones/services_hoja.py` (PRE/DURANTE/POST, sin datos fiscales) y se retiró la
   duplicada `comercial/services_hoja_evento.py`. Lo que aportaba la otra quedó integrado: «Contactos» trae el encargado (o suplente) y

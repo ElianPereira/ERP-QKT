@@ -228,6 +228,30 @@ def resolver_de_objeto(objeto, usuario=None) -> int:
     ).update(estado='RESUELTO', resuelto_en=ahora, resuelto_por=usuario, updated_by=usuario, updated_at=ahora)
 
 
+MAX_POR_WHATSAPP = 50
+
+
+def resolver_por_whatsapp(numeros=None, *, todos=False) -> tuple[list, list]:
+    """Dirección pide por WhatsApp cerrar pendientes (por número o todos los
+    abiertos). El teléfono ya lo validó quien llama. Devuelve (cerrados,
+    números que no estaban abiertos). No hay `User` detrás de un teléfono:
+    la traza queda en el detalle de cada pendiente."""
+    if todos:
+        qs = Pendiente.objects.filter(estado='ABIERTO')
+        faltan = []
+    else:
+        numeros = list(dict.fromkeys(int(n) for n in (numeros or [])))[:MAX_POR_WHATSAPP]
+        qs = Pendiente.objects.filter(estado='ABIERTO', pk__in=numeros)
+        faltan = sorted(set(numeros) - set(qs.values_list('pk', flat=True)))
+    nota = f'\nResuelto por WhatsApp desde Dirección el {timezone.localtime():%d/%m/%Y %H:%M}.'
+    cerrados = []
+    for pendiente in qs.order_by('created_at', 'id'):
+        if resolver(pendiente):
+            Pendiente.objects.filter(pk=pendiente.pk).update(detalle=(pendiente.detalle + nota).strip())
+            cerrados.append(pendiente)
+    return cerrados, faltan
+
+
 def tomar(pendiente, usuario=None) -> bool:
     """Dirección interviene: el pendiente pasa a su rol y se le avisa al responsable anterior."""
     rol_previo = pendiente.rol
@@ -335,19 +359,26 @@ def copiar_cada_hora(ahora=None) -> int:
 
 # ───────────────────────────── Resumen diario ─────────────────────────────────
 
-def _resumen_de(abiertos, resueltos_ayer, operaciones, hoy, programador='') -> Aviso:
+CIERRE_DIRECCION = 'Ya atendidos: escríbele a Kooxi «resuelve 12 y 15» o «resuelve todos».'
+
+
+def _resumen_de(abiertos, resueltos_ayer, operaciones, hoy, programador='', cierre='') -> Aviso:
     lineas = []
     if abiertos:
         conteo = ', '.join(f'{n} {tipo}' for tipo, n in Counter(p.get_tipo_display() for p in abiertos).items())
         lineas.append(f'Pendientes abiertos: {len(abiertos)} ({conteo})')
-        lineas.extend(f'{p.titulo[:60]} ({timezone.localtime(p.created_at):%d/%m})' for p in abiertos[:MAS_VIEJOS])
+        lineas.extend(f'#{p.pk} {p.titulo[:60]} ({timezone.localtime(p.created_at):%d/%m})'
+                      for p in abiertos[:MAS_VIEJOS])
+        if len(abiertos) > MAS_VIEJOS:
+            lineas.append(f'y {len(abiertos) - MAS_VIEJOS} más')
     if operaciones:
         lineas.append(f'Operación: {operaciones}')
     if resueltos_ayer:
         lineas.append(f'Resueltos ayer: {resueltos_ayer}')
     if programador:
         lineas.append(programador)
-    return Aviso(titulo=f'Resumen del {hoy:%d/%m}', categoria='Resumen diario', lineas=lineas, enlace=url_bandeja())
+    return Aviso(titulo=f'Resumen del {hoy:%d/%m}', categoria='Resumen diario', lineas=lineas,
+                 cierre=cierre if abiertos else '', enlace=url_bandeja())
 
 
 def enviar_resumen_diario(hoy=None) -> int:
@@ -373,7 +404,8 @@ def enviar_resumen_diario(hoy=None) -> int:
         if not (abiertos or resueltos_ayer or operaciones):
             continue
         programador = texto_ultima_vuelta() if 'DIRECCION' in roles else ''
-        comm = _enviar_aviso(telefono, _resumen_de(abiertos, resueltos_ayer, operaciones, hoy, programador),
+        cierre = CIERRE_DIRECCION if 'DIRECCION' in roles else ''
+        comm = _enviar_aviso(telefono, _resumen_de(abiertos, resueltos_ayer, operaciones, hoy, programador, cierre),
                              clave=f'pend:resumen:{hoy}:{telefono}')
         if comm is None:
             continue
