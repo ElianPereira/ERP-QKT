@@ -101,6 +101,8 @@ class CorteTest(TestCase):
         self.assertIsNone(cortes.crear_corte(self.ana, 'COMISIONES', self.desde, self.hasta))
 
     def test_arrastre_y_tope_de_compensacion_del_30_por_ciento(self):
+        from nomina.models import CondicionesPago
+        CondicionesPago.objects.filter(empleado=self.ana).update(tope_compensacion=D('0.3000'))
         mov(self.ana, '500.00', date(2026, 11, 3))
         mov(self.ana, '-400.00', date(2026, 11, 4))
         primero = cortes.crear_corte(self.ana, 'COMISIONES', self.desde, self.hasta)
@@ -116,6 +118,23 @@ class CorteTest(TestCase):
         self.assertEqual((tercero.compensado, tercero.total, tercero.saldo_arrastrado),
                          (D('30.00'), D('70.00'), D('70.00')))
 
+    def test_tope_cero_por_defecto_nunca_descuenta_y_la_quinta_absorbe(self):
+        mov(self.ana, '500.00', date(2026, 11, 3))
+        mov(self.ana, '-400.00', date(2026, 11, 4))
+        primero = cortes.crear_corte(self.ana, 'COMISIONES', self.desde, self.hasta)
+        self.assertEqual((primero.compensado, primero.total, primero.saldo_arrastrado, primero.absorbido),
+                         (D('0.00'), D('500.00'), D('0.00'), D('400.00')))
+        mov(self.ana, '300.00', date(2026, 11, 20))
+        segundo = cortes.crear_corte(self.ana, 'COMISIONES', date(2026, 11, 16), date(2026, 11, 30))
+        self.assertEqual((segundo.compensado, segundo.total, segundo.saldo_arrastrado, segundo.absorbido),
+                         (D('0.00'), D('300.00'), D('0.00'), D('0.00')))
+
+    def test_tope_cero_con_solo_reversion_no_deja_saldo_en_contra(self):
+        mov(self.ana, '-200.00', date(2026, 11, 4))
+        corte = cortes.crear_corte(self.ana, 'COMISIONES', self.desde, self.hasta)
+        self.assertEqual((corte.total, corte.saldo_arrastrado, corte.absorbido),
+                         (D('0.00'), D('0.00'), D('200.00')))
+
     def test_el_tope_sale_de_las_condiciones(self):
         otra = vendedora('Bea', '9990000002')
         from nomina.models import CondicionesPago
@@ -127,6 +146,8 @@ class CorteTest(TestCase):
                          (D('500.00'), D('500.00'), D('300.00')))
 
     def test_un_corte_nunca_queda_negativo_y_se_cierra_solo(self):
+        from nomina.models import CondicionesPago
+        CondicionesPago.objects.filter(empleado=self.ana).update(tope_compensacion=D('0.3000'))
         mov(self.ana, '-200.00', date(2026, 11, 4))
         corte = cortes.crear_corte(self.ana, 'COMISIONES', self.desde, self.hasta)
         self.assertEqual((corte.total, corte.saldo_arrastrado, corte.estado), (D('0.00'), D('200.00'), 'PAGADO'))
@@ -137,6 +158,8 @@ class CorteTest(TestCase):
                          (D('90.00'), D('210.00'), D('110.00')))
 
     def test_baja_absorbe_el_saldo_en_contra(self):
+        from nomina.models import CondicionesPago
+        CondicionesPago.objects.filter(empleado=self.ana).update(tope_compensacion=D('0.3000'))
         mov(self.ana, '500.00', date(2026, 11, 3))
         mov(self.ana, '-400.00', date(2026, 11, 4))
         Empleado.objects.filter(pk=self.ana.pk).update(fecha_baja=date(2026, 11, 10))
@@ -488,6 +511,8 @@ class ConsistenciaConElMotorTest(TestCase):
         from ventas.services_comisiones import saldo_en_contra
 
         ana = vendedora()
+        from nomina.models import CondicionesPago
+        CondicionesPago.objects.filter(empleado=ana).update(tope_compensacion=D('0.3000'))
         mov(ana, '500.00', date(2026, 11, 3))
         mov(ana, '-400.00', date(2026, 11, 4))
         self.assertEqual(saldo_en_contra(ana), D('400.00'))

@@ -359,8 +359,9 @@ class CondicionesPago(models.Model):
         default=30, verbose_name='Días de atribución',
         help_text='Ventana en que una visita o cotización suya sigue atribuyéndole la venta.')
     tope_compensacion = models.DecimalField(
-        max_digits=5, decimal_places=4, default=Decimal('0.3000'), verbose_name='Tope de compensación',
-        help_text='Fracción máxima de cada pago de comisiones con la que se compensa un saldo en contra.')
+        max_digits=5, decimal_places=4, default=Decimal('0.0000'), verbose_name='Tope de compensación',
+        help_text='Fracción máxima de cada pago de comisiones con la que se compensa un saldo en contra. '
+                  '0 = nunca se compensa: la Quinta absorbe como costo lo revertido por cancelaciones.')
     periodicidad_visitas = models.CharField(max_length=10, choices=PERIODICIDAD_VISITAS, default='SEMANAL',
                                             verbose_name='Periodicidad de visitas')
     periodicidad_comisiones = models.CharField(max_length=10, choices=PERIODICIDAD_COMISIONES,

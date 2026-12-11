@@ -29,7 +29,7 @@ Cada corte nace en *Borrador* y te llega un pendiente urgente con el botón **Ap
 
 ### Cancelaciones y reembolsos
 
-La comisión se ajusta a lo que la Quinta conserva. **Nunca se le pide dinero a la persona**: el saldo en contra se compensa contra comisiones futuras, hasta el porcentaje máximo de las Condiciones por cada pago; el resto se arrastra y un corte nunca queda negativo. Si la cancelación es imputable a la Quinta, abre la comisión y usa **Absorber** (motivo obligatorio): cancela el saldo en contra sin pagarse y cuenta como costo de ventas.
+La comisión se ajusta a lo que la Quinta conserva. **Nunca se le pide dinero a la persona**: con el «Tope de compensación» en 0 % (el valor de la Quinta) el saldo en contra nunca se descuenta: el corte lo registra como absorbido por la Quinta, como costo. Si en unas Condiciones se captura un tope mayor, el saldo se compensa contra comisiones futuras hasta ese porcentaje por pago, el resto se arrastra y un corte nunca queda negativo. Si la cancelación es imputable a la Quinta, abre la comisión y usa **Absorber** (motivo obligatorio): cancela el saldo en contra sin pagarse y cuenta como costo de ventas.
 
 ### Tablero Ventas
 
