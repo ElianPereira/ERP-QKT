@@ -503,6 +503,17 @@ salvo que queden obsoletas.
   alta al Empleado de Ventas, sus Condiciones y su `Responsable` VENTAS; capturar `HorarioVisita`; asignar el permiso del expediente;
   correr `python manage.py crear_grupos_permisos` (no corre solo en el deploy; crea el grupo `Vendedor`).
 
+- 2026-12-11 — **Fondeos con una cuenta sin estados todavía** (seguimiento del Issue #499; **mueve contabilidad**; sin migración, sin zonas
+  restringidas). La Pagadora no tendrá estado de cuenta hasta enero, así que los cargos «TRASPASO CUENTAS PROPIAS» de Ingresos esperaban
+  sin asiento y la conciliación no cuadraba. Ahora `_clasificar_fondeos` distingue **en espera** (otra cuenta con estados, pero no el
+  del periodo) de **directos** (la cuenta que falta no tiene NINGÚN estado procesado: se asienta a la puente sin esperar). Si después
+  llega el estado sin su abono (el dinero fue a una cuenta personal), `autocorregir_fondeos` reapunta ese cargo —solo si su póliza lleva
+  el concepto automático «Traspaso entre cuentas propias»— de la puente a `RETIROS_DUENO`; si llega con su abono, la puente queda en cero.
+  `reintentar_fondeos_pendientes` repasa los estados de los últimos 3 meses y corre a diario dentro de `reprocesar_estados_correo
+  --aplicar`, así lo ya cargado se asienta solo tras el deploy. **Causa del fallo del estado de Ingresos de diciembre**: la contraseña
+  guardada en la cuenta ya no abría el ZIP AES (no era un bug); se recapturó en Bancos y se usó «Reprocesar». Los extractores nativos
+  de Mac/Windows no abren ZIP AES: usar 7-Zip/Keka/The Unarchiver.
+
 - 2026-11-16 — **Segunda cuenta BBVA: correcciones tras revisar los PR 1–3** (Issue #499; **mueve contabilidad**: revisión del
   propietario antes del merge; sin zonas restringidas; **sin migración**). **(1) Fondeos «TRASPASO CUENTAS PROPIAS»**: BBVA imprime ese
   concepto en las dos cuentas y solo el abono dice el origen, así que el cargo de la otra cuenta caía en `RETIROS_DUENO` (regla del

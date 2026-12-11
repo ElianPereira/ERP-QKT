@@ -246,6 +246,7 @@ class FondeoTraspasoCuentasPropiasTest(TraspasosBase):
         self.assertEqual(self._contrapartida(cargo), self.retiros)
 
     def test_cargo_espera_sin_asiento_hasta_que_llegue_el_otro_estado(self):
+        self._estado(self.pago, mes=10)  # la otra cuenta ya tiene estados, pero no el que cubre noviembre
         e_cobro = self._estado(self.cobro)
         cargo = self._cargo(e_cobro)
         emparejar_y_asentar(e_cobro)
@@ -257,6 +258,44 @@ class FondeoTraspasoCuentasPropiasTest(TraspasosBase):
         e_pago = self._estado(self.pago)  # llega sin el abono: no fue un fondeo
         emparejar_y_asentar(e_pago)
         self.assertEqual(self._contrapartida(cargo), self.retiros)
+
+    def test_si_la_otra_cuenta_aun_no_tiene_ningun_estado_el_cargo_va_directo_a_la_puente(self):
+        e_cobro = self._estado(self.cobro)
+        cargo = self._cargo(e_cobro)
+        emparejar_y_asentar(e_cobro)
+        self.assertEqual(self._contrapartida(cargo), self.puente)
+        self.assertEqual(saldo_traspasos_en_transito(), Decimal('5000.00'))  # punta pendiente, visible
+
+        # Llega el estado de la otra cuenta con su abono: la puente queda en cero y nada va a retiros.
+        e_pago = self._estado(self.pago)
+        abono = self._abono(e_pago)
+        emparejar_y_asentar(e_pago)
+        self.assertEqual(self._contrapartida(abono), self.puente)
+        self._sin_retiros()
+
+    def test_si_llega_el_estado_sin_el_abono_el_cargo_directo_pasa_a_retiro_del_dueno(self):
+        e_cobro = self._estado(self.cobro)
+        cargo = self._cargo(e_cobro)
+        emparejar_y_asentar(e_cobro)
+        self.assertEqual(self._contrapartida(cargo), self.puente)
+
+        e_pago = self._estado(self.pago)  # procesado y sin abono: el dinero fue a una cuenta personal
+        emparejar_y_asentar(e_pago)
+        self.assertEqual(self._contrapartida(cargo), self.retiros)
+        self.assertEqual(saldo_traspasos_en_transito(), Decimal('0.00'))
+        emparejar_y_asentar(e_pago)  # idempotente
+        self.assertEqual(Poliza.objects.filter(object_id=cargo.pk, origen='BANCO').count(), 1)
+
+    def test_el_repaso_diario_asienta_lo_que_ya_se_puede(self):
+        from datetime import date as fecha
+        from unittest.mock import patch as parche
+
+        from .services_reglas_banco import reintentar_fondeos_pendientes
+        e_cobro = self._estado(self.cobro)
+        cargo = self._cargo(e_cobro)  # el estado se cargó antes de existir esta lógica: sin asiento
+        with parche('django.utils.timezone.localdate', return_value=fecha(2026, 12, 11)):
+            self.assertEqual(reintentar_fondeos_pendientes(), 1)
+        self.assertEqual(self._contrapartida(cargo), self.puente)
 
     def test_cargo_del_ultimo_dia_con_abono_en_el_estado_siguiente_se_corrige_solo(self):
         e_cobro, e_pago = self._estado(self.cobro), self._estado(self.pago)

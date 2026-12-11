@@ -203,6 +203,7 @@ def asentar_traspasos_propios(estado_cuenta, usuario=None):
 
 
 TEXTO_FONDEO = 'TRASPASO CUENTAS PROPIAS'
+CONCEPTO_FONDEO = 'Traspaso entre cuentas propias'
 ESTADOS_QUE_CUENTAN = ('PROCESADO', 'CONCILIADO')
 
 
@@ -267,47 +268,67 @@ def parejas_de_fondeos(cuenta_bancaria):
     return parejas
 
 
-def _clasificar_fondeos(estado_cuenta):
-    """Cargos de fondeo sin asiento de un estado: (con_pareja, en_espera, libres). Los libres (sin pareja y con las
-    otras cuentas ya procesadas, o sin otra cuenta propia) siguen a `aplicar_reglas` como siempre."""
+def _otras_sin_cubrir(cuenta, fecha):
+    """Otras cuentas propias (que ya operaban) sin estado procesado que cubra fecha−1 y fecha+1."""
     from datetime import timedelta
+    return [o for o in _cuentas_propias_otras(cuenta, fecha)
+            if not (_estado_cubre(o, fecha - timedelta(days=1)) and _estado_cubre(o, fecha + timedelta(days=1)))]
 
+
+def _tiene_estados(cuenta):
+    from .models import EstadoCuentaBancario
+    return EstadoCuentaBancario.objects.filter(cuenta_bancaria=cuenta, estado__in=ESTADOS_QUE_CUENTAN).exists()
+
+
+def _clasificar_fondeos(estado_cuenta):
+    """
+    Cargos de fondeo sin asiento de un estado: (con_pareja, en_espera, libres, directos).
+    - con_pareja: su abono ya está cargado: puente.
+    - en_espera: sin pareja y alguna otra cuenta ya tiene estados pero no el que cubre la fecha: esperan.
+    - directos: sin pareja y las cuentas que faltan aún no tienen NINGÚN estado (cuenta recién abierta): se asientan
+      a la puente sin esperar; si luego el estado llega sin su abono, `autocorregir_fondeos` los pasa a retiro.
+    - libres: sin pareja y con las otras cuentas ya procesadas, o sin otra cuenta propia: siguen a `aplicar_reglas`.
+    """
     from .services_abonos import ids_movimientos_en_bitacora
     cuenta = estado_cuenta.cuenta_bancaria
     sin_asiento = (estado_cuenta.movimientos.filter(movimiento_contable__isnull=True, cargo__gt=0)
                    .exclude(pk__in=ids_movimientos_en_bitacora()).order_by('fecha', 'id'))
     candidatos = [m for m in sin_asiento if _es_cargo_de_fondeo(m) and not _poliza_del_movimiento(m)]
     if not candidatos:
-        return [], [], []
+        return [], [], [], []
     parejas = parejas_de_fondeos(cuenta)
-    con_pareja, en_espera, libres = [], [], []
+    con_pareja, en_espera, libres, directos = [], [], [], []
     for mov in candidatos:
         if mov.pk in parejas:
             con_pareja.append(mov)
-        elif any(not (_estado_cubre(o, mov.fecha - timedelta(days=1)) and _estado_cubre(o, mov.fecha + timedelta(days=1)))
-                 for o in _cuentas_propias_otras(cuenta, mov.fecha)):
+            continue
+        faltan = _otras_sin_cubrir(cuenta, mov.fecha)
+        if not faltan:
+            libres.append(mov)
+        elif any(_tiene_estados(o) for o in faltan):
             en_espera.append(mov)
         else:
-            libres.append(mov)
-    return con_pareja, en_espera, libres
+            directos.append(mov)
+    return con_pareja, en_espera, libres, directos
 
 
 def asentar_fondeos(estado_cuenta, usuario=None):
     """
     Cargos «TRASPASO CUENTAS PROPIAS» (el abono de la otra cuenta es el que nombra el origen): con pareja van a la
-    puente. Sin pareja y con la otra cuenta aún sin estado procesado esperan sin asiento y sin pendiente (si el
-    estado no llega, ya avisa `avisar_si_no_llego`); sin pareja y con ambos estados procesados fue a una cuenta
-    personal y sigue a `aplicar_reglas`. Devuelve {'asentados': n, 'en_espera': n}.
+    puente. Sin pareja y con la otra cuenta ya con estados pero no el del periodo, esperan sin asiento y sin pendiente
+    (si no llega, ya avisa `avisar_si_no_llego`); si la otra cuenta aún no tiene ningún estado, se asientan directo a la
+    puente; sin pareja y con ambos estados procesados fue a una cuenta personal y sigue a `aplicar_reglas`.
+    Devuelve {'asentados': n, 'en_espera': n}.
     """
     puente = ConfiguracionContable.obtener_cuenta('TRASPASOS_EN_TRANSITO')
     if puente is None or not estado_cuenta.cuenta_bancaria.cuenta_contable_id:
         return {'asentados': 0, 'en_espera': 0}
     usuario = usuario or usuario_sistema()
-    con_pareja, en_espera, _ = _clasificar_fondeos(estado_cuenta)
+    con_pareja, en_espera, _, directos = _clasificar_fondeos(estado_cuenta)
     asentados = 0
-    for mov in con_pareja:
+    for mov in con_pareja + directos:
         try:
-            crear_poliza_desde_movimiento(mov, puente, usuario, aplicar=True, concepto='Traspaso entre cuentas propias')
+            crear_poliza_desde_movimiento(mov, puente, usuario, aplicar=True, concepto=CONCEPTO_FONDEO)
         except Exception as e:  # un movimiento roto no debe frenar a los demás
             logger.warning("No se pudo asentar el fondeo %s: %s", mov.pk, e)
             continue
@@ -318,7 +339,9 @@ def asentar_fondeos(estado_cuenta, usuario=None):
 def autocorregir_fondeos(estado_cuenta):
     """
     Un cargo de fondeo ya APLICADO como retiro del dueño cuya pareja apareció después (el abono cayó en el estado
-    del mes siguiente) se reapunta a la puente, con los candados de `reclasificar_traspasos`. Idempotente.
+    del mes siguiente) se reapunta a la puente, con los candados de `reclasificar_traspasos`. Al revés: un cargo
+    asentado a la puente por esta vía (concepto «Traspaso entre cuentas propias») que sigue sin pareja cuando todas las
+    otras cuentas ya tienen su estado fue a una cuenta personal: pasa a retiro del dueño. Idempotente.
     Devuelve cuántos corrigió.
     """
     from .services_traspasos import reapuntar_a_puente
@@ -334,7 +357,13 @@ def autocorregir_fondeos(estado_cuenta):
     parejas = parejas_de_fondeos(cuenta)
     corregidos = 0
     for mov in aplicados:
-        if mov.pk in parejas and reapuntar_a_puente(mov, puente, {retiros.pk}, True):
+        if mov.pk in parejas:
+            if reapuntar_a_puente(mov, puente, {retiros.pk}, True):
+                corregidos += 1
+            continue
+        poliza = _poliza_del_movimiento(mov)
+        if (poliza and poliza.concepto.startswith(CONCEPTO_FONDEO) and not _otras_sin_cubrir(cuenta, mov.fecha)
+                and reapuntar_a_puente(mov, retiros, {puente.pk}, True)):
             corregidos += 1
     return corregidos
 
@@ -357,6 +386,32 @@ def reintentar_fondeos_cruzados(estado_cuenta, usuario=None):
         libres = {m.pk for m in _clasificar_fondeos(otro)[2]}
         if libres:  # ya no esperan y no eran fondeos: siguen la regla de siempre (retiro del dueño)
             aplicar_reglas(otro, usuario=usuario, solo_ids=libres)
+
+
+def reintentar_fondeos_pendientes(meses=3, usuario=None):
+    """Repasa los estados recientes (últimos `meses`) de todas las cuentas activas: asienta los fondeos que ya pueden
+    asentarse o corregirse sin esperar a que llegue otro estado. Lo corre a diario `reprocesar_estados_correo`.
+    Devuelve cuántos estados revisó."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .models import EstadoCuentaBancario
+    usuario = usuario or usuario_sistema()
+    hoy = timezone.localdate()
+    desde = (hoy.replace(day=1) - timedelta(days=31 * (meses - 1))).replace(day=1)
+    revisados = 0
+    for estado in EstadoCuentaBancario.objects.filter(
+            estado__in=ESTADOS_QUE_CUENTAN, cuenta_bancaria__activa=True).select_related('cuenta_bancaria'):
+        if (estado.periodo_anio, estado.periodo_mes) < (desde.year, desde.month):
+            continue
+        asentar_fondeos(estado, usuario)
+        autocorregir_fondeos(estado)
+        libres = {m.pk for m in _clasificar_fondeos(estado)[2]}
+        if libres:
+            aplicar_reglas(estado, usuario=usuario, solo_ids=libres)
+        revisados += 1
+    return revisados
 
 
 def vincular_polizas_propias(estado_cuenta):

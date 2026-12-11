@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from contabilidad import services_estados_correo as servicio
+from contabilidad.services_reglas_banco import reintentar_fondeos_pendientes
 
 
 class Command(BaseCommand):
@@ -25,5 +26,6 @@ class Command(BaseCommand):
             self.stdout.write(f"Simulación: {candidatas} correo(s) por reprocesar. Usa --aplicar.")
             return
         avisos = servicio.avisar_si_no_llego(timezone.localdate())
+        reintentar_fondeos_pendientes()  # fondeos entre cuentas propias que ya pueden asentarse
         self.stdout.write(f"{candidatas} correo(s) reprocesado(s), {ok} completado(s); "
                           f"{avisos} aviso(s) de «no llegó».")
