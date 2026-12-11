@@ -49,5 +49,5 @@ Primero revisa que la visita esté cerrada como *Atendida* y que la cotización 
 :::rol DIRECCION
 Las condiciones de pago de cada vendedora (porcentajes, escalones y plazos) se capturan en **Nómina → Condiciones** y se aceptan antes de empezar. Para ver lo que ve cada vendedora, no uses su cuenta: el tablero **Ventas** (sección *Comisiones: cálculo, cortes y pago*) trae sus cifras. La pantalla *Mis comisiones* resuelve a la persona solo desde su usuario: ningún parámetro de la dirección muestra a otra.
 
-Para que el enlace aparezca en el menú, el equipo técnico corre `crear_grupos_permisos` (el grupo Vendedor recibe el permiso de ver su propia pantalla y nada más del módulo).
+El enlace aparece en el menú en cuanto la vendedora está en el grupo **Vendedor**: los permisos del grupo se actualizan solos en cada actualización del sistema (el grupo recibe el permiso de ver su propia pantalla y nada más del módulo).
 :::

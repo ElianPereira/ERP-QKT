@@ -222,9 +222,20 @@ así que todo merge a `main` aplica en la base de producción las migraciones
 pendientes de esa rama, sin ningún paso manual de por medio. Autorizar el
 merge es autorizar esa migración; no son dos permisos separados.
 
+**Operación a mano en producción en una sesión supervisada** (comando de
+`manage.py`, escritura puntual en la base de producción fuera de un deploy)
+**sí está autorizada**, con las mismas condiciones que el merge: el
+propietario presente la pide o la aprueba de forma explícita para esa
+operación concreta, y antes de correrla se le dice, en el mismo turno, el
+comando exacto, sobre qué servicio/base corre y qué escribe o borra. Una
+aprobación vale para esa operación, no para las siguientes. Si el canal
+exige 2FA (Railway, admin), el propietario la confirma él mismo. Preferir
+siempre la vía del deploy (migración de datos o paso idempotente del `CMD`)
+cuando la operación deba repetirse.
+
 Lo que sigue sin autorizarse nunca, ni con aprobación en el prompt:
-- Correr `migrate`, `dbshell` o cualquier escritura **a mano** contra la base
-  de producción, fuera del deploy que dispara un merge autorizado.
+- Cualquier operación a mano en producción desde una Routine (sin nadie
+  mirando), y `dbshell`/SQL libre contra la base de producción.
 - Exponer datos sensibles (financieros, personales) en logs o respuestas.
 
 Toda sugerencia estratégica (la Rutina Operativa/Contable) se entrega como
@@ -284,6 +295,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+
+- 2026-12-11 — **Operaciones a mano en producción, con aprobación del propietario** (decisión suya: quería que
+  `crear_grupos_permisos` lo corriera Claude y no él). En una sesión supervisada se permite correr un comando de
+  `manage.py` o una escritura puntual en producción si el propietario la aprueba para esa operación, tras decirle el
+  comando, el servicio y qué escribe. Siguen prohibidos desde una Routine y `dbshell`/SQL libre. Esta sesión no tiene
+  CLI de Railway ni acceso de ejecución al servicio `web`, así que `crear_grupos_permisos` pasó al `CMD` del
+  `Dockerfile` (idempotente, `|| true` como el seed): corre en cada deploy y mantiene los grupos al día sin pasos a mano.
+  Ojo: `group.permissions.set()` **reemplaza** los permisos de Ventas/Contabilidad/Nómina/Vendedor; un permiso agregado
+  a mano a esos grupos desde el admin se pierde en el siguiente deploy (a un usuario, no al grupo, sí se conserva).
 
 - 2026-12-10 — **«Mis comisiones» daba 403 a Dirección y el 403 sacaba del ERP.** El enlace del menú se muestra con
   `ventas.ver_mis_comisiones` y un superusuario tiene todos los permisos, pero no es vendedora: ahora un superusuario sin Empleado

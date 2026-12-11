@@ -50,10 +50,12 @@ RUN groupadd --system appuser \
     && chown -R appuser:appuser /app
 USER appuser
 
-# El seed es idempotente y no degrada una versión publicada desde el admin,
-# así que es seguro correrlo en cada arranque. Nunca debe tumbar el deploy.
+# El seed y crear_grupos_permisos son idempotentes (el seed no degrada una versión
+# publicada desde el admin), así que es seguro correrlos en cada arranque. Nunca deben
+# tumbar el deploy.
 CMD python manage.py migrate --noinput && \
     (python manage.py seed_documentos_legales --publicar || true) && \
+    (python manage.py crear_grupos_permisos || true) && \
     gunicorn core_erp.wsgi:application \
         --bind 0.0.0.0:${PORT:-8080} \
         --workers 2 \
