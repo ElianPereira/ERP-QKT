@@ -96,7 +96,7 @@ vive en esta plantilla, y un componente no capturado no aparece.
 <div class="doc-seccion">Cancelaciones y término de la colaboración</div>
 <div class="doc-condiciones">
   <ul>
-    <li>Si un cliente cancela y se le devuelve dinero, tu comisión se ajusta a lo que la Quinta conserva. Nunca se te pide regresar dinero: la diferencia se descuenta de tus comisiones siguientes, como máximo el {{ tope_compensacion }} % de cada pago.</li>
+    <li>Si un cliente cancela y se le devuelve dinero, tu comisión se ajusta a lo que la Quinta conserva. Nunca se te pide regresar dinero{% if compensa %}: la diferencia se descuenta de tus comisiones siguientes, como máximo el {{ tope_compensacion }} % de cada pago{% else %} ni se te descuenta de tus comisiones siguientes: la Quinta absorbe la diferencia{% endif %}.</li>
     <li>Si la cancelación es por causa de la Quinta, conservas la comisión que ya recibiste.</li>
     <li>El pago por visita no se descuenta por una cancelación.</li>
     {% if ultimo_escalon %}<li>Una contratación cancelada con devolución total deja de contar para llegar a la número {{ ultimo_escalon.desde }}.</li>{% endif %}

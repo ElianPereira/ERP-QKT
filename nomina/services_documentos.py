@@ -132,6 +132,7 @@ def contexto_propuesta(c):
         'porcentaje_extras': _pct(c.porcentaje_extras) if c.porcentaje_extras else '',
         'tope_semanal': impuestos.centavos((c.pago_visita or 0) * c.tope_visitas_semana),
         'tope_compensacion': _pct(c.tope_compensacion),
+        'compensa': c.tope_compensacion > 0,
         'calendario': _calendario(c, escalones),
         'ejemplo': _ejemplo(c, escalones),
     }

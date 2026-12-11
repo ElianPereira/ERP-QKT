@@ -245,7 +245,7 @@ class PropuestaPdfTest(TestCase):
         self.e = empleado_ventas()
 
     def test_completa_con_las_cifras_del_registro(self):
-        c = condiciones_completas(self.e)
+        c = condiciones_completas(self.e, tope_compensacion=Decimal('0.3000'))
         pdf, nombre = services_documentos.pdf_propuesta(c)
         texto = texto_pdf(pdf)
         self.assertTrue(pdf.startswith(b'%PDF'))
@@ -253,6 +253,13 @@ class PropuestaPdfTest(TestCase):
         for esperado in ('$100.00', '$350.00', '$500.00', '5 %', 'De la 1 a la 12', 'De la 13 en adelante',
                          '$20,000.00', '$150.00', '$250.00', 'Ana María López Pérez', '30 %'):
             self.assertIn(esperado, texto)
+
+    def test_tope_cero_dice_que_la_quinta_absorbe(self):
+        c = condiciones_completas(self.e)
+        self.assertEqual(c.tope_compensacion, Decimal('0'))
+        texto = ' '.join(texto_pdf(services_documentos.pdf_propuesta(c)[0]).split())
+        self.assertIn('la Quinta absorbe la diferencia', texto)
+        self.assertNotIn('como máximo el', texto)
 
     def test_cifras_distintas_cambian_el_documento(self):
         c = condiciones_completas(self.e, pago_visita=Decimal('120.00'), porcentaje_extras=Decimal('0.0700'),

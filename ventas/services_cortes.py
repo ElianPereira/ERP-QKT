@@ -98,6 +98,8 @@ def crear_corte(vendedor, tipo, desde, hasta, usuario=None):
         absorbido = CERO
         if vendedor.fecha_baja is not None and vendedor.fecha_baja <= hasta:
             absorbido, arrastrado = arrastrado, CERO  # baja: el saldo en contra se absorbe como costo
+        elif tipo == 'COMISIONES' and tope <= 0:
+            absorbido, arrastrado = arrastrado, CERO  # tope 0 %: nunca se compensa, la Quinta lo absorbe
         try:
             corte = CorteComision.objects.create(
                 vendedor=vendedor, tipo=tipo, desde=min([desde] + [m.fecha for m in movs]), hasta=hasta,
