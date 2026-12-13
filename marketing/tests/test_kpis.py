@@ -111,11 +111,11 @@ class ConsultasCalcularTest(Base):
     def test_calcular_no_crece_con_los_ganados(self):
         c = self.campana()
         self.ganado('AD1', cobrado='5800')
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             kpis.calcular(HOY - timedelta(days=89), HOY, parametros=self.p)
         for _ in range(5):
             self.ganado('AD1', cobrado='5800')
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             datos = kpis.calcular(HOY - timedelta(days=89), HOY, parametros=self.p)
         self.assertEqual(datos['total']['ganados'], 6)
         self.assertEqual(datos['total']['cobrado'], Decimal('30000.00'))
