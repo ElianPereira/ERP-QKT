@@ -128,6 +128,17 @@ class ExpedienteFaltantesTest(TestCase):
         DocumentoEmpleado.objects.filter(tipo='INE_FRENTE').update(activo=False)
         self.assertEqual(services_expediente.expediente_faltantes(e), ['INE (frente)'])
 
+    @override_settings(STORAGES=STORAGE_MEMORIA)
+    def test_ficha_abre_con_expediente_completo(self):
+        # Regresión: format_html sin argumentos lanzaba TypeError (500) al quedar completo.
+        e = empleado_ventas()
+        for tipo in ('INE_FRENTE', 'INE_REVERSO', 'ACUERDO_FIRMADO'):
+            DocumentoEmpleado.objects.create(empleado=e, tipo=tipo, archivo=ContentFile(PNG, name=f'{tipo}.png'))
+        login_superuser_con_totp(self.client, User.objects.create_superuser('dir', 'd@x.mx', CLAVE))
+        respuesta = self.client.get(reverse('admin:nomina_empleado_change', args=[e.pk]))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Expediente completo.')
+
 
 @override_settings(STORAGES=STORAGE_MEMORIA)
 class CandadoUsuarioTest(TestCase):
