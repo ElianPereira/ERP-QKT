@@ -169,7 +169,7 @@ class EmpleadoAdmin(AuditoriaMixin, admin.ModelAdmin):
             return 'El expediente completo solo se exige al puesto de Ventas.'
         faltan = services_expediente.expediente_faltantes(obj)
         if not faltan:
-            return format_html('<div class="qkt-aviso qkt-aviso--exito">Expediente completo.</div>')
+            return format_html('<div class="qkt-aviso qkt-aviso--exito">{}</div>', 'Expediente completo.')
         return format_html(
             '<div class="qkt-aviso qkt-aviso--alerta"><span class="qkt-aviso__titulo">Falta</span><ul>{}</ul></div>',
             format_html_join('', '<li>{}</li>', ((f,) for f in faltan)))
