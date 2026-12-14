@@ -260,8 +260,10 @@ documento en `/docs/` vía Pull Request — nunca se implementa directo.
 - [x] ~~Migración Cloudinary → DigitalOcean Spaces~~ — obsoleto: el
   storage ya es Cloudflare R2 (`STORAGES` en `core_erp/settings.py`), no
   hay migración pendiente. Ver Memoria 2026-09-24.
-- [ ] Pixel de Meta y conversiones de Meta/Google: Aviso v2.7 y casilla MARKETING ya publicados (06/11/2026); solo falta que el
-  propietario defina `META_PIXEL_ID`, `META_CAPI_TOKEN` y las variables `GOOGLE_ADS_*` (campañas en Traffic, no Conversions).
+- [ ] Pixel de Meta y conversiones de Meta/Google: Aviso v2.7 y casilla MARKETING ya publicados (06/11/2026); `META_PIXEL_ID` y
+  `META_CAPI_TOKEN` ya están en `web` y Programador (verificado 2026-12-14). Falta Google Ads: `GOOGLE_ADS_CLIENT_ID`,
+  `GOOGLE_ADS_CLIENT_SECRET` (sin ellas `ProveedorGoogle.configurado()` es False: ni gasto ni conversiones) y
+  `GOOGLE_ADS_CONVERSION_LEAD`/`_COMPRA` (campañas en Traffic, no Conversions).
 - [ ] **Registrar ante PROFECO el contrato propio de Evento/Pasadía**
   (Issue #318): la NOM-174-SCFI-2007, numeral 5.1, obliga a registrar los
   contratos de adhesión de eventos sociales. **Desde el 2026-09-25 se emite
@@ -295,6 +297,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+
+- 2026-12-14 — **Plantillas de WhatsApp: todas definidas en Railway** (verificado por nombre en `web` y Programador, sin leer
+  valores). Ya no están pendientes `AVISO_EQUIPO`, `ALERTA_PAGO`, `CODIGO`, `CONSENTIMIENTO`, `REFERIDO`, `SEGUIMIENTO_DIA1`,
+  `SEGUIMIENTO_FECHA`, `VISITA`, `ENCUESTA`, `REACTIVACION`, `SOLICITUD_FACTURA` y `GUIA` (prefijo `META_WA_PLANTILLA_`): los
+  «pendiente de someter en Meta» de entradas anteriores quedan obsoletos. También están `META_PIXEL_ID`, `META_CAPI_TOKEN`,
+  `GOOGLE_BUSINESS_*` y `ERP_RESENA_GOOGLE_URL`. Lo único que falta de variables es Google Ads (ver Watchlist).
 
 - 2026-12-14 — **Python de la imagen se queda en 3.12** (decisión del propietario; se cerró el PR #528 de Dependabot). La
   imagen `python:3.13-slim-trixie` no pasaba el escaneo Trivy (msgpack, setuptools y urllib3 con CVE altos, que la de 3.12
