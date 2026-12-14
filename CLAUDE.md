@@ -298,6 +298,13 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-14 — **Conciliación de pauta en acumulado** (pedido del propietario; sin migración, sin zonas restringidas). El aviso de
+  Meta 11/2026 (+$1,102.35) era desfase: Meta cobra por umbral o por recarga de saldo (cargos redondos de $1,000) y el cobro de un mes
+  paga gasto de otro; ago–nov sumados daban +$438.46 (saldo a favor al 30/11, con anuncios apagados del 14/11 en adelante).
+  `conciliacion.conciliar_mes` mide ahora `diferencia` acumulada desde el primer mes con gasto de la plataforma (`acumulado()`; un mes
+  sin estado de cuenta completo se omite de los dos lados y se lista en `omitidos`) con la misma tolerancia de antes sobre el esperado
+  del mes; `diferencia_mes` queda solo como dato. Positiva = pagado de más o saldo prepagado sin gastar.
+
 - 2026-12-14 — **Plantillas de WhatsApp: todas definidas en Railway** (verificado por nombre en `web` y Programador, sin leer
   valores). Ya no están pendientes `AVISO_EQUIPO`, `ALERTA_PAGO`, `CODIGO`, `CONSENTIMIENTO`, `REFERIDO`, `SEGUIMIENTO_DIA1`,
   `SEGUIMIENTO_FECHA`, `VISITA`, `ENCUESTA`, `REACTIVACION`, `SOLICITUD_FACTURA` y `GUIA` (prefijo `META_WA_PLANTILLA_`): los

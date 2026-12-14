@@ -294,6 +294,41 @@ class ConciliacionTest(TestCase):
             fecha_saldo_inicial=date(2026, 11, 3), unidad_negocio=self.cuenta.unidad_negocio)
         self.assertEqual(conciliacion.conciliar_mes(2026, 9)['estado'], 'CONCILIADO')
 
+    def estado_octubre(self):
+        return EstadoCuentaBancario.objects.create(
+            cuenta_bancaria=self.cuenta, banco='BBVA', periodo_mes=10, periodo_anio=2026, formato='PDF',
+            estado='PROCESADO', fecha_corte_real=date(2026, 10, 31), saldo_inicial_estado=Decimal('0'),
+            saldo_final_estado=Decimal('0'))
+
+    def test_cobro_del_mes_siguiente_compensa_en_acumulado(self):
+        """Meta cobra por umbral: gasto de septiembre cobrado en octubre. Mes por mes salen dos diferencias; en
+        acumulado, octubre cuadra."""
+        self.cargo('900.00')
+        self.assertEqual(conciliacion.conciliar_mes(2026, 9)['estado'], 'DIFERENCIA')
+        self.estado = self.estado_octubre()
+        gasto.sincronizar(date(2026, 10, 1), date(2026, 10, 1), proveedor=Falso([gd(date(2026, 10, 1), '200.00')]))
+        mov = self.cargo('800.00')
+        MovimientoEstadoCuenta.objects.filter(pk=mov.pk).update(fecha=date(2026, 10, 3))
+        r = conciliacion.conciliar_mes(2026, 10)
+        self.assertEqual((r['diferencia_mes'], r['diferencia'], r['estado']),
+                         (Decimal('600.00'), Decimal('0.00'), 'CONCILIADO'))
+        self.assertEqual((r['esperado_acumulado'], r['pagado_acumulado'], r['desde']),
+                         (Decimal('1700.00'), Decimal('1700.00'), date(2026, 9, 1)))
+        self.assertFalse(Pendiente.objects.filter(clave_idempotencia='marketing_conciliacion:2026-10').exists())
+
+    def test_mes_sin_estado_de_cuenta_se_omite_del_acumulado(self):
+        """Agosto tiene gasto pero no estado de cuenta: no suma un faltante falso al acumulado de septiembre."""
+        gasto.sincronizar(date(2026, 8, 5), date(2026, 8, 5), proveedor=Falso([gd(date(2026, 8, 5), '3000.00')]))
+        self.cargo('1500.00')
+        r = conciliacion.conciliar_mes(2026, 9)
+        self.assertEqual((r['diferencia'], r['estado'], r['omitidos']), (Decimal('0.00'), 'CONCILIADO', ['08/2026']))
+
+    def test_saldo_prepagado_grande_sale_como_diferencia_positiva(self):
+        self.cargo('3000.00')  # recarga de saldo: $1,500 de más
+        r = conciliacion.conciliar_mes(2026, 9)
+        self.assertEqual((r['diferencia'], r['estado']), (Decimal('1500.00'), 'DIFERENCIA'))
+        self.assertIn('saldo a favor', Pendiente.objects.get(clave_idempotencia='marketing_conciliacion:2026-09').detalle)
+
     def test_tolerancia_es_parametro(self):
         self.cargo('1560.00')
         self.assertEqual(conciliacion.conciliar_mes(2026, 9, tolerancia_pct='0', tolerancia_minima='10')['estado'],

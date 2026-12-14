@@ -459,7 +459,7 @@ def _no_conciliado(ctx: Contexto) -> Iterator[Propuesta]:
             'NO_CONCILIADO', f'mes:{anio}-{mes:02d}', Decision.INFORMATIVA,
             f'El gasto de Meta de {mes:02d}/{anio} no cuadra con el banco',
             [f'Gasto de Meta del mes: {dinero(total)} sin IVA.',
-             'Los cargos clasificados como publicidad en el estado de cuenta no coinciden dentro de la tolerancia.',
+             'Sumando desde el primer mes con pauta, lo pagado (banco y otra tarjeta) no coincide con el gasto dentro de la tolerancia.',
              'Clasifica los cargos de Meta pendientes o revisa el gasto en Pauta.'],
             {'tipo': Decision.INFORMATIVA, 'nota': 'Conciliar el gasto de Meta con el banco.'},
             {'mes': f'{anio}-{mes:02d}', 'gasto': _s(total)})
