@@ -110,6 +110,18 @@ class ProveedorGoogleTest(SimpleTestCase):
         self.assertNotIn('DEV-TOKEN', str(ctx.exception))
         self.assertNotIn('ACCESO-Y', str(ctx.exception))
 
+    def test_error_muestra_el_motivo_real_de_google(self):
+        # Caso real 2026-12-14: el mensaje genérico ocultaba que la versión de la API ya estaba retirada.
+        err = respuesta(400, [{'error': {
+            'code': 400, 'status': 'INVALID_ARGUMENT', 'message': 'Request contains an invalid argument.',
+            'details': [{'errors': [{'errorCode': {'requestError': 'UNSUPPORTED_VERSION'},
+                                     'message': 'Version v22 is deprecated.'}]}]}}])
+        with patch('marketing.services.proveedores.requests.post', side_effect=[OAUTH, err]):
+            with self.assertRaises(Exception) as ctx:
+                proveedor().moneda()
+        self.assertIn('UNSUPPORTED_VERSION', str(ctx.exception))
+        self.assertIn('Version v22 is deprecated', str(ctx.exception))
+
     def test_falla_de_red(self):
         with patch('marketing.services.proveedores.requests.post', side_effect=requests.ConnectionError('x')):
             with self.assertRaises(Exception):
@@ -294,7 +306,7 @@ class ConversionesGoogleTest(ConversionesBase):
         resumen, post = self.enviar_google()
         self.assertEqual(resumen['enviados'], 1)
         url = post.call_args.args[0]
-        self.assertEqual(url, 'https://googleads.googleapis.com/v22/customers/1234567890:uploadClickConversions')
+        self.assertEqual(url, 'https://googleads.googleapis.com/v26/customers/1234567890:uploadClickConversions')
         cuerpo = json.loads(post.call_args.kwargs['data'].decode())
         conv = cuerpo['conversions'][0]
         self.assertTrue(cuerpo['partialFailure'])

@@ -261,9 +261,8 @@ documento en `/docs/` vía Pull Request — nunca se implementa directo.
   storage ya es Cloudflare R2 (`STORAGES` en `core_erp/settings.py`), no
   hay migración pendiente. Ver Memoria 2026-09-24.
 - [ ] Pixel de Meta y conversiones de Meta/Google: Aviso v2.7 y casilla MARKETING ya publicados (06/11/2026); `META_PIXEL_ID` y
-  `META_CAPI_TOKEN` ya están en `web` y Programador (verificado 2026-12-14). Falta Google Ads: `GOOGLE_ADS_CLIENT_ID`,
-  `GOOGLE_ADS_CLIENT_SECRET` (sin ellas `ProveedorGoogle.configurado()` es False: ni gasto ni conversiones) y
-  `GOOGLE_ADS_CONVERSION_LEAD`/`_COMPRA` (campañas en Traffic, no Conversions).
+  `META_CAPI_TOKEN` ya están en `web` y Programador (verificado 2026-12-14). Google Ads ya lee gasto y tiene sus dos acciones
+  de conversión y etiquetado automático activo (2026-12-14): queda solo esperar las primeras conversiones.
 - [ ] **Registrar ante PROFECO el contrato propio de Evento/Pasadía**
   (Issue #318): la NOM-174-SCFI-2007, numeral 5.1, obliga a registrar los
   contratos de adhesión de eventos sociales. **Desde el 2026-09-25 se emite
@@ -304,6 +303,18 @@ salvo que queden obsoletas.
   `conciliacion.conciliar_mes` mide ahora `diferencia` acumulada desde el primer mes con gasto de la plataforma (`acumulado()`; un mes
   sin estado de cuenta completo se omite de los dos lados y se lista en `omitidos`) con la misma tolerancia de antes sobre el esperado
   del mes; `diferencia_mes` queda solo como dato. Positiva = pagado de más o saldo prepagado sin gastar.
+
+- 2026-12-14 — **Google Ads conectado; la v22 de la API ya estaba retirada.** `GOOGLE_ADS_CLIENT_ID`/`_SECRET` en `web` son
+  referencias a `GOOGLE_BUSINESS_CLIENT_ID`/`_SECRET` (mismo cliente OAuth, confirmado por el propietario) y el Programador
+  las toma de `${{web.…}}`. La primera prueba (`sincronizar_gasto_anuncios` desde `railway ssh`) dio solo «Request contains an
+  invalid argument»: el motivo real (`UNSUPPORTED_VERSION`, «Version v22 is deprecated») venía en `details[].errors[]` y el
+  código no lo mostraba. Ahora `proveedores.motivo_google()` lo incluye en todo error (también en conversiones) y el default
+  es **v26** (v23–v26 respondían 200 con la cuenta real, MXN; v27 no existe aún). `GOOGLE_ADS_API_VERSION=v26` también quedó
+  en Railway. Google retira cada versión en ~1 año: subirla antes de fines de 2027.
+  **Acciones de conversión** creadas por API (el asistente web de Google ahora fuerza una «fuente de datos» con archivo):
+  «Prospecto ERP» (`QUALIFIED_LEAD`) y «Compra ERP» (`PURCHASE`, MXN), tipo `UPLOAD_CLICKS`, `ONE_PER_CLICK`; ya existía
+  una «Compra» del sitio web, por eso el sufijo. IDs en `GOOGLE_ADS_CONVERSION_LEAD`/`_COMPRA` de `web` (el Programador los
+  toma de `${{web.…}}`). La «Compra» vieja del sitio web (sin etiqueta, «Configuración incorrecta») se quitó de la cuenta.
 
 - 2026-12-14 — **Plantillas de WhatsApp: todas definidas en Railway** (verificado por nombre en `web` y Programador, sin leer
   valores). Ya no están pendientes `AVISO_EQUIPO`, `ALERTA_PAGO`, `CODIGO`, `CONSENTIMIENTO`, `REFERIDO`, `SEGUIMIENTO_DIA1`,

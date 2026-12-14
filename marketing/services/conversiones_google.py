@@ -29,7 +29,7 @@ from django.conf import settings
 
 from ..models import EventoConversion, Lead
 from . import conversiones
-from .proveedores import ProveedorError, TokenVencidoError, proveedor_google
+from .proveedores import ProveedorError, TokenVencidoError, codigos_google, motivo_google, proveedor_google
 
 logger = logging.getLogger(__name__)
 
@@ -143,15 +143,6 @@ def _cuerpo(ev, proveedor) -> str:
     return texto
 
 
-def _codigos(error: dict) -> set:
-    """Códigos (valores de ``errorCode``) dentro de un ``partialFailureError``."""
-    codigos = set()
-    for detalle in error.get('details', []) or []:
-        for e in detalle.get('errors', []) or []:
-            codigos.update(str(v) for v in (e.get('errorCode') or {}).values())
-    return codigos
-
-
 def enviar(ev, proveedor=None):
     """(ok, transitorio, error). El error nunca lleva tokens, el clic ni datos del cliente."""
     proveedor = proveedor or proveedor_google()
@@ -178,13 +169,14 @@ def enviar(ev, proveedor=None):
     if r.status_code == 401:
         return False, False, 'Google Ads rechazó la credencial (401)'
     if r.status_code != 200:
-        estado = (cuerpo.get('error') or {}).get('status', '')
+        error = cuerpo.get('error') or {}
+        estado = error.get('status', '')
         transitorio = r.status_code >= 500 or r.status_code == 429 or estado in TRANSITORIOS
-        return False, transitorio, f'HTTP {r.status_code} {estado}'[:300]
+        return False, transitorio, f'HTTP {r.status_code} {estado} {motivo_google(error)}'.strip()[:300]
     parcial = cuerpo.get('partialFailureError')
     if not parcial:
         return True, False, ''
-    codigos = _codigos(parcial)
+    codigos = codigos_google(parcial)
     if codigos & YA_EXISTE:
         return True, False, ''
     detalle = ', '.join(sorted(codigos)) or str(parcial.get('code', 'sin detalle'))
