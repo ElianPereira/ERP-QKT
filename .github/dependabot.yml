@@ -10,6 +10,12 @@ updates:
     directory: /
     schedule: {interval: weekly}
     open-pull-requests-limit: 3
+    # La imagen sigue la versión de Python de CI y de requirements.lock (3.12): subir de
+    # versión menor es un cambio aparte (CI + lock + imagen a la vez), no un bump suelto.
+    # Los parches de seguridad dentro de 3.12 sí llegan.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

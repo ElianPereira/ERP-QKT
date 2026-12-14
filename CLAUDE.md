@@ -296,6 +296,11 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-14 — **Python de la imagen se queda en 3.12** (decisión del propietario; se cerró el PR #528 de Dependabot). La
+  imagen `python:3.13-slim-trixie` no pasaba el escaneo Trivy (msgpack, setuptools y urllib3 con CVE altos, que la de 3.12
+  no trae) y el `Dockerfile` sigue a propósito la versión de CI y de `requirements.lock`. `.github/dependabot.yml` ignora
+  los saltos menores y mayores de `python`; subir de versión es un cambio aparte: CI, lock e imagen a la vez.
+
 - 2026-12-11 — **Operaciones a mano en producción, con aprobación del propietario** (decisión suya: quería que
   `crear_grupos_permisos` lo corriera Claude y no él). En una sesión supervisada se permite correr un comando de
   `manage.py` o una escritura puntual en producción si el propietario la aprueba para esa operación, tras decirle el
