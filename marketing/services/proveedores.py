@@ -310,13 +310,33 @@ def proveedor_meta() -> ProveedorMeta:
     return ProveedorMeta()
 
 
+def codigos_google(error: dict) -> set:
+    """Códigos (valores de ``errorCode``) dentro de un error de Google Ads (``GoogleAdsFailure``)."""
+    codigos = set()
+    for detalle in error.get('details', []) or []:
+        for e in detalle.get('errors', []) or []:
+            codigos.update(str(v) for v in (e.get('errorCode') or {}).values())
+    return codigos
+
+
+def motivo_google(error: dict) -> str:
+    """Mensaje útil de un error de Google Ads: el genérico («Request contains an invalid argument») no dice nada,
+    el motivo real viene en ``details[].errors[]`` (código y mensaje)."""
+    partes = []
+    for detalle in error.get('details', []) or []:
+        for e in detalle.get('errors', []) or []:
+            codigo = ', '.join(str(v) for v in (e.get('errorCode') or {}).values())
+            partes.append(f"{codigo}: {e.get('message', '')}".strip(': '))
+    return '; '.join(partes) or error.get('message', '')
+
+
 class ProveedorGoogle(ProveedorAnuncios):
     """Google Ads por REST (sin SDK): solo LECTURA de campañas, anuncios y gasto diario con GAQL `searchStream`.
     No pausa ni ajusta presupuesto (las acciones de un clic son solo de Meta). Las conversiones offline viven en
     `services/conversiones_google.py` y comparten las credenciales de este proveedor.
 
-    Versión de la API: `GOOGLE_ADS_API_VERSION`. NO se pudo verificar la vigente (el contenedor no alcanza
-    developers.google.com); revisar el calendario de retiros de Google Ads API antes de producción.
+    Versión de la API: `GOOGLE_ADS_API_VERSION` (v26 por defecto, verificada contra la cuenta real el 2026-12-14:
+    v22 ya respondía UNSUPPORTED_VERSION). Google retira cada versión en ~1 año: subirla antes del aviso.
     Dinero: `cost_micros` (millonésimas de la moneda de la cuenta) -> Decimal a centavos, ROUND_HALF_UP.
     """
     plataforma = 'GOOGLE'
@@ -393,7 +413,7 @@ class ProveedorGoogle(ProveedorAnuncios):
             if isinstance(datos, list):
                 datos = datos[0] if datos else {}
             error = datos.get('error') or {}
-            mensaje = self._limpiar(error.get('message') or f'HTTP {r.status_code}')
+            mensaje = self._limpiar(motivo_google(error) or f'HTTP {r.status_code}')
             if r.status_code == 401 or error.get('status') == 'UNAUTHENTICATED':
                 raise TokenVencidoError(f'Google Ads rechazó la credencial: {mensaje}')
             raise ProveedorError(f'Google Ads respondió con error ({error.get("status") or r.status_code}): {mensaje}')
