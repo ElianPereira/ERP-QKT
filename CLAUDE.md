@@ -261,8 +261,8 @@ documento en `/docs/` vía Pull Request — nunca se implementa directo.
   storage ya es Cloudflare R2 (`STORAGES` en `core_erp/settings.py`), no
   hay migración pendiente. Ver Memoria 2026-09-24.
 - [ ] Pixel de Meta y conversiones de Meta/Google: Aviso v2.7 y casilla MARKETING ya publicados (06/11/2026); `META_PIXEL_ID` y
-  `META_CAPI_TOKEN` ya están en `web` y Programador (verificado 2026-12-14). Google Ads ya lee gasto (2026-12-14); para
-  enviar conversiones faltan `GOOGLE_ADS_CONVERSION_LEAD`/`_COMPRA` y el etiquetado automático en la cuenta.
+  `META_CAPI_TOKEN` ya están en `web` y Programador (verificado 2026-12-14). Google Ads ya lee gasto y tiene sus dos acciones
+  de conversión (2026-12-14); falta confirmar que el etiquetado automático esté activo en la cuenta.
 - [ ] **Registrar ante PROFECO el contrato propio de Evento/Pasadía**
   (Issue #318): la NOM-174-SCFI-2007, numeral 5.1, obliga a registrar los
   contratos de adhesión de eventos sociales. **Desde el 2026-09-25 se emite
@@ -304,6 +304,10 @@ salvo que queden obsoletas.
   código no lo mostraba. Ahora `proveedores.motivo_google()` lo incluye en todo error (también en conversiones) y el default
   es **v26** (v23–v26 respondían 200 con la cuenta real, MXN; v27 no existe aún). `GOOGLE_ADS_API_VERSION=v26` también quedó
   en Railway. Google retira cada versión en ~1 año: subirla antes de fines de 2027.
+  **Acciones de conversión** creadas por API (el asistente web de Google ahora fuerza una «fuente de datos» con archivo):
+  «Prospecto ERP» (`QUALIFIED_LEAD`) y «Compra ERP» (`PURCHASE`, MXN), tipo `UPLOAD_CLICKS`, `ONE_PER_CLICK`; ya existía
+  una «Compra» del sitio web, por eso el sufijo. IDs en `GOOGLE_ADS_CONVERSION_LEAD`/`_COMPRA` de `web` (el Programador los
+  toma de `${{web.…}}`).
 
 - 2026-12-14 — **Plantillas de WhatsApp: todas definidas en Railway** (verificado por nombre en `web` y Programador, sin leer
   valores). Ya no están pendientes `AVISO_EQUIPO`, `ALERTA_PAGO`, `CODIGO`, `CONSENTIMIENTO`, `REFERIDO`, `SEGUIMIENTO_DIA1`,
