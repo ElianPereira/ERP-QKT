@@ -51,7 +51,7 @@ class Command(BaseCommand):
                 anterior = hoy.replace(day=1) - timedelta(days=1)
                 c = conciliacion.conciliar_mes(anterior.year, anterior.month, plataforma=proveedor.plataforma)
                 self.stdout.write(f"Conciliación {proveedor.nombre} {anterior:%m/%Y}: {c['estado']} "
-                                  f"(diferencia ${c['diferencia']}).")
+                                  f"(acumulada ${c['diferencia']}, del mes ${c['diferencia_mes']}).")
         if errores:
             raise CommandError(' | '.join(errores))
         if not activos:
