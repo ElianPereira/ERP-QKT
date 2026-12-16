@@ -48,6 +48,7 @@ from comercial.views_portal import (
     portal_descargar_plan,
     portal_evento,
     portal_firmar_contrato,
+    portal_ir_a_pagar,
     portal_solicitar_cancelacion,
     portal_subir_identificacion,
 )
@@ -199,6 +200,8 @@ urlpatterns = [
 
     # --- PORTAL DEL CLIENTE (público) ---
     path('mi-evento/', portal_acceso, name='portal_acceso'),
+    # Sin diagonal final: es la URL del botón de la plantilla de recordatorio.
+    path('mi-evento/pagar/<str:token>', portal_ir_a_pagar, name='portal_ir_a_pagar'),
     path('mi-evento/<str:token>/', portal_evento, name='portal_evento'),
     path('mi-evento/<str:token>/privacidad/', portal_aceptar_privacidad, name='portal_aceptar_privacidad'),
     path('mi-evento/<str:token>/cotizacion.pdf', portal_descargar_cotizacion, name='portal_descargar_cotizacion'),

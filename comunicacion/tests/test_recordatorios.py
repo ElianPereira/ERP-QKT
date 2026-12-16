@@ -10,7 +10,7 @@ from django.db import transaction
 from django.test import TestCase
 from django.utils import timezone
 
-from comercial.models import Cliente, Cotizacion, ItemCotizacion, Pago
+from comercial.models import Cliente, Cotizacion, ItemCotizacion, Pago, PortalCliente
 from comunicacion.models import ComunicacionCliente, MensajeWhatsApp, Pendiente
 
 from .utils import TEL_CLIENTE, TEL_EMISOR, RespuestaFalsa, limpiar_cache_emisor, wa_settings
@@ -77,19 +77,28 @@ class EnviarRecordatoriosTest(TestCase):
         _correr()
         self.assertEqual(ComunicacionCliente.objects.filter(tipo='RECORDATORIO_PAGO').count(), 2)
 
-    def test_el_mensaje_lleva_monto_fecha_limite_saldo_y_portal(self):
+    def test_el_mensaje_lleva_monto_fecha_limite_saldo_y_boton_pagar(self):
         cot = _venta(18)
         Pago.objects.bulk_create([Pago(cotizacion=cot, tipo='INGRESO', concepto='VENTA',
                                        monto=Decimal('30000.00'), metodo='EFECTIVO')])
         _, post = _correr()
-        parametros = [
-            p['text']
-            for p in post.call_args.kwargs['json']['template']['components'][0]['parameters']
-        ]
+        cuerpo, boton = post.call_args.kwargs['json']['template']['components']
+        parametros = [p['text'] for p in cuerpo['parameters']]
+        self.assertEqual(len(parametros), 4)
         self.assertEqual(parametros[1], '10,000.00')
         self.assertEqual(parametros[2], (cot.fecha_evento - timedelta(days=15)).strftime('%d/%m/%Y'))
         self.assertEqual(parametros[3], '10,000.00')
-        self.assertTrue(parametros[4].startswith('https://portal.test/mi-evento/'))
+        self.assertEqual((boton['type'], boton['sub_type'], boton['index']), ('button', 'url', '0'))
+        cot.portal.refresh_from_db()
+        self.assertEqual(boton['parameters'], [{'type': 'text', 'text': cot.portal.token}])
+
+    def test_sin_portal_activo_solo_sale_el_correo(self):
+        cot = _venta(18)
+        PortalCliente.objects.update_or_create(cotizacion=cot, defaults={'activo': False})
+        _, post = _correr()
+        post.assert_not_called()
+        self.assertTrue(ComunicacionCliente.objects.filter(cotizacion=cot, canal='EMAIL').exists())
+
 
     def test_queda_en_la_conversacion_para_kooxi(self):
         cot = _venta(18)
@@ -224,3 +233,9 @@ class ShimRecordatoriosPagosTest(TestCase):
             )
         post.assert_not_called()
         self.assertEqual(ComunicacionCliente.objects.count(), 0)
+
+
+class BotonPagarTest(TestCase):
+    def test_lleva_al_portal_en_la_seccion_de_pago(self):
+        respuesta = self.client.get('/mi-evento/pagar/abc123')
+        self.assertRedirects(respuesta, '/mi-evento/abc123/#pagar', fetch_redirect_response=False)
