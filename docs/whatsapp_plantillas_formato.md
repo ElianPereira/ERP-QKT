@@ -49,7 +49,7 @@ Gracias por confiar en Quinta Ko'ox Tanil.
 ```
 
 ### Recordatorio de pago → `META_WA_PLANTILLA_RECORDATORIO` (Utilidad)
-Variables: `{{1}}` nombre de pila · `{{2}}` monto a pagar (parcialidad, abono o saldo por liquidar) · `{{3}}` fecha límite · `{{4}}` saldo total pendiente · `{{5}}` enlace al portal.
+Variables del cuerpo: `{{1}}` nombre de pila · `{{2}}` monto a pagar (parcialidad, abono o saldo por liquidar) · `{{3}}` fecha límite · `{{4}}` saldo total pendiente.
 
 ```
 Hola {{1}}, te recordamos tu siguiente pago en Quinta Ko'ox Tanil:
@@ -58,11 +58,15 @@ Hola {{1}}, te recordamos tu siguiente pago en Quinta Ko'ox Tanil:
 • Fecha límite: {{3}}
 • Saldo pendiente: ${{4}}
 
-Págalo desde tu portal:
-{{5}}
-
 Si ya lo hiciste, ignora este mensaje.
 ```
+
+**Botón** (Llamada a la acción → Ir al sitio web, URL **dinámica**):
+- Texto: `Pagar ahora`
+- URL: `https://quintakooxtanil.com/mi-evento/pagar/{{1}}` (sin diagonal al final)
+- Ejemplo para Meta: `https://quintakooxtanil.com/mi-evento/pagar/ejemplo123`
+
+El ERP manda el token del portal como `{{1}}` del botón; esa ruta redirige al portal y lo baja a la sección de pago.
 
 ### Guía pre-evento → `META_WA_PLANTILLA_GUIA` (Utilidad)
 Variables: `{{1}}` nombre de pila · `{{2}}` fecha del evento · `{{3}}` enlace de descarga de la guía.

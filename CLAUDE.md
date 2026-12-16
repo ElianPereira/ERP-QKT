@@ -307,6 +307,8 @@ salvo que queden obsoletas.
   cliente tras el commit (una vez por total nuevo, misma plantilla de recordatorio). Cada recordatorio queda en la conversación de WhatsApp
   para Kooxi, cuyo prompt pide revisar `mi_reservacion` al contestar uno. Transición: las Pasadías/Hospedajes creados antes del
   17/12/2026 conservan 7 días en los recordatorios (`CAMBIO_A_15_DIAS`; su contrato decía 7), borrar cuando pase el último. Sin migración.
+  El WhatsApp lleva el botón «Pagar ahora» (URL dinámica `quintakooxtanil.com/mi-evento/pagar/{{1}}` con el token, que redirige a
+  `#pagar` del portal: Meta codifica la variable y no deja pasar el ancla); sin portal activo solo sale el correo.
 
 - 2026-12-14 — **Conciliación de pauta en acumulado** (pedido del propietario; sin migración, sin zonas restringidas). El aviso de
   Meta 11/2026 (+$1,102.35) era desfase: Meta cobra por umbral o por recarga de saldo (cargos redondos de $1,000) y el cobro de un mes

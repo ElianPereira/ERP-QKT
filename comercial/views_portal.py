@@ -20,6 +20,7 @@ from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
@@ -170,6 +171,17 @@ def portal_acceso(request):
         'error': error,
         'wa_numero': normalizar_telefono_wa(getattr(settings, 'META_WA_KOOXI_NUMERO', '')),
     })
+
+
+def portal_ir_a_pagar(request, token):
+    """Botón «Pagar ahora» de la plantilla de recordatorio.
+
+    Meta solo admite la variable al final de la URL del botón y la codifica,
+    así que el ancla `#pagar` no puede viajar en ella: la plantilla apunta aquí
+    (`/mi-evento/pagar/<token>`) y aquí se agrega. No toca la base: el token lo
+    valida `portal_evento`, con su propio límite de peticiones.
+    """
+    return redirect(reverse('portal_evento', args=[token]) + '#pagar')
 
 
 @_rate_limit(key='portal_evento', limit=10, window=60)

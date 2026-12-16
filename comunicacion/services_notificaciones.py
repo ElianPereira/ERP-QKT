@@ -31,6 +31,7 @@ from .services import (
     enviar_whatsapp,
     enviar_whatsapp_template,
     normalizar_telefono_wa,
+    texto_plano_wa,
 )
 from .services_responsables import SIN_DESTINO, destinos_ventas, telefono_de, telefonos_apoyo, telefonos_aviso
 
@@ -39,13 +40,9 @@ logger = logging.getLogger(__name__)
 
 # ─────────────────────────────── Utilidades ────────────────────────────────
 
-def url_portal(cotizacion) -> str:
-    """
-    URL canónica del portal del cliente, o '' si no hay portal utilizable.
-
-    Único punto que resuelve la URL: `PortalCliente.get_full_url()`. Antes se
-    construía a mano en dos módulos distintos y se desincronizaban.
-    """
+def portal_activo(cotizacion):
+    """El `PortalCliente` de la cotización (lo crea si falta), o None si está
+    desactivado o no se pudo resolver."""
     from comercial.models import PortalCliente
     try:
         portal = getattr(cotizacion, 'portal', None)
@@ -53,12 +50,21 @@ def url_portal(cotizacion) -> str:
             portal, _ = PortalCliente.objects.get_or_create(
                 cotizacion=cotizacion, defaults={'activo': True}
             )
-        if not portal.activo:
-            return ''
-        return portal.get_full_url()
+        return portal if portal.activo else None
     except Exception:
-        logger.exception("No se pudo resolver la URL del portal de COT-%s", cotizacion.pk)
-        return ''
+        logger.exception("No se pudo resolver el portal de COT-%s", cotizacion.pk)
+        return None
+
+
+def url_portal(cotizacion) -> str:
+    """
+    URL canónica del portal del cliente, o '' si no hay portal utilizable.
+
+    Único punto que resuelve la URL: `PortalCliente.get_full_url()`. Antes se
+    construía a mano en dos módulos distintos y se desincronizaban.
+    """
+    portal = portal_activo(cotizacion)
+    return portal.get_full_url() if portal else ''
 
 
 def _nombre_pila(cliente) -> str:
@@ -362,7 +368,8 @@ def notificar_recordatorio(cotizacion, recordatorio, *, hoy=None, clave=None):
     clave = clave or f"recordatorio:{cotizacion.pk}:{recordatorio.tipo}:{hoy.isoformat()}"
     titulo, mensaje, etiqueta, resumen = _TEXTOS_RECORDATORIO[recordatorio.tipo]
     folio = f'COT-{cotizacion.pk:03d}'
-    portal = url_portal(cotizacion)
+    portal_cliente = portal_activo(cotizacion)
+    portal = portal_cliente.get_full_url() if portal_cliente else ''
 
     if cliente.email:
         _seguro(
@@ -391,7 +398,14 @@ def notificar_recordatorio(cotizacion, recordatorio, *, hoy=None, clave=None):
     telefono = _telefono(cliente)
     if not telefono:
         return
+    if portal_cliente is None:
+        # El botón «Pagar ahora» lleva el token del portal: sin él Meta rechaza
+        # la plantilla. Queda el correo, que dice cómo pagar por transferencia.
+        logger.warning("COT-%s sin portal activo: no se manda el recordatorio por WhatsApp", cotizacion.pk)
+        return
 
+    cuerpo = [_nombre_pila(cliente), _dinero(recordatorio.monto),
+              _fecha(recordatorio.fecha_limite), _dinero(recordatorio.saldo)]
     comm = _seguro(
         'enviar el WhatsApp de recordatorio',
         enviar_whatsapp_template,
@@ -399,12 +413,12 @@ def notificar_recordatorio(cotizacion, recordatorio, *, hoy=None, clave=None):
         tipo='RECORDATORIO_PAGO',
         telefono=telefono,
         template_name=_plantilla('META_WA_PLANTILLA_RECORDATORIO'),
-        parametros=[
-            _nombre_pila(cliente),
-            _dinero(recordatorio.monto),
-            _fecha(recordatorio.fecha_limite),
-            _dinero(recordatorio.saldo),
-            portal,
+        parametros=cuerpo,
+        # Botón «Pagar ahora»: URL dinámica `…/mi-evento/pagar/{{1}}` con el token.
+        components=[
+            {'type': 'body', 'parameters': [{'type': 'text', 'text': texto_plano_wa(v)} for v in cuerpo]},
+            {'type': 'button', 'sub_type': 'url', 'index': '0',
+             'parameters': [{'type': 'text', 'text': portal_cliente.token}]},
         ],
         trigger='CRON',
         clave_idempotencia=f"{clave}:whatsapp",
