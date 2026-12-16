@@ -1955,6 +1955,18 @@ class Compra(models.Model):
         help_text="De cuál de las cuentas débito salió este pago. "
                   "Sin este dato la póliza queda en BORRADOR y no se aplica."
     )
+    FORMAS_PAGO = [
+        ('CUENTA', 'Cuenta bancaria'),
+        ('EFECTIVO', 'Efectivo de caja'),
+        ('DUENO', 'Pagado por el dueño'),
+    ]
+    forma_pago = models.CharField(
+        max_length=10, choices=FORMAS_PAGO, default='CUENTA', db_index=True,
+        verbose_name='Forma de pago',
+        help_text="Efectivo: sale de Caja. Pagado por el dueño: de su bolsa, cuenta como aportación. "
+                  "Solo la cuenta bancaria se concilia contra el estado de cuenta. Para cambiarla en una "
+                  "compra ya guardada usa la acción «Cambiar forma de pago».",
+    )
     es_deducible = models.BooleanField(
         default=True,
         verbose_name="Deducible (con CFDI)",
@@ -1982,6 +1994,9 @@ class Compra(models.Model):
                 if 'http://www.sat.gob.mx/cfd/3' in root.tag:
                     ns = {'cfdi': 'http://www.sat.gob.mx/cfd/3'}
                 self.total = Decimal(root.attrib.get('Total', 0))
+                # FormaPago 01 = efectivo: es lo que declaró el emisor; se puede corregir después.
+                if root.attrib.get('FormaPago') == '01' and self.forma_pago == 'CUENTA':
+                    self.forma_pago = 'EFECTIVO'
                 self.subtotal = Decimal(root.attrib.get('SubTotal', 0))
                 self.descuento = Decimal(root.attrib.get('Descuento', 0))
                 fecha_str = root.attrib.get('Fecha', '')
@@ -2026,6 +2041,13 @@ class Compra(models.Model):
         # independientemente de lo que se haya capturado a mano en el admin.
         if not self.uuid:
             self.es_deducible = False
+        # Pagada en efectivo por más del límite: ni deducible ni con IVA acreditable (art. 27-III LISR).
+        # (`impuestos` está sombreado por el nodo del XML dentro de este método: se importa la función.)
+        from core_erp.impuestos import efectivo_acreditable
+        if self.forma_pago == 'EFECTIVO' and not efectivo_acreditable(self.total or Decimal('0')):
+            self.es_deducible = False
+        if self.forma_pago != 'CUENTA':
+            self.cuenta_pago = None
         # El proveedor del catálogo se resuelve (o se crea) tanto si el
         # nombre vino del XML como si se capturó a mano — así Compra y
         # Proveedor siempre quedan vinculados, sin importar el flujo de
@@ -2041,7 +2063,7 @@ class Compra(models.Model):
         # solo un default: al conciliar, el estado de cuenta reapunta si el cargo salió de otra.
         # Un proveedor que cobra descontando de los depósitos (Openpay) o directo de la cuenta
         # (BBVA) nunca se paga desde una cuenta: asignarla haría salir del banco dinero que ya salió.
-        if not self.pk and self.unidad_negocio_id and not self.cuenta_pago_id \
+        if not self.pk and self.unidad_negocio_id and not self.cuenta_pago_id and self.forma_pago == 'CUENTA' \
                 and not (self.proveedor_id and self.proveedor.no_se_paga_desde_banco):
             from contabilidad.models import CuentaBancaria
             self.cuenta_pago = CuentaBancaria.pagadora(self.unidad_negocio_id)
@@ -2078,6 +2100,12 @@ class Compra(models.Model):
                             Gasto.objects.create(compra=self, descripcion=descripcion, cantidad=cantidad, precio_unitario=valor_unitario, total_linea=importe + iva_linea, clave_sat=clave_sat, unidad_medida=unidad, fecha_gasto=self.fecha_emision, proveedor=self.proveedor_nombre, categoria=self.categoria)
             except Exception as e:
                 print(f"Error procesando conceptos: {e}")
+
+    def clean(self):
+        super().clean()
+        if self.forma_pago != 'CUENTA' and self.cuenta_pago_id:
+            raise ValidationError({'cuenta_pago': "Una compra pagada en efectivo o por el dueño no lleva cuenta "
+                                                  "bancaria: deja este campo vacío."})
 
     @property
     def proveedor_display(self):

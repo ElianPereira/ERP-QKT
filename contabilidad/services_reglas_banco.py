@@ -428,14 +428,10 @@ def vincular_polizas_propias(estado_cuenta):
     return vinculados
 
 
-def _caja_alcanza(cuenta_caja, movimiento):
+def _caja_alcanza(movimiento):
     """¿El saldo de Caja a la fecha del abono cubre el monto? Solo pólizas aplicadas."""
-    t = cuenta_caja.movimientos.filter(
-        poliza__estado='APLICADA', poliza__fecha__lte=movimiento.fecha,
-    ).aggregate(d=Sum('debe'), h=Sum('haber'))
-    debe, haber = t['d'] or Decimal('0.00'), t['h'] or Decimal('0.00')
-    saldo = debe - haber if cuenta_caja.naturaleza == 'D' else haber - debe
-    return saldo >= movimiento.abono
+    from .services_caja import saldo_caja
+    return saldo_caja(movimiento.fecha) >= movimiento.abono
 
 
 def _pendiente_sin_saldo_caja(movimiento):
@@ -488,7 +484,7 @@ def aplicar_reglas(estado_cuenta, usuario=None, solo_ids=None):
             resumen['sin_cuenta'].append(mov)
             continue
 
-        if mov.abono > 0 and cuenta == cuenta_caja and not _caja_alcanza(cuenta, mov):
+        if mov.abono > 0 and cuenta == cuenta_caja and not _caja_alcanza(mov):
             # Abono que dice «depósito de efectivo» pero Caja no tiene con qué:
             # no es un traspaso, quizá un cliente sin Pago registrado. Se revisa a mano.
             resumen['sin_saldo_caja'].append(mov)

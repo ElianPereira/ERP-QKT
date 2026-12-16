@@ -1584,10 +1584,12 @@ class GastoInline(admin.TabularInline):
 @admin.register(Compra)
 class CompraAdmin(admin.ModelAdmin):
     change_list_template = "comercial/compra_change_list.html"
-    list_display = ('fecha_display', 'proveedor_display', 'total_format', 'categoria', 'cuenta_pago', 'es_deducible',
+    list_display = ('fecha_display', 'proveedor_display', 'total_format', 'categoria', 'pagado_con', 'es_deducible',
                     'cfdi_display', 'ver_pdf')
     list_editable = ('categoria', 'es_deducible')
-    list_filter = (('es_deducible', con_titulo('Fiscal')), CfdiCompraFilter, PolizaCompraFilter, 'categoria', 'cuenta_pago')
+    list_filter = (('es_deducible', con_titulo('Fiscal')), CfdiCompraFilter, PolizaCompraFilter, 'categoria',
+                   ('forma_pago', con_titulo('Forma de pago')), 'cuenta_pago')
+    actions = ['cambiar_forma_pago']
     filtros_visibles = 4
     columnas_texto = ('proveedor_display',)
     search_fields = ('proveedor__nombre', 'proveedor_nombre', 'uuid', 'rfc_emisor')
@@ -1608,11 +1610,12 @@ class CompraAdmin(admin.ModelAdmin):
                             'corregirlo con el buscador, o dar de alta uno nuevo con el botón "+".',
         }),
         ('Contabilidad', {
-            'fields': ('categoria', 'unidad_negocio', 'cuenta_pago', 'es_deducible'),
+            'fields': ('categoria', 'unidad_negocio', 'forma_pago', 'cuenta_pago', 'es_deducible'),
             'description': 'La categoría sale del proveedor; si la cambias, se reclasifica la póliza y el '
-                            'proveedor la recuerda. Sin unidad de negocio y cuenta de pago, la póliza generada queda en BORRADOR '
-                            'y no se aplica. "Deducible" se fuerza a No automáticamente si no hay UUID '
-                            '(factura sin timbrar / sin CFDI).',
+                            'proveedor la recuerda. Pagada con cuenta bancaria: sin unidad de negocio y cuenta de pago, la '
+                            'póliza queda en BORRADOR y no se aplica. En efectivo sale de Caja; pagada por el dueño cuenta '
+                            'como su aportación. "Deducible" se fuerza a No si no hay UUID (sin CFDI) o si se pagó en '
+                            'efectivo más de $2,000 (art. 27-III LISR: tampoco acredita IVA).',
         }),
         ('Totales Globales', {'fields': ('subtotal', 'descuento', 'iva', 'ret_isr', 'ret_iva', 'total')})
     )
@@ -1725,6 +1728,56 @@ class CompraAdmin(admin.ModelAdmin):
         })
     def get_queryset(self, request):
         return super().get_queryset(request).select_related('proveedor', 'cuenta_pago')
+
+    def get_readonly_fields(self, request, obj=None):
+        # Cambiar cómo se pagó reescribe la póliza: es la acción «Cambiar forma de pago», no el formulario.
+        extra = ('forma_pago', 'cuenta_pago') if obj else ()
+        return tuple(self.readonly_fields) + extra
+
+    @admin.display(description='Pagado con', ordering='forma_pago')
+    def pagado_con(self, obj):
+        if obj.forma_pago == 'EFECTIVO':
+            return ui.badge('Efectivo', ui.ALERTA)
+        if obj.forma_pago == 'DUENO':
+            return ui.badge('Dueño', ui.INFO)
+        return obj.cuenta_pago or ui.vacio()
+
+    @admin.action(description="Cambiar forma de pago (reescribe la póliza)")
+    def cambiar_forma_pago(self, request, queryset):
+        """Paso intermedio propio: elige forma (y cuenta) y confirma; solo con `confirmar=si` escribe."""
+        from contabilidad.models import CuentaBancaria
+        from contabilidad.services_compras import ReapunteRechazado, cambiar_forma_pago
+
+        if not request.user.has_perm('comercial.change_compra'):
+            raise PermissionDenied
+        cuentas = CuentaBancaria.objects.filter(activa=True, cuenta_contable__isnull=False)
+        forma = request.POST.get('forma')
+        elegida = cuentas.filter(pk=request.POST.get('cuenta') or 0).first()
+        if request.POST.get('confirmar') == 'si' and forma in dict(Compra.FORMAS_PAGO) \
+                and (forma != 'CUENTA' or elegida):
+            cambiadas = 0
+            for compra in queryset:
+                try:
+                    cambiadas += cambiar_forma_pago(compra, forma, request.user, cuenta_bancaria=elegida)
+                except ReapunteRechazado as e:
+                    self.message_user(request, f"Compra #{compra.pk}: {e}", messages.ERROR)
+            if cambiadas:
+                self.message_user(request, f"{cambiadas} compra(s) cambiada(s) a «{dict(Compra.FORMAS_PAGO)[forma]}».",
+                                  messages.SUCCESS)
+            return None
+        if request.POST.get('confirmar') == 'si':
+            self.message_user(request, "Elige la forma de pago (y la cuenta, si es «Cuenta bancaria»).", messages.ERROR)
+        contexto = {
+            **self.admin_site.each_context(request),
+            'title': "Cambiar forma de pago",
+            'queryset': queryset,
+            'cuentas': cuentas,
+            'formas': Compra.FORMAS_PAGO,
+            'opts': self.model._meta,
+            'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
+            'action_name': request.POST.get('action'),
+        }
+        return TemplateResponse(request, 'admin/comercial/compra/cambiar_forma_pago.html', contexto)
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)

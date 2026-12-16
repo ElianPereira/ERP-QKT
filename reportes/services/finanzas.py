@@ -8,7 +8,7 @@ los reportes contables.
 from datetime import date, timedelta
 from typing import Dict
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from .operacion import CERO
 
@@ -54,35 +54,48 @@ class GastosCategoriaService:
 
 class FlujoEfectivoService:
     """
-    Entradas y salidas de cada cuenta bancaria activa: saldo según libros al
-    día anterior al periodo, movimientos de pólizas aplicadas agrupados por su
-    origen (cobros, compras, nómina…) y por mes, y saldo final.
+    Entradas y salidas de cada cuenta bancaria activa y de Caja (efectivo): saldo
+    según libros al día anterior al periodo, movimientos de pólizas aplicadas
+    agrupados por su origen (cobros, compras, nómina…) y por mes, y saldo final.
 
     Los traspasos entre cuentas propias (pólizas cuya contrapartida es la cuenta
-    TRASPASOS_EN_TRANSITO) no son entradas ni salidas del negocio: se muestran
-    aparte y quedan fuera de esos totales; los saldos por cuenta no cambian.
+    TRASPASOS_EN_TRANSITO, y el depósito de efectivo de Caja al banco) no son
+    entradas ni salidas del negocio: se muestran aparte y quedan fuera de esos
+    totales; los saldos por cuenta no cambian.
     """
 
     @classmethod
     def generar(cls, fecha_inicio: date, fecha_fin: date) -> Dict:
         from contabilidad.models import ConfiguracionContable, CuentaBancaria, MovimientoContable, Poliza
+        from contabilidad.services_caja import saldo_caja
 
         etiquetas = dict(Poliza.ORIGEN_CHOICES)
+        vispera = fecha_inicio - timedelta(days=1)
+        fuentes = [(str(cb), cb.cuenta_contable_id, cb.saldo_a_fecha(vispera))
+                   for cb in CuentaBancaria.objects.filter(activa=True, cuenta_contable__isnull=False).order_by('nombre')]
+        bancos = [cuenta_id for _, cuenta_id, _ in fuentes]
+        caja = ConfiguracionContable.obtener_cuenta('CAJA')
+        traspaso = Q(pk__in=[])
         puente = ConfiguracionContable.obtener_cuenta('TRASPASOS_EN_TRANSITO')
-        polizas_puente = (MovimientoContable.objects.filter(cuenta=puente).values('poliza_id')
-                          if puente else MovimientoContable.objects.none().values('poliza_id'))
+        if puente:
+            traspaso |= Q(poliza_id__in=MovimientoContable.objects.filter(cuenta=puente).values('poliza_id'))
+        if caja and MovimientoContable.objects.filter(cuenta=caja, poliza__estado='APLICADA').exists():
+            fuentes.append(("Caja (efectivo)", caja.pk, saldo_caja(vispera)))
+            # Depositar el efectivo al banco (o retirarlo) mueve dinero entre cuentas propias.
+            traspaso |= Q(poliza_id__in=MovimientoContable.objects.filter(
+                cuenta_id__in=bancos, poliza_id__in=MovimientoContable.objects.filter(cuenta=caja).values('poliza_id'),
+            ).values('poliza_id'))
         cuentas = []
         origenes, meses = {}, {}
         entradas = salidas = inicial = tras_ent = tras_sal = CERO
-        for cb in CuentaBancaria.objects.filter(activa=True, cuenta_contable__isnull=False).order_by('nombre'):
-            saldo_inicial = cb.saldo_a_fecha(fecha_inicio - timedelta(days=1))
+        for nombre, cuenta_id, saldo_inicial in fuentes:
             todos = MovimientoContable.objects.filter(
-                cuenta=cb.cuenta_contable, poliza__estado='APLICADA',
+                cuenta_id=cuenta_id, poliza__estado='APLICADA',
                 poliza__fecha__gte=fecha_inicio, poliza__fecha__lte=fecha_fin,
             )
-            tr = todos.filter(poliza_id__in=polizas_puente).aggregate(d=Sum('debe'), h=Sum('haber'))
+            tr = todos.filter(traspaso).aggregate(d=Sum('debe'), h=Sum('haber'))
             t_ent, t_sal = tr['d'] or CERO, tr['h'] or CERO
-            movs = todos.exclude(poliza_id__in=polizas_puente)
+            movs = todos.exclude(traspaso)
             ent = sal = CERO
             for fila in movs.values('poliza__origen').annotate(debe=Sum('debe'), haber=Sum('haber')):
                 o = origenes.setdefault(fila['poliza__origen'], {
@@ -100,14 +113,14 @@ class FlujoEfectivoService:
                                              'traspasos': CERO})
                 m['entradas'] += fila['debe'] or CERO
                 m['salidas'] += fila['haber'] or CERO
-            for fila in todos.filter(poliza_id__in=polizas_puente).values(
+            for fila in todos.filter(traspaso).values(
                     'poliza__fecha__year', 'poliza__fecha__month').annotate(debe=Sum('debe'), haber=Sum('haber')):
                 m = meses[(fila['poliza__fecha__year'], fila['poliza__fecha__month'])]
                 m['entradas'] -= fila['debe'] or CERO  # los traspasos salen de entradas y salidas del mes
                 m['salidas'] -= fila['haber'] or CERO
                 m['traspasos'] += (fila['debe'] or CERO) - (fila['haber'] or CERO)
             cuentas.append({
-                'nombre': str(cb), 'saldo_inicial': saldo_inicial, 'entradas': ent, 'salidas': sal,
+                'nombre': nombre, 'saldo_inicial': saldo_inicial, 'entradas': ent, 'salidas': sal,
                 'traspasos_entradas': t_ent, 'traspasos_salidas': t_sal, 'traspasos': t_ent - t_sal,
                 'saldo_final': saldo_inicial + ent - sal + t_ent - t_sal,
             })

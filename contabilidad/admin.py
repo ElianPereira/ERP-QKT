@@ -1323,6 +1323,7 @@ class ReglaConciliacionAdmin(admin.ModelAdmin):
         return ui.badge_por_valor(obj.origen, self.TONOS_ORIGEN, obj.get_origen_display())
 from . import (
     admin_abonos,  # noqa: E402,F401 -- abonos de clientes identificados por folio
+    admin_caja,  # noqa: E402,F401 -- arqueos de caja
     admin_estados_correo,  # noqa: E402,F401 -- bitácora del estado de cuenta por correo
     admin_sat,  # noqa: E402,F401 -- registra los admins de la descarga masiva del SAT
 )

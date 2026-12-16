@@ -1,0 +1,36 @@
+{% extends "admin/confirmar_accion_destructiva.html" %}
+{% load admin_urls %}
+
+{% block content %}
+<div class="qkt-pagina qkt-pagina--angosta">
+  <div class="qkt-pagina__cabecera">
+    <h1 class="qkt-pagina__titulo">¿Cancelar estos arqueos?</h1>
+  </div>
+
+  <div class="qkt-aviso qkt-aviso--alerta">{{ mensaje }}</div>
+
+  <p class="qkt-texto-2">Se cancelarán {{ queryset|length }} arqueo(s):</p>
+  <ul class="qkt-lista-objetos">
+    {% for obj in queryset %}
+      <li>{{ obj }} — {{ obj.get_estado_display }}</li>
+    {% endfor %}
+  </ul>
+
+  <form method="post">
+    {% csrf_token %}
+    {% for obj in queryset %}
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="confirmar" value="si">
+    <div class="qkt-campo">
+      <label for="id_motivo">Motivo de la cancelación</label>
+      <textarea name="motivo" id="id_motivo" rows="3" required></textarea>
+    </div>
+    <div class="qkt-botonera">
+      <button type="submit" class="qkt-btn qkt-btn--peligro">Sí, cancelar</button>
+      <a href="{% url opts|admin_urlname:'changelist' %}" class="qkt-btn qkt-btn--secundario">Volver</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

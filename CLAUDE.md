@@ -297,6 +297,24 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-16 — **Compras en efectivo y arqueo de caja** (Issue #541; **mueve contabilidad**: revisión del propietario antes
+  del merge; sin zonas restringidas; migraciones aditivas `comercial.0129` y `contabilidad.0047`). `Compra.forma_pago`
+  (CUENTA / EFECTIVO / DUENO): la contrapartida sale de `signals.contrapartida_de_compra` (banco, Caja o `APORTACIONES_DUENO`;
+  Openpay sigue a la puente) y `lineas_poliza_compra` es la fuente única de los renglones. Un CFDI con `FormaPago="01"` nace
+  EFECTIVO. **Efectivo > $2,000 (`impuestos.LIMITE_PAGO_EFECTIVO`, art. 27-III LISR) = no deducible y sin IVA acreditable**
+  (decisión tomada por Claude con aval genérico del propietario: confirmar con el contador). `compras_candidatas` solo ofrece
+  compras CUENTA. Cambiar la forma después es la acción «Cambiar forma de pago» (`services_compras.cambiar_forma_pago`):
+  reescribe los renglones en sitio (mismo folio) y rechaza si una línea está conciliada, el periodo está cerrado o hay un
+  arqueo aplicado en esa fecha o después; en el formulario el campo es de solo lectura. Una compra en efectivo que deja Caja
+  negativa abre un pendiente a DIRECCION. **Arqueo** (`ArqueoCaja`, «Arqueos», `services_caja.py`): conteo (total o por
+  denominación), `saldo_libros` y `por_entregar` (cobros en efectivo de la vendedora sin entregar: están en libros, no en la
+  caja) se recalculan mientras es BORRADOR; **solo un superusuario aplica**: con diferencia exige clasificarla (retiro/aportación
+  del dueño, o faltante 601.05.06 / sobrante 402.03, creadas por la migración) y asienta una póliza D origen `ARQUEO`. No se
+  aplica uno anterior a otro aplicado ni se cancela uno que no sea el más reciente. La caja la guarda Dirección (el manual
+  manda entregarle el efectivo), por eso el recordatorio (>14 días sin arqueo con movimientos de Caja) es un pendiente a
+  DIRECCION desde el resumen del lunes, que ahora dice «Bancos según libros» y agrega «Efectivo en caja según libros». El
+  Flujo de efectivo incluye Caja y trata el depósito Caja→Banco como traspaso. `_caja_alcanza` usa `saldo_caja`.
+
 - 2026-12-16 — **Recordatorios de pago por saldo real; 15 días para liquidar en todos los servicios** (pedido del propietario: la bitácora no
   tenía ni un recordatorio porque el cron solo leía parcialidades de un plan de pagos que se genera a mano). `DIAS_PAGO_TOTAL` = 15 para
   Evento, Pasadía y Hospedaje (los TyC v2.4 ya decían 15; el contrato de Pasadía/Hospedaje imprimía 7): con menos anticipación se paga el
