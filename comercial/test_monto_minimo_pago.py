@@ -141,22 +141,17 @@ class PagoTotalPorServicioTest(TestCase):
         self.assertEqual(minimo, cot.precio_final)
         self.assertIn('15 días', motivo)
 
-    def test_pasadia_a_mas_de_siete_dias_sigue_pidiendo_el_50(self):
-        cot = _crear_cotizacion(tipo_servicio='PASADIA', dias_para_evento=7)
+    def test_pasadia_a_quince_dias_sigue_pidiendo_el_50(self):
+        cot = _crear_cotizacion(tipo_servicio='PASADIA', dias_para_evento=15)
         minimo, _ = cot.monto_minimo_pago_detalle()
         self.assertEqual(minimo, cot.precio_final * Decimal('0.50'))
 
-    def test_pasadia_a_menos_de_siete_dias_pide_el_total(self):
-        cot = _crear_cotizacion(tipo_servicio='PASADIA', dias_para_evento=6)
+    def test_pasadia_a_menos_de_quince_dias_pide_el_total(self):
+        # Mismo umbral que el evento (2026-12-16): antes la pasadía tenía 7 días.
+        cot = _crear_cotizacion(tipo_servicio='PASADIA', dias_para_evento=10)
         minimo, motivo = cot.monto_minimo_pago_detalle()
         self.assertEqual(minimo, cot.precio_final)
-        self.assertIn('7 días', motivo)
-
-    def test_una_pasadia_a_diez_dias_no_se_trata_como_evento(self):
-        # 10 días: dentro del umbral del evento (15) pero fuera del de pasadía (7).
-        cot = _crear_cotizacion(tipo_servicio='PASADIA', dias_para_evento=10)
-        minimo, _ = cot.monto_minimo_pago_detalle()
-        self.assertEqual(minimo, cot.precio_final * Decimal('0.50'))
+        self.assertIn('15 días', motivo)
 
     def test_arrendamiento_pide_el_total_aunque_falten_meses(self):
         cot = _crear_cotizacion(tipo_servicio='ARRENDAMIENTO', dias_para_evento=200)

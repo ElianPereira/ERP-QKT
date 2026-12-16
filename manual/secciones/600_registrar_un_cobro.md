@@ -11,7 +11,8 @@ Un cobro es el dinero que el cliente entrega por su reservación. Se registra **
 - Ten a la mano el **folio de la cotización** (COT-123) o el nombre del cliente.
 - Cuenta el dinero o confirma que la transferencia ya aparece en la cuenta del banco. No registres un cobro "porque ya va a llegar".
 - Con un pago acumulado de **{{ porcentaje_anticipo }}%** o más del total, la cotización se confirma sola y la fecha queda apartada.
-- A quien paga desde su portal, el sistema le pide el saldo completo cuando falta poco para el servicio: Eventos a {{ dias_pago_total.EVENTO }} días o menos, Pasadías y Hospedaje a {{ dias_pago_total.PASADIA }} días o menos. Si el cliente te lo paga a ti, aplica la misma regla de sentido común: cobra el saldo completo.
+- Toda reservación se liquida a más tardar **{{ dias_pago_total.EVENTO }} días antes** del servicio. Si el cliente aparta con menos anticipación, paga el total de una vez: el portal ya se lo pide así, y si te paga a ti, cobra el saldo completo.
+- El sistema le manda solo los recordatorios de pago por correo y WhatsApp mientras tenga saldo. Si se agrega un servicio a una reservación ya liquidada, le avisa el nuevo saldo. Si la fecha límite pasa con saldo, te llega un pendiente para cobrarlo en persona.
 
 ### Registrar el cobro
 

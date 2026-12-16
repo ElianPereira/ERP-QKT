@@ -33,7 +33,7 @@ class Command(BaseCommand):
             '--dias-anticipacion',
             type=int,
             default=None,
-            help='Ignorado: el calendario ahora lo fija `enviar_recordatorios` (DIAS_AVISO).',
+            help='Ignorado: el calendario ahora lo fija `comercial.services_cobranza`.',
         )
 
     def handle(self, *args, **options):
@@ -45,6 +45,6 @@ class Command(BaseCommand):
         if options.get('dias_anticipacion') is not None:
             self.stderr.write(self.style.WARNING(
                 "--dias-anticipacion se ignora: el calendario vive en "
-                "comunicacion.management.commands.enviar_recordatorios.DIAS_AVISO"
+                "comercial.services_cobranza"
             ))
         call_command('enviar_recordatorios', dry_run=options['dry_run'])

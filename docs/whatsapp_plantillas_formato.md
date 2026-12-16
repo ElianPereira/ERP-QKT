@@ -49,12 +49,12 @@ Gracias por confiar en Quinta Ko'ox Tanil.
 ```
 
 ### Recordatorio de pago → `META_WA_PLANTILLA_RECORDATORIO` (Utilidad)
-Variables: `{{1}}` nombre de pila · `{{2}}` monto de la parcialidad · `{{3}}` fecha límite · `{{4}}` saldo total pendiente · `{{5}}` enlace al portal.
+Variables: `{{1}}` nombre de pila · `{{2}}` monto a pagar (parcialidad, abono o saldo por liquidar) · `{{3}}` fecha límite · `{{4}}` saldo total pendiente · `{{5}}` enlace al portal.
 
 ```
 Hola {{1}}, te recordamos tu siguiente pago en Quinta Ko'ox Tanil:
 
-• Parcialidad: ${{2}}
+• Monto a pagar: ${{2}}
 • Fecha límite: {{3}}
 • Saldo pendiente: ${{4}}
 

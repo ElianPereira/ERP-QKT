@@ -323,24 +323,46 @@ def notificar_pago(pago):
 
 # ──────────────────────────────── Recordatorio ──────────────────────────────
 
-def notificar_recordatorio(parcialidad, *, fecha, dias_restantes=None):
-    """
-    Recordatorio de una parcialidad pendiente.
+# Texto de cada recordatorio (`comercial.services_cobranza`): título y cuerpo
+# del correo, etiqueta del monto y resumen que queda en la conversación de
+# WhatsApp para que Kooxi sepa a qué contesta el cliente.
+_TEXTOS_RECORDATORIO = {
+    'ABONO': ('Puedes abonar a tu reservación',
+              'te recordamos que puedes ir abonando a tu reservación cuando quieras. '
+              'El saldo debe quedar liquidado a más tardar en la fecha límite.',
+              'Saldo por liquidar', 'puede abonar; el saldo se liquida a más tardar el'),
+    'PARCIALIDAD': ('Recordatorio de pago',
+                    'te recordamos el siguiente pago de tu plan de pagos.',
+                    'Monto a pagar', 'pago de su plan con fecha límite'),
+    'LIQUIDACION': ('Liquida tu reservación',
+                    'tu reservación debe quedar liquidada a más tardar en la fecha límite.',
+                    'Saldo por liquidar', 'debe liquidar el saldo a más tardar el'),
+    'VENCIDO': ('Tu reservación tiene saldo pendiente',
+                'la fecha límite para liquidar tu reservación ya pasó. Por favor cubre tu saldo lo antes '
+                'posible para conservar tu fecha.',
+                'Saldo vencido', 'el saldo venció el'),
+    'AUMENTO': ('Se actualizó tu reservación',
+                'se agregaron servicios a tu reservación y cambió su total. Esto es lo que queda por pagar.',
+                'Nuevo saldo', 'se agregaron servicios; nuevo saldo con fecha límite'),
+}
 
-    La clave de idempotencia incluye la fecha de ejecución, así que correr el
-    comando dos veces el mismo día no duplica, pero el recordatorio de +3 días y
-    el de −1 sí son envíos distintos.
+
+def notificar_recordatorio(cotizacion, recordatorio, *, hoy=None, clave=None):
+    """Recordatorio de cobro de una venta confirmada, por correo y WhatsApp.
+
+    `recordatorio` sale de `comercial.services_cobranza.recordatorio_del_dia`.
+    Idempotente por venta, tipo y día (o por la `clave` que se pase), así que
+    correr el comando dos veces el mismo día no duplica. Si el WhatsApp sale,
+    queda también en la conversación para que Kooxi tenga el contexto.
     """
-    cotizacion = parcialidad.plan.cotizacion
     cliente = getattr(cotizacion, 'cliente', None)
     if cliente is None:
         return
-
+    hoy = hoy or timezone.localdate()
+    clave = clave or f"recordatorio:{cotizacion.pk}:{recordatorio.tipo}:{hoy.isoformat()}"
+    titulo, mensaje, etiqueta, resumen = _TEXTOS_RECORDATORIO[recordatorio.tipo]
+    folio = f'COT-{cotizacion.pk:03d}'
     portal = url_portal(cotizacion)
-    saldo = cotizacion.saldo_pendiente()
-    if dias_restantes is None:
-        dias_restantes = (parcialidad.fecha_limite - fecha).days
-    marca = fecha.isoformat()
 
     if cliente.email:
         _seguro(
@@ -349,25 +371,28 @@ def notificar_recordatorio(parcialidad, *, fecha, dias_restantes=None):
             cotizacion=cotizacion,
             tipo='RECORDATORIO_PAGO',
             destinatario=cliente.email,
-            asunto=f"Recordatorio de pago — {cotizacion.nombre_evento}",
+            asunto=f"{titulo} — {folio}",
             template='comunicacion/email/recordatorio.html',
             context={
                 'cotizacion': cotizacion,
-                'parcialidad': parcialidad,
-                'dias_restantes': dias_restantes,
-                'saldo': saldo,
+                'titulo': titulo,
+                'mensaje': mensaje,
+                'etiqueta_monto': etiqueta,
+                'monto': recordatorio.monto,
+                'fecha_limite': recordatorio.fecha_limite,
+                'saldo': recordatorio.saldo,
                 'portal_url': portal,
                 'instruccion_transferencia': datos_bancarios.instruccion_transferencia(cotizacion),
             },
             trigger='CRON',
-            clave_idempotencia=f"recordatorio:{parcialidad.pk}:{marca}:email",
+            clave_idempotencia=f"{clave}:email",
         )
 
     telefono = _telefono(cliente)
     if not telefono:
         return
 
-    _seguro(
+    comm = _seguro(
         'enviar el WhatsApp de recordatorio',
         enviar_whatsapp_template,
         cotizacion=cotizacion,
@@ -376,14 +401,65 @@ def notificar_recordatorio(parcialidad, *, fecha, dias_restantes=None):
         template_name=_plantilla('META_WA_PLANTILLA_RECORDATORIO'),
         parametros=[
             _nombre_pila(cliente),
-            _dinero(parcialidad.monto),
-            _fecha(parcialidad.fecha_limite),
-            _dinero(saldo),
+            _dinero(recordatorio.monto),
+            _fecha(recordatorio.fecha_limite),
+            _dinero(recordatorio.saldo),
             portal,
         ],
         trigger='CRON',
-        clave_idempotencia=f"recordatorio:{parcialidad.pk}:{marca}:whatsapp",
+        clave_idempotencia=f"{clave}:whatsapp",
     )
+    if comm is not None and comm.estado != 'FALLIDO':
+        from .services_agente import registrar_mensaje_automatico
+        _seguro(
+            'dejar el recordatorio en la conversación', registrar_mensaje_automatico,
+            telefono=telefono, wamid=comm.proveedor_id,
+            texto=(f'Recordatorio de pago de {folio}: {resumen} {_fecha(recordatorio.fecha_limite)}. '
+                   f'Monto ${_dinero(recordatorio.monto)}, saldo total ${_dinero(recordatorio.saldo)}.'),
+        )
+
+
+def avisar_saldo_nuevo(cotizacion_id, precio_antes):
+    """Una venta confirmada subió de precio (contra `precio_antes`, el que tenía
+    al empezar la transacción) y quedó con saldo: se le avisa al cliente una vez
+    por cada total nuevo, aunque ya la hubiera liquidado."""
+    _seguro('avisar el saldo nuevo', _avisar_saldo_nuevo, cotizacion_id, precio_antes)
+
+
+def _avisar_saldo_nuevo(cotizacion_id, precio_antes):
+    from comercial.models import Cotizacion
+    from comercial.services_cobranza import Recordatorio, fecha_liquidacion
+    cot = Cotizacion.objects.select_related('cliente').filter(pk=cotizacion_id).first()
+    hoy = timezone.localdate()
+    if cot is None or cot.estado != 'CONFIRMADA' or not cot.fecha_evento or cot.fecha_evento <= hoy:
+        return
+    if cot.precio_final <= precio_antes:
+        return
+    saldo = cot.saldo_pendiente()
+    if saldo <= 0:
+        return
+    aviso = Recordatorio('AUMENTO', saldo, max(fecha_liquidacion(cot), hoy), saldo)
+    notificar_recordatorio(cot, aviso, hoy=hoy, clave=f"saldo_nuevo:{cot.pk}:{precio_antes}:{cot.precio_final}")
+
+
+def avisar_cobranza_vencida(cotizacion, recordatorio):
+    """Saldo vencido: además del recordatorio al cliente, el encargado y
+    Dirección lo cobran en persona. Un pendiente por rol y por total."""
+    from .services_pendientes import registrar_pendiente
+    folio = f'COT-{cotizacion.pk:03d}'
+    for rol in ('ENCARGADO', 'DIRECCION'):
+        registrar_pendiente(
+            titulo=f'Cobrar el saldo de {folio}: venció la fecha para liquidar',
+            rol=rol, tipo='ALERTA', severidad='NORMAL', objeto=cotizacion,
+            detalle='\n'.join([
+                f'Cliente: {cotizacion.cliente}',
+                f'Servicio: {_fecha(cotizacion.fecha_evento)}',
+                f'Fecha límite: {_fecha(recordatorio.fecha_limite)}',
+                f'Saldo: ${_dinero(recordatorio.saldo)}',
+                'El cliente ya recibe recordatorios cada 3 días hasta el servicio.',
+            ]),
+            clave_idempotencia=f'cobranza_vencida:{cotizacion.pk}:{cotizacion.precio_final}:{rol}',
+        )
 
 
 # ────────────────────────── Guía pre-evento (Issue #234) ────────────────────
