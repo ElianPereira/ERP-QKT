@@ -481,7 +481,7 @@ class CotizadorEnviarHospedajeTest(TestCase):
 
 
 class MontoMinimoHospedajeTest(TestCase):
-    """DIAS_PAGO_TOTAL['HOSPEDAJE'] = 7, mismo umbral que Pasadía."""
+    """DIAS_PAGO_TOTAL['HOSPEDAJE'] = 15, el mismo umbral para todos los servicios."""
 
     def _crear(self, dias_para_checkin):
         cliente = Cliente.objects.create(nombre='C', tipo_persona='FISICA')
@@ -499,13 +499,14 @@ class MontoMinimoHospedajeTest(TestCase):
         cot.refresh_from_db()
         return cot
 
-    def test_a_mas_de_siete_dias_admite_anticipo(self):
-        cot = self._crear(10)
+    def test_a_quince_dias_o_mas_admite_anticipo(self):
+        cot = self._crear(15)
         minimo, _ = cot.monto_minimo_pago_detalle()
         self.assertEqual(minimo, cot.precio_final * Decimal('0.50'))
 
-    def test_a_menos_de_siete_dias_exige_el_total(self):
-        cot = self._crear(5)
+    def test_a_menos_de_quince_dias_exige_el_total(self):
+        cot = self._crear(14)
         minimo, motivo = cot.monto_minimo_pago_detalle()
         self.assertEqual(minimo, cot.precio_final)
-        self.assertIn('7 días', motivo)
+        self.assertIn('15 días', motivo)
+        self.assertIn('tu estancia', motivo)

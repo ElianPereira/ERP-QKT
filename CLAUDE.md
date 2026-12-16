@@ -297,6 +297,17 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 
+- 2026-12-16 — **Recordatorios de pago por saldo real; 15 días para liquidar en todos los servicios** (pedido del propietario: la bitácora no
+  tenía ni un recordatorio porque el cron solo leía parcialidades de un plan de pagos que se genera a mano). `DIAS_PAGO_TOTAL` = 15 para
+  Evento, Pasadía y Hospedaje (los TyC v2.4 ya decían 15; el contrato de Pasadía/Hospedaje imprimía 7): con menos anticipación se paga el
+  100 %. `comercial/services_cobranza.py` es el calendario (ventas CONFIRMADAS, no históricas, servicio por venir, saldo > 0; uno por día):
+  sin plan, «puedes abonar» en E−45 y E−30; con plan, cada parcialidad anterior a L = E−15 a −3/0/+1 días, por lo cobrado contra lo programado
+  (nunca `ParcialidadPago.pagada`, que nadie marca); liquidación en L−3 y L; vencido cada 3 días de L+1 a la víspera, con un pendiente NORMAL
+  al ENCARGADO y a DIRECCION (clave por venta y total). Si una venta CONFIRMADA sube de precio y queda con saldo, `persistir_totales` avisa al
+  cliente tras el commit (una vez por total nuevo, misma plantilla de recordatorio). Cada recordatorio queda en la conversación de WhatsApp
+  para Kooxi, cuyo prompt pide revisar `mi_reservacion` al contestar uno. Transición: las Pasadías/Hospedajes creados antes del
+  17/12/2026 conservan 7 días en los recordatorios (`CAMBIO_A_15_DIAS`; su contrato decía 7), borrar cuando pase el último. Sin migración.
+
 - 2026-12-14 — **Conciliación de pauta en acumulado** (pedido del propietario; sin migración, sin zonas restringidas). El aviso de
   Meta 11/2026 (+$1,102.35) era desfase: Meta cobra por umbral o por recarga de saldo (cargos redondos de $1,000) y el cobro de un mes
   paga gasto de otro; ago–nov sumados daban +$438.46 (saldo a favor al 30/11, con anuncios apagados del 14/11 en adelante).

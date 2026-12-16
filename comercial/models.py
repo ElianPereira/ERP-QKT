@@ -592,15 +592,17 @@ class Cotizacion(models.Model):
         ('HOSPEDAJE', 'Hospedaje'),
     ]
 
-    # Días antes de la fecha a partir de los cuales el pago deja de admitir
-    # anticipo y tiene que cubrir el total. El arrendamiento de mobiliario no
-    # aparece porque se liquida al 100% siempre (ver requiere_pago_total_detalle).
-    # HOSPEDAJE usa el mismo umbral que PASADIA: coincide con el corte de 0%
-    # de reembolso de la política de cancelación de hospedaje (§8).
+    # Días antes de la fecha en que toda venta debe quedar liquidada; con menos
+    # anticipación el pago deja de admitir anticipo y cubre el total. 15 para
+    # todos los servicios, como dicen los Términos y Condiciones (decisión del
+    # propietario, 2026-12-16: Pasadía y Hospedaje tenían 7 y el contrato lo
+    # imprimía así). El arrendamiento de mobiliario no aparece porque se liquida
+    # al 100% siempre (ver requiere_pago_total_detalle). Lo leen el portal, el
+    # contrato, el plan de pagos, Kooxi y los recordatorios (`services_cobranza`).
     DIAS_PAGO_TOTAL = {
         'EVENTO': 15,
-        'PASADIA': 7,
-        'HOSPEDAJE': 7,
+        'PASADIA': 15,
+        'HOSPEDAJE': 15,
     }
 
     cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT)
@@ -1221,6 +1223,32 @@ class Cotizacion(models.Model):
         )
         if estado in self.ESTADOS_AVISO_CAMBIO_PRECIO and self.precio_final != precio_antes:
             self._avisar_cambio_de_precio(precio_antes)
+            if estado == 'CONFIRMADA':
+                self._programar_aviso_saldo_nuevo(precio_antes)
+
+    def _programar_aviso_saldo_nuevo(self, precio_antes):
+        """Avisa al cliente el saldo nuevo cuando termina la transacción, contra
+        el precio que tenía al empezarla: un formulario con varios conceptos pasa
+        por `persistir_totales` varias veces (borrar uno y agregar otro más barato
+        no es un aumento) y solo cuenta el total final."""
+        from comunicacion.services_notificaciones import avisar_saldo_nuevo
+        pk = self.pk
+        conexion = transaction.get_connection()
+        if not conexion.in_atomic_block:
+            avisar_saldo_nuevo(pk, precio_antes)
+            return
+        # Un registro por transacción: vive en el bloque atómico de afuera, que
+        # es nuevo en cada transacción, así un rollback no deja nada pegado.
+        bloque = conexion.atomic_blocks[0]
+        programadas = bloque.__dict__.setdefault('_qkt_saldo_nuevo', set())
+        if pk in programadas:
+            return
+        programadas.add(pk)
+
+        def _avisar():
+            programadas.discard(pk)
+            avisar_saldo_nuevo(pk, precio_antes)
+        transaction.on_commit(_avisar)
 
     def _avisar_cambio_de_precio(self, precio_antes):
         """Pendiente NORMAL a Dirección: cambió el precio de una venta ya confirmada."""
@@ -1297,7 +1325,7 @@ class Cotizacion(models.Model):
         los que ya no queda margen para cobrar el resto antes de la fecha.
 
         - Arrendamiento de mobiliario: SIEMPRE, sin importar los días que falten.
-        - Evento y pasadía: cuando faltan menos días que su umbral
+        - Evento, pasadía y hospedaje: cuando faltan menos días que su umbral
           (`DIAS_PAGO_TOTAL`). Una fecha ya pasada también cuenta.
         """
         if self.tipo_servicio == 'ARRENDAMIENTO':
@@ -1310,7 +1338,7 @@ class Cotizacion(models.Model):
         from django.utils import timezone
         dias_restantes = (self.fecha_evento - timezone.localdate()).days
         if dias_restantes < umbral:
-            etiqueta = 'tu pasadía' if self.tipo_servicio == 'PASADIA' else 'tu evento'
+            etiqueta = {'PASADIA': 'tu pasadía', 'HOSPEDAJE': 'tu estancia'}.get(self.tipo_servicio, 'tu evento')
             return True, f'A menos de {umbral} días de la fecha de {etiqueta}, el pago debe cubrir el total.'
         return False, ''
 

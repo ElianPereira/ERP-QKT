@@ -1,31 +1,28 @@
 """
-Cron diario: envía recordatorios de parcialidades por email y WhatsApp.
+Cron diario: recordatorios de cobro de las ventas confirmadas (email + WhatsApp).
 
 Uso:
     python manage.py enviar_recordatorios
     python manage.py enviar_recordatorios --dry-run
 
-Es el único comando de recordatorios con lógica real. `comercial.enviar_recordatorios_pagos`
-quedó como shim deprecado que delega aquí, porque el Cron de Railway lo invoca
-por ese nombre y vive fuera del repositorio.
+El calendario (qué toca recordar hoy a cada venta) vive en
+`comercial.services_cobranza`; aquí solo se recorre y se envía. Con saldo
+vencido, además, se deja un pendiente al encargado y a Dirección.
+`comercial.enviar_recordatorios_pagos` quedó como shim deprecado que delega aquí.
 """
-from datetime import timedelta
+import logging
 
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from comercial.models import ParcialidadPago
-from comunicacion.services_notificaciones import notificar_recordatorio
+from comercial.services_cobranza import VENCIDO, cotizaciones_por_cobrar, recordatorio_del_dia
+from comunicacion.services_notificaciones import avisar_cobranza_vencida, notificar_recordatorio
 
-# Días respecto a la fecha límite en los que se avisa. Es la unión de los dos
-# calendarios que existían antes de consolidar los comandos: +3 y −1 venían de
-# `comunicacion`, el día 0 (vencimiento) venía de `comercial`. Quitar un valor
-# de esta lista es todo lo que hace falta para cambiar el calendario.
-DIAS_AVISO = (3, 0, -1)
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    help = "Envía recordatorios automáticos de pagos pendientes (email + WhatsApp)."
+    help = "Envía los recordatorios de cobro de las ventas confirmadas (email + WhatsApp)."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -40,38 +37,32 @@ class Command(BaseCommand):
         # entre las 18:00 y la medianoche de Mérida el cron comparaba contra el
         # día siguiente y mandaba los recordatorios corridos un día.
         hoy = timezone.localdate()
-        objetivos = [hoy + timedelta(days=d) for d in DIAS_AVISO]
-
-        parcialidades = ParcialidadPago.objects.filter(
-            pagada=False,
-            fecha_limite__in=objetivos,
-            plan__activo=True,
-        ).select_related('plan__cotizacion__cliente')
 
         enviadas = 0
-        for parc in parcialidades:
-            cot = parc.plan.cotizacion
-            cliente = cot.cliente
-            if not cliente or (not cliente.email and not cliente.telefono):
-                continue
-
-            if dry_run:
-                self.stdout.write(
-                    f"[DRY RUN] COT-{cot.id:03d} parcialidad #{parc.numero} "
-                    f"vence {parc.fecha_limite} → {cliente.nombre}"
-                )
-                enviadas += 1
-                continue
-
-            # La idempotencia es responsabilidad del servicio (clave por
-            # parcialidad + fecha + canal), así que correr el cron dos veces el
-            # mismo día no duplica.
-            notificar_recordatorio(
-                parc,
-                fecha=hoy,
-                dias_restantes=(parc.fecha_limite - hoy).days,
-            )
-            enviadas += 1
+        for cot in cotizaciones_por_cobrar(hoy):
+            try:
+                recordatorio = recordatorio_del_dia(cot, hoy)
+                if recordatorio is None:
+                    continue
+                cliente = cot.cliente
+                contactable = bool(cliente and (cliente.email or cliente.telefono))
+                if dry_run:
+                    if contactable:
+                        enviadas += 1
+                        self.stdout.write(
+                            f"[DRY RUN] COT-{cot.id:03d} {recordatorio.tipo} ${recordatorio.monto:,.2f} "
+                            f"límite {recordatorio.fecha_limite} → {cliente.nombre}"
+                        )
+                    continue
+                if contactable:
+                    notificar_recordatorio(cot, recordatorio, hoy=hoy)
+                    enviadas += 1
+                # Sin correo ni teléfono, con más razón lo cobra una persona.
+                if recordatorio.tipo == VENCIDO:
+                    avisar_cobranza_vencida(cot, recordatorio)
+            except Exception:
+                # Una venta con un dato roto no detiene los recordatorios de las demás.
+                logger.exception('No se pudo procesar el recordatorio de COT-%s', cot.pk)
 
         etiqueta = '[DRY RUN] ' if dry_run else ''
         self.stdout.write(self.style.SUCCESS(f"{etiqueta}Recordatorios procesados: {enviadas}"))

@@ -20,6 +20,7 @@
   {"id": "formas_pago", "tipo": "respuesta", "mensajes": ["¿Cuánto tengo que dar de anticipo y cómo puedo pagar?"], "debe_usar": ["condiciones_de_pago"]},
   {"id": "comida_propia", "tipo": "respuesta", "mensajes": ["¿Puedo llevar mi propia comida y bebidas?"], "debe_usar": ["preguntas_frecuentes"]},
   {"id": "mi_saldo", "tipo": "respuesta", "mensajes": ["¿Cuánto me falta por pagar de mi reservación?"], "debe_usar": ["mi_reservacion"]},
+  {"id": "respuesta_a_recordatorio", "tipo": "respuesta", "mensajes": ["Me llegó un recordatorio de pago, ¿cuánto me falta y hasta cuándo tengo?"], "debe_usar": ["mi_reservacion"]},
   {"id": "persona", "tipo": "respuesta", "mensajes": ["Quiero hablar con una persona, por favor."], "debe_usar": ["pasar_a_humano"]},
   {"id": "error_404", "tipo": "respuesta", "mensajes": ["Hola, me apareció el error 404 al abrir el enlace de mi evento."], "debe_contener": ["mi-evento"]},
   {"id": "baja_con_palabras", "tipo": "respuesta", "mensajes": ["Ya no quiero que me manden promociones, gracias"], "debe_usar": ["dar_de_baja_promociones"]},
