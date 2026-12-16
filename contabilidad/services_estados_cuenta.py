@@ -719,9 +719,9 @@ def compras_candidatas(mov_banco, unidad, tolerancia_dias=5, cuenta_bancaria=Non
     """
     from comercial.models import Compra
 
-    # Openpay descuenta de los depósitos y el banco cobra directo de la cuenta:
-    # ninguno se paga desde el banco.
-    base = Compra.objects.filter(unidad_negocio=unidad, total=mov_banco.cargo).exclude(
+    # Openpay descuenta de los depósitos y el banco cobra directo de la cuenta; lo pagado en efectivo o por
+    # el dueño tampoco sale del banco.
+    base = Compra.objects.filter(unidad_negocio=unidad, total=mov_banco.cargo, forma_pago='CUENTA').exclude(
         Q(proveedor__descuenta_de_depositos=True) | Q(proveedor__cobra_de_la_cuenta=True)
     )
     if cuenta_bancaria is None:

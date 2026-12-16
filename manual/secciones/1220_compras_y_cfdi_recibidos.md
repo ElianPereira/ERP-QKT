@@ -24,6 +24,20 @@ Cada compra se clasifica por **categoría de gasto**, que decide la cuenta conta
 
 Una compra **sin CFDI** no es deducible: va a la subcuenta de no deducibles de su grupo, nunca a «Otros».
 
+### Cómo se pagó
+
+Cada compra dice **cómo se pagó** (campo **Forma de pago**), porque de eso depende de dónde sale el dinero en la póliza:
+
+| Si se pagó… | Forma de pago | Sale de |
+|---|---|---|
+| Con tarjeta o transferencia de la cuenta del negocio | Cuenta bancaria | La cuenta bancaria elegida; se concilia con el estado de cuenta |
+| Con efectivo de la caja | Efectivo de caja | Caja (102.01) |
+| Con dinero propio del dueño | Pagado por el dueño | Aportaciones del dueño |
+
+- Si el CFDI dice forma de pago **01 (efectivo)**, la compra entra ya como *Efectivo de caja*.
+- Una compra pagada en efectivo por **más de $2,000** no es deducible ni acredita su IVA, aunque traiga factura (art. 27-III LISR): el sistema la marca así y carga el IVA al gasto. Arriba de ese monto conviene pagar con la tarjeta del negocio.
+- Para corregir cómo se pagó una compra ya guardada, selecciónala en **Eventos → Compras** y usa la acción **Cambiar forma de pago**. La póliza conserva su folio. Se rechaza si ya está conciliada con el estado de cuenta o si ya hay un arqueo de caja aplicado en esa fecha o después.
+
 ### Compras que no hay que duplicar
 
 - La factura de comisiones de BBVA solo es comprobante: el cargo ya está en libros. Su proveedor está marcado para que **no genere póliza**.
@@ -37,4 +51,8 @@ Pide al proveedor que la cancele y emita otra. No la cargues: el sistema la rech
 
 :::quehacer Una compra quedó en «Gastos por clasificar»
 Abre la compra, elige su categoría y guarda: la póliza se reapunta sola a la cuenta correcta. Mejor aún, clasifica al proveedor para que las siguientes ya salgan bien.
+:::
+
+:::quehacer Un cargo del estado de cuenta busca una compra que se pagó en efectivo
+No la ligues: una compra en efectivo nunca sale del banco. Si en realidad se pagó con la cuenta, cambia su forma de pago a *Cuenta bancaria* y vuelve a emparejar.
 :::

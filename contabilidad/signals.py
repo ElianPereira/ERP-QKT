@@ -17,6 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -926,12 +927,55 @@ def crear_poliza_compra(sender, instance, created, **kwargs):
     emitir_poliza_compra(instance)
 
 
+def contrapartida_de_compra(compra):
+    """Cuenta que paga la Compra (el HABER de su póliza) y su concepto, o (None, motivo) si falta el dato.
+
+    Efectivo sale de Caja; lo que pagó el dueño de su bolsa es una aportación; un proveedor que cobra
+    descontando de los depósitos (Openpay) va contra la cuenta puente; lo demás, contra su cuenta bancaria.
+    """
+    if compra.forma_pago == 'EFECTIVO':
+        cuenta = get_cuenta('CAJA')
+        return cuenta, ("Pago en efectivo" if cuenta else "cuenta CAJA")
+    if compra.forma_pago == 'DUENO':
+        cuenta = get_cuenta('APORTACIONES_DUENO')
+        return cuenta, ("Pagado por el dueño" if cuenta else "cuenta APORTACIONES_DUENO")
+    if compra.proveedor_id and compra.proveedor.descuenta_de_depositos:
+        cuenta = get_cuenta('COMISIONES_POR_COMPROBAR')
+        return cuenta, ("Comisiones descontadas de depósitos" if cuenta else "cuenta COMISIONES_POR_COMPROBAR")
+    if compra.cuenta_pago and compra.cuenta_pago.cuenta_contable:
+        return compra.cuenta_pago.cuenta_contable, "Pago a proveedor"
+    return None, "cuenta_pago"
+
+
+def lineas_poliza_compra(compra):
+    """Renglones (cuenta, debe, haber, concepto, referencia) de la póliza de una Compra y lo que le falta
+    para quedar completa. Sin la contrapartida, la póliza queda en BORRADOR con solo los cargos."""
+    cuenta_iva = get_cuenta('IVA_ACREDITABLE')
+    cuenta_gasto = cuenta_gasto_de_compra(compra)
+    referencia = compra.uuid[:20] if compra.uuid else ''
+    # Sin IVA acreditable (sin CFDI, o en efectivo arriba del límite) el total completo, incluido lo que
+    # hubiera sido IVA, se carga como gasto no deducible.
+    con_iva = compra.es_deducible and cuenta_iva and compra.iva > 0
+    lineas = [(cuenta_gasto, compra.subtotal if con_iva else compra.total, Decimal('0.00'),
+               compra.proveedor_display[:100] if compra.proveedor_display else "Compra", referencia)]
+    if con_iva:
+        lineas.append((cuenta_iva, compra.iva, Decimal('0.00'), "IVA acreditable", ''))
+    cuenta_contra, concepto = contrapartida_de_compra(compra)
+    faltantes = []
+    if cuenta_contra:
+        lineas.append((cuenta_contra, Decimal('0.00'), compra.total, concepto, referencia))
+    else:
+        faltantes.append(concepto)
+    if not compra.unidad_negocio_id:
+        faltantes.append("unidad_negocio")
+    return lineas, faltantes
+
+
 def emitir_poliza_compra(compra):
     """
-    Póliza de una Compra. La contrapartida es la cuenta bancaria de pago, salvo
-    para un proveedor que cobra descontando de los depósitos (Openpay): su
-    factura ampara comisiones que ya salieron del banco con cada depósito
-    (`crear_poliza_comision_openpay`), así que se abona a la cuenta puente.
+    Póliza de una Compra. La contrapartida sale de `contrapartida_de_compra`: cuenta bancaria, Caja
+    (efectivo), aportación del dueño, o la cuenta puente de Openpay (su factura ampara comisiones que ya
+    salieron del banco con cada depósito, `crear_poliza_comision_openpay`).
     """
     if compra.total <= 0:
         return None
@@ -941,89 +985,55 @@ def emitir_poliza_compra(compra):
     if compra.proveedor_id and compra.proveedor.cobra_de_la_cuenta:
         logger.info("Compra #%s: comisiones del banco ya asentadas desde el estado de cuenta, sin póliza.", compra.pk)
         return None
-
-    cuenta_iva = get_cuenta('IVA_ACREDITABLE')
-    categoria = compra.get_categoria_display() if compra.categoria != 'SIN_CLASIFICAR' else None
-    cuenta_gasto = cuenta_gasto_de_compra(compra)
-
-    if not cuenta_gasto:
+    if not cuenta_gasto_de_compra(compra):
         logger.warning("Póliza NO generada para Compra #%s: falta cuenta de gasto", compra.pk)
         return None
 
+    lineas, faltantes = lineas_poliza_compra(compra)
     # Unidad de negocio: SOLO la explícita en la compra. Sin fallback a una
     # unidad "por defecto" — eso fue exactamente el bug que mezcló dos unidades.
     unidad = compra.unidad_negocio
-    descontada = bool(compra.proveedor_id and compra.proveedor.descuenta_de_depositos)
-    if descontada:
-        cuenta_contra = get_cuenta('COMISIONES_POR_COMPROBAR')
-    else:
-        cuenta_contra = compra.cuenta_pago.cuenta_contable if (compra.cuenta_pago and compra.cuenta_pago.cuenta_contable) else None
-
-    faltantes = []
-    if not unidad:
-        faltantes.append("unidad_negocio")
-    if not cuenta_contra:
-        faltantes.append("cuenta COMISIONES_POR_COMPROBAR" if descontada else "cuenta_pago")
-
     estado_poliza = 'APLICADA' if not faltantes else 'BORRADOR'
     if faltantes:
-        logger.warning(
-            "Compra #%s incompleta (%s): póliza creada en BORRADOR.",
-            compra.pk, ', '.join(faltantes)
-        )
+        logger.warning("Compra #%s incompleta (%s): póliza creada en BORRADOR.", compra.pk, ', '.join(faltantes))
         # Se necesita una UnidadNegocio para crear la Poliza (campo no-nulo en el modelo).
         # Si falta, se usa temporalmente 'QUINTA' solo para poder guardar el BORRADOR,
         # pero el estado BORRADOR deja claro que debe revisarse y no se cuenta en reportes.
         unidad = unidad or get_unidad_negocio('QUINTA')
 
-    usuario = get_usuario_sistema()
-    content_type = ContentType.objects.get_for_model(compra)
     fecha_poliza = compra.fecha_emision or compra.uploaded_at.date()
-
-    concepto_poliza = f"Compra: {compra.proveedor_display or 'Proveedor'}" + (f" [{categoria}]" if categoria else "")
-    if not compra.es_deducible:
-        concepto_poliza += " [SIN CFDI - NO DEDUCIBLE]"
-
     poliza = Poliza.objects.create(
         tipo='E',
         folio=Poliza.siguiente_folio('E', fecha_poliza),
         fecha=fecha_poliza,
-        concepto=concepto_poliza,
+        concepto=concepto_poliza_compra(compra),
         unidad_negocio=unidad,
         estado=estado_poliza,
         origen='COMPRA',
-        content_type=content_type,
+        content_type=ContentType.objects.get_for_model(compra),
         object_id=compra.pk,
-        created_by=usuario,
+        created_by=get_usuario_sistema(),
     )
-
-    # Sin CFDI no hay IVA acreditable ante el SAT: el total completo (incluido
-    # lo que hubiera sido IVA) se carga como gasto no deducible, en vez de
-    # separar una porción como "acreditable" que en realidad no se puede acreditar.
-    monto_gasto = compra.subtotal if (compra.es_deducible and cuenta_iva and compra.iva > 0) else compra.total
-
-    MovimientoContable.objects.create(
-        poliza=poliza, cuenta=cuenta_gasto,
-        debe=monto_gasto, haber=Decimal('0.00'),
-        concepto=compra.proveedor_display[:100] if compra.proveedor_display else "Compra",
-        referencia=compra.uuid[:20] if compra.uuid else '',
-    )
-
-    if compra.es_deducible and cuenta_iva and compra.iva > 0:
-        MovimientoContable.objects.create(
-            poliza=poliza, cuenta=cuenta_iva,
-            debe=compra.iva, haber=Decimal('0.00'),
-            concepto="IVA acreditable",
-        )
-
-    if cuenta_contra:
-        MovimientoContable.objects.create(
-            poliza=poliza, cuenta=cuenta_contra,
-            debe=Decimal('0.00'), haber=compra.total,
-            concepto="Comisiones descontadas de depósitos" if descontada else "Pago a proveedor",
-            referencia=compra.uuid[:20] if compra.uuid else '',
-        )
+    for cuenta, debe, haber, concepto, referencia in lineas:
+        MovimientoContable.objects.create(poliza=poliza, cuenta=cuenta, debe=debe, haber=haber,
+                                          concepto=concepto, referencia=referencia)
+    if compra.forma_pago == 'EFECTIVO' and estado_poliza == 'APLICADA':
+        from .services_caja import avisar_si_caja_negativa
+        transaction.on_commit(lambda: avisar_si_caja_negativa(fecha_poliza, f"la compra a {compra.proveedor_display}",
+                                                              f"compra:{compra.pk}"))
     return poliza
+
+
+def concepto_poliza_compra(compra):
+    categoria = compra.get_categoria_display() if compra.categoria != 'SIN_CLASIFICAR' else None
+    concepto = f"Compra: {compra.proveedor_display or 'Proveedor'}" + (f" [{categoria}]" if categoria else "")
+    if compra.forma_pago == 'EFECTIVO':
+        concepto += " [EFECTIVO]"
+    elif compra.forma_pago == 'DUENO':
+        concepto += " [PAGADO POR EL DUEÑO]"
+    if not compra.es_deducible:
+        concepto += " [SIN CFDI - NO DEDUCIBLE]" if not compra.uuid else " [NO DEDUCIBLE]"
+    return concepto
 
 
 

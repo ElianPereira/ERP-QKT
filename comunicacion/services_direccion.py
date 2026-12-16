@@ -223,7 +223,7 @@ def _url_hallazgos() -> str:
 
 
 def texto_resumen(hoy, mes: dict, caja: Decimal, abiertos: int, hallazgos, marketing: Optional[dict] = None,
-                  sin_aceptar: int = 0, ventas: str = '') -> Aviso:
+                  sin_aceptar: int = 0, ventas: str = '', efectivo: str = '') -> Aviso:
     if mes.get('meta_venta'):
         venta = f'{dinero(mes["venta"])} de {dinero(mes["meta_venta"])} ({mes["pct_meta"]} %)'
     else:
@@ -231,8 +231,10 @@ def texto_resumen(hoy, mes: dict, caja: Decimal, abiertos: int, hallazgos, marke
     ocupacion = f'Ocupación: {mes["ocupacion"]} %'
     if mes.get('ocupacion_plan') is not None:
         ocupacion += f' (plan {mes["ocupacion_plan"]} %)'
-    lineas = [f'Venta de {mes["etiqueta"]}: {venta}', ocupacion, f'Caja según libros: {dinero(caja)}',
-              f'Pendientes abiertos: {abiertos}']
+    lineas = [f'Venta de {mes["etiqueta"]}: {venta}', ocupacion, f'Bancos según libros: {dinero(caja)}']
+    if efectivo:
+        lineas.append(efectivo)
+    lineas.append(f'Pendientes abiertos: {abiertos}')
     if sin_aceptar:
         lineas.append(f'{sin_aceptar} clientes con reservación confirmada sin aceptar el Aviso de Privacidad'
                       if sin_aceptar != 1 else '1 cliente con reservación confirmada sin aceptar el Aviso de Privacidad')
@@ -258,6 +260,16 @@ def _clientes_sin_aceptar() -> int:
     except Exception:
         logger.exception("Resumen semanal: falló el conteo de clientes sin aceptar el Aviso")
         return 0
+
+
+def _linea_efectivo(hoy) -> str:
+    """Efectivo en Caja y antigüedad del último arqueo; un fallo no tumba el resumen."""
+    try:
+        from contabilidad.services_caja import linea_resumen
+        return linea_resumen(hoy)
+    except Exception:
+        logger.exception("Resumen semanal: falló la línea de efectivo en caja")
+        return ''
 
 
 def _bloque_marketing(hoy) -> Optional[dict]:
@@ -297,7 +309,7 @@ def enviar_resumen_semanal(hoy=None) -> int:
     from ventas.services_avisos import linea_resumen_direccion
     lunes = hoy - timedelta(days=hoy.weekday())
     comm = _enviar_aviso(telefono, texto_resumen(hoy, mes, caja_segun_libros(), abiertos, hallazgos, marketing, sin_aceptar,
-                                                 linea_resumen_direccion(hoy)),
+                                                 linea_resumen_direccion(hoy), _linea_efectivo(hoy)),
                          clave=f'dir:resumen:{lunes}:{telefono}')
     if not _enviado(comm):
         return 0

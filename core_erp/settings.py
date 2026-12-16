@@ -660,6 +660,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.correoestadocuenta":  "fas fa-envelope-open-text",
         "contabilidad.abonoidentificado":   "fas fa-hand-holding-usd",
         "contabilidad.polizaeliminada":     "fas fa-trash-alt",
+        "contabilidad.arqueocaja":          "fas fa-cash-register",
 
         # LEGAL
         "legal":                            "fas fa-gavel",
@@ -831,6 +832,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.movimientocontable",
         "contabilidad.conciliacionbancaria",
         "contabilidad.cuentabancaria",
+        "contabilidad.arqueocaja",
         "contabilidad.unidadnegocio",
         "contabilidad.configuracioncontable",
         "contabilidad.credencialsat",

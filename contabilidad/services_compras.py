@@ -172,3 +172,72 @@ def reapuntar_banco_de_compra(compra, nueva_cuenta, *, desde_conciliacion=False)
         compra.cuenta_pago = nueva_cuenta
         compra.save(update_fields=['cuenta_pago'])
         return True
+
+
+def cambiar_forma_pago(compra, forma, usuario, cuenta_bancaria=None):
+    """
+    Cambia cómo se pagó una Compra ya registrada (cuenta bancaria, efectivo de Caja o pagado por el dueño)
+    y reescribe en sitio los renglones de su póliza: mismo folio, nueva contrapartida y, si cambia lo
+    acreditable (efectivo arriba del límite), también el IVA. Rechaza (ReapunteRechazado) si una línea ya
+    está ligada a un renglón del estado de cuenta, si la póliza cae en un periodo cerrado o si ya hay un
+    arqueo de caja aplicado sobre esa fecha. Devuelve True si hubo cambio.
+    """
+    from comercial.models import Compra
+    from core_erp import impuestos
+
+    from .models import ArqueoCaja, CuentaBancaria
+    from .signals import concepto_poliza_compra, emitir_poliza_compra, lineas_poliza_compra
+
+    if forma not in dict(Compra.FORMAS_PAGO):
+        raise ReapunteRechazado("Forma de pago no válida.")
+    if forma == 'CUENTA':
+        cuenta_bancaria = cuenta_bancaria or CuentaBancaria.pagadora(compra.unidad_negocio_id)
+        if cuenta_bancaria is None or not cuenta_bancaria.activa or not cuenta_bancaria.cuenta_contable_id:
+            raise ReapunteRechazado("Elige una cuenta bancaria activa con cuenta contable.")
+    else:
+        cuenta_bancaria = None
+    if compra.proveedor_id and compra.proveedor.no_se_paga_desde_banco:
+        raise ReapunteRechazado("Este proveedor cobra directo del banco o de los depósitos: su forma de pago no cambia.")
+
+    with transaction.atomic():
+        compra = Compra.objects.select_for_update().get(pk=compra.pk)
+        if compra.forma_pago == forma and compra.cuenta_pago_id == getattr(cuenta_bancaria, 'pk', None):
+            return False
+        polizas = list(_polizas_de_compra(compra).select_for_update())
+        cuentas = [c for c in (compra.cuenta_pago, cuenta_bancaria) if c is not None]
+        toca_caja = 'EFECTIVO' in (forma, compra.forma_pago)
+        for poliza in polizas:
+            if MovimientoContable.objects.filter(poliza=poliza, movimientos_banco_emparejados__isnull=False).exists():
+                raise ReapunteRechazado("La póliza ya está ligada a un renglón del estado de cuenta: desliga primero allí.")
+            if SaldoApertura.objects.filter(cuenta_bancaria__in=cuentas, aplicado=True,
+                                            fecha_corte__gte=poliza.fecha).exists():
+                raise ReapunteRechazado(f"La póliza {poliza.folio} es de un periodo ya cerrado.")
+            if toca_caja and ArqueoCaja.objects.filter(estado='APLICADO', fecha__gte=poliza.fecha).exists():
+                raise ReapunteRechazado("Ya hay un arqueo de caja aplicado en esa fecha o después: "
+                                        "cancélalo antes de mover efectivo de esa fecha.")
+
+        compra.forma_pago = forma
+        compra.cuenta_pago = cuenta_bancaria
+        compra.es_deducible = bool(compra.uuid) and (forma != 'EFECTIVO' or impuestos.efectivo_acreditable(compra.total))
+        compra.save(update_fields=['forma_pago', 'cuenta_pago', 'es_deducible'])
+
+        if not polizas:
+            emitir_poliza_compra(compra)
+        elif cuenta_gasto_de_compra(compra) is None:
+            raise ReapunteRechazado("La compra no tiene cuenta de gasto configurada.")
+        lineas, faltantes = lineas_poliza_compra(compra)
+        for poliza in polizas:
+            poliza.movimientos.all().delete()
+            for cuenta, debe, haber, concepto, referencia in lineas:
+                MovimientoContable.objects.create(poliza=poliza, cuenta=cuenta, debe=debe, haber=haber,
+                                                  concepto=concepto, referencia=referencia)
+            poliza.concepto = concepto_poliza_compra(compra)
+            poliza.save(update_fields=['concepto'])
+            if poliza.estado == 'BORRADOR' and not faltantes:
+                poliza.aplicar(usuario)
+        if forma == 'EFECTIVO' and polizas:
+            from .services_caja import avisar_si_caja_negativa
+            fecha = polizas[0].fecha
+            transaction.on_commit(lambda: avisar_si_caja_negativa(fecha, f"la compra a {compra.proveedor_display}",
+                                                                  f"compra:{compra.pk}"))
+    return True

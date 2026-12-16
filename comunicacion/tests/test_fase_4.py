@@ -150,7 +150,7 @@ class ResumenSemanalTest(MocksWA, TestCase):
         texto = self.textos()[0]
         self.assertIn('$10,000.00 de $20,000.00', texto)
         self.assertIn('Ocupación:', texto)
-        self.assertIn('Caja según libros: $0.00', texto)
+        self.assertIn('Bancos según libros: $0.00', texto)
         self.assertIn('Pendientes abiertos: 1', texto)
         self.assertNotIn('Detecté', texto)
 

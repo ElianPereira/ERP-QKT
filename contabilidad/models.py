@@ -317,6 +317,7 @@ class Poliza(models.Model):
         ('AJUSTE', 'Ajuste contable'),
         ('APERTURA', 'Saldo de apertura'),
         ('COMISION_VENTAS', 'Comisiones y pagos a ventas'),
+        ('ARQUEO', 'Arqueo de caja'),
     ]
 
     tipo = models.CharField(
@@ -855,6 +856,8 @@ class ConfiguracionContable(models.Model):
         ('BANCO_PRINCIPAL', 'Banco principal'),
         ('BANCO_SECUNDARIO', 'Banco secundario'),
         ('CAJA', 'Caja'),
+        ('FALTANTES_CAJA', 'No deducible - Faltantes de caja'),
+        ('SOBRANTES_CAJA', 'Otros ingresos - Sobrantes de caja'),
 
         # ═══════════════════════════════════════════
         # REGULARIZACIÓN / APERTURA
@@ -1462,3 +1465,83 @@ class AbonoIdentificado(models.Model):
 
     def __str__(self):
         return f"Abono {self.fecha} ${self.importe} [{self.estado}]"
+
+
+
+# ==========================================
+# ARQUEO DE CAJA
+# ==========================================
+class ArqueoCaja(models.Model):
+    """
+    Conteo físico del efectivo contra el saldo de Caja según libros a esa fecha. La diferencia se
+    regulariza con una póliza solo cuando Dirección aplica el arqueo y dice qué fue. Mientras está en
+    BORRADOR el saldo de libros se recalcula en cada guardado; al aplicarlo queda sellado. Nunca se
+    borra: se cancela (y con él, su póliza).
+    """
+    ESTADOS = [('BORRADOR', 'Borrador'), ('APLICADO', 'Aplicado'), ('CANCELADO', 'Cancelado')]
+    CLASIFICACIONES = [
+        ('RETIRO_DUENO', 'Faltante: retiro del dueño'),
+        ('FALTANTE', 'Faltante sin explicar'),
+        ('APORTACION_DUENO', 'Sobrante: aportación del dueño'),
+        ('SOBRANTE', 'Sobrante sin explicar'),
+    ]
+    PARA_FALTANTE = ('RETIRO_DUENO', 'FALTANTE')
+    PARA_SOBRANTE = ('APORTACION_DUENO', 'SOBRANTE')
+    # Billetes y monedas que se cuentan, en pesos.
+    DENOMINACIONES = ('1000', '500', '200', '100', '50', '20', '10', '5', '2', '1', '0.50')
+
+    fecha = models.DateField(default=timezone.localdate, verbose_name="Fecha del conteo")
+    contado = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Efectivo contado",
+                                  help_text="Lo que hay físicamente en caja. Si llenas el desglose, se calcula solo.")
+    desglose = models.JSONField(default=dict, blank=True, verbose_name="Desglose por denominación")
+    saldo_libros = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'),
+                                       verbose_name="Saldo según libros")
+    por_entregar = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Efectivo aún en manos de ventas",
+        help_text="Cobros en efectivo de la vendedora que todavía no entrega (Ventas → Entregas): están en libros "
+                  "pero no en la caja.")
+    diferencia = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'),
+                                     verbose_name="Diferencia",
+                                     help_text="Contado + por entregar − libros: negativa = falta dinero.")
+    clasificacion = models.CharField(max_length=20, choices=CLASIFICACIONES, blank=True,
+                                     verbose_name="¿Qué fue la diferencia?")
+    estado = models.CharField(max_length=10, choices=ESTADOS, default='BORRADOR', db_index=True, verbose_name="Estado")
+    poliza = models.ForeignKey(Poliza, on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+                               verbose_name="Póliza de ajuste")
+    notas = models.TextField(blank=True, verbose_name="Notas")
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                   verbose_name="Contó")
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                   verbose_name="Actualizado por")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Creado el")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Actualizado el")
+    aplicado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                     verbose_name="Aplicado por")
+    aplicado_en = models.DateTimeField(null=True, blank=True, verbose_name="Aplicado el")
+    cancelado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                      verbose_name="Cancelado por")
+    cancelado_en = models.DateTimeField(null=True, blank=True, verbose_name="Cancelado el")
+    motivo_cancelacion = models.CharField(max_length=300, blank=True, verbose_name="Motivo de cancelación")
+
+    class Meta:
+        verbose_name = "Arqueo de caja"
+        verbose_name_plural = "Arqueos"
+        ordering = ['-fecha', '-id']
+
+    def __str__(self):
+        return f"Arqueo {self.fecha:%d/%m/%Y} · ${self.contado}"
+
+    def clean(self):
+        super().clean()
+        if self.contado is not None and self.contado < 0:
+            raise ValidationError({'contado': "El efectivo contado no puede ser negativo."})
+        if self.fecha and self.fecha > timezone.localdate():
+            raise ValidationError({'fecha': "No se puede arquear una fecha futura."})
+
+    def save(self, *args, **kwargs):
+        if self.estado == 'BORRADOR' and self.fecha:
+            from .services_caja import efectivo_por_entregar, saldo_caja
+            self.saldo_libros = saldo_caja(self.fecha)
+            self.por_entregar = efectivo_por_entregar(self.fecha)
+            self.diferencia = (self.contado or Decimal('0.00')) + self.por_entregar - self.saldo_libros
+        super().save(*args, **kwargs)

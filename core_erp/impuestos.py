@@ -44,6 +44,10 @@ TASA_RET_ISR_RESICO = Decimal('0.0125')
 
 CENTAVO = Decimal('0.01')
 
+# Art. 27 fr. III LISR (al que remite el art. 5 fr. I LIVA): un pago en efectivo mayor a este
+# importe no es deducible ni permite acreditar su IVA, aunque traiga CFDI.
+LIMITE_PAGO_EFECTIVO = Decimal('2000.00')
+
 
 class ImporteInvalido(TypeError):
     """Se intentó operar con un tipo que no preserva la precisión decimal."""
@@ -175,6 +179,11 @@ def ish_de(base) -> Decimal:
     impuesto estatal no se calcula sobre el IVA federal.
     """
     return centavos(_exigir_decimal(base, 'base') * tasa_ish())
+
+
+def efectivo_acreditable(total) -> bool:
+    """¿Una compra pagada en efectivo por `total` conserva su IVA acreditable? (art. 27 fr. III LISR)."""
+    return _exigir_decimal(total, 'total') <= LIMITE_PAGO_EFECTIVO
 
 
 def tipo_persona_por_rfc(rfc: str) -> Optional[str]:
