@@ -296,6 +296,17 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-17 — **Páginas públicas cacheables** (Issue #543, PR 2; sin zonas restringidas —`legal/` no se tocó: sus cabeceras
+  las pone el middleware por ruta—, sin migración). `core_erp.middleware.CacheHttpMiddleware` (casi al principio de `MIDDLEWARE`,
+  para ver la respuesta final) marca la lista blanca `CACHE_PUBLICA` como `public, max-age=60, s-maxage=300` (fechas ocupadas
+  60 s) y `RUTAS_PRIVADAS` como `private, no-store`; una pública con cookie o `Vary: Cookie` deja de marcarse sola. **`Vary:
+  Cookie` en todo el sitio** salía de `SuperuserTOTPGateMiddleware` y del context processor `salud_programador`, que leían
+  `request.user` antes de mirar la ruta: ahora la ruta va primero. El cotizador ya no trae `{% csrf_token %}` (pondría la cookie
+  y el token de un visitante en una página compartida): el JS pide `/api/cotizador/csrf/` al enviar. La landing guarda su
+  contexto ya evaluado en la caché `default` (`comercial/services_landing.py`, 1 h) y las señales lo borran al guardar o borrar
+  imágenes, testimonios, espacios o preguntas. En Cloudflare no cambia nada hasta crear la *Cache Rule* propuesta en
+  `docs/rendimiento/cloudflare.md`.
+
 - 2026-12-17 — **Rate limit y candados fuera de la caché de Django** (Issue #543, PR 1; aprobado por el propietario, incluido mover
   el candado de `comercial/views_openpay.py`; migración aditiva `operaciones.0006`, una tabla). La caché de BD hacía *cull* por orden de
   `cache_key` al rebasar `MAX_ENTRIES` y un pico de ~18,000 IPs borraba el candado anti-doble-cobro de Openpay. Ahora el rate limit, los

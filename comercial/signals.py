@@ -2,9 +2,12 @@ import logging
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
+
+from .services_landing import MODELOS as MODELOS_LANDING
+from .services_landing import invalidar as invalidar_landing
 
 logger = logging.getLogger(__name__)
 
@@ -71,3 +74,9 @@ def _emitir_contrato_automatico(cotizacion_pk):
             alertar_equipo_contrato_fallido(cot)
         return
     notificar_contrato_listo(contrato)
+
+
+# Al guardar o borrar algo que muestra la landing se borra su caché (Issue #543).
+for _modelo in MODELOS_LANDING:
+    post_save.connect(invalidar_landing, sender=_modelo, dispatch_uid=f'landing_save_{_modelo.__name__}')
+    post_delete.connect(invalidar_landing, sender=_modelo, dispatch_uid=f'landing_delete_{_modelo.__name__}')

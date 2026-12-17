@@ -56,10 +56,9 @@ class CotizadorEnviarCsrfTest(TestCase):
         self.assertEqual(respuesta.status_code, 403)
 
     def test_con_token_csrf_valido_se_procesa(self):
-        # La página pública renderiza {% csrf_token %}: visitarla deja la
-        # cookie csrftoken puesta, igual que en un navegador real.
-        pagina = self.client.get(reverse('cotizador_publico'))
-        token = pagina.cookies['csrftoken'].value
+        # Como el navegador: pide el token al endpoint antes de enviar, que
+        # además deja la cookie csrftoken puesta (Issue #543).
+        token = self.client.get(reverse('api_csrf_cotizador')).json()['token']
 
         with patch('comunicacion.services.requests.post', return_value=RespuestaFalsa()), \
              patch('comunicacion.services.numero_emisor_wa', return_value='5215555550003'):
@@ -73,9 +72,22 @@ class CotizadorEnviarCsrfTest(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertTrue(respuesta.json()['ok'])
 
-    def test_pagina_publica_incluye_el_campo_del_token(self):
+    def test_pagina_publica_no_lleva_token_ni_cookie(self):
+        # La página se cachea en Cloudflare: un token en el HTML sería el de
+        # otro visitante (Issue #543). El JS lo pide a api_csrf_cotizador.
         respuesta = self.client.get(reverse('cotizador_publico'))
-        self.assertContains(respuesta, 'csrfmiddlewaretoken')
+        self.assertNotContains(respuesta, 'csrfmiddlewaretoken')
+        self.assertNotIn('csrftoken', respuesta.cookies)
+        self.assertContains(respuesta, '/api/cotizador/csrf/')
+
+    def test_token_de_la_pagina_cacheada_de_otro_visitante_no_sirve(self):
+        otro = Client(enforce_csrf_checks=True)
+        token_ajeno = otro.get(reverse('api_csrf_cotizador')).json()['token']
+        respuesta = self.client.post(
+            reverse('cotizador_enviar'), data=json.dumps(_payload()),
+            content_type='application/json', HTTP_X_CSRFTOKEN=token_ajeno,
+        )
+        self.assertEqual(respuesta.status_code, 403)
 
 
 class CotizadorEnviarValidacionTest(TestCase):
