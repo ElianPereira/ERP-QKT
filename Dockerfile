@@ -50,6 +50,11 @@ RUN groupadd --system appuser \
     && chown -R appuser:appuser /app
 USER appuser
 
+# gunicorn gthread, 4 procesos × 2 hilos (Issue #543, PR 4): 8 peticiones a la vez en vez
+# de 2, así un pico público o una petición lenta no deja al admin esperando turno. Más
+# hilos por proceso empeoraron al admin en la prueba de carga (el GIL los turna en un
+# núcleo); más procesos cuestan ~200 MB cada uno. Medición en docs/rendimiento/prueba_carga.md.
+#
 # El seed y crear_grupos_permisos son idempotentes (el seed no degrada una versión
 # publicada desde el admin), así que es seguro correrlos en cada arranque. Nunca deben
 # tumbar el deploy.
@@ -58,9 +63,11 @@ CMD python manage.py migrate --noinput && \
     (python manage.py crear_grupos_permisos || true) && \
     gunicorn core_erp.wsgi:application \
         --bind 0.0.0.0:${PORT:-8080} \
-        --workers 2 \
+        --worker-class gthread \
+        --workers 4 \
+        --threads 2 \
         --timeout 120 \
-        --max-requests 1000 \
-        --max-requests-jitter 100 \
+        --max-requests 5000 \
+        --max-requests-jitter 500 \
         --preload \
         --access-logfile -

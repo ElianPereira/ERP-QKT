@@ -26,20 +26,19 @@ Reglas que no son obvias:
 """
 import json
 import logging
-import threading
 from datetime import datetime, time, timedelta
 from typing import Optional
 
 import anthropic
 from django.conf import settings
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.formats import date_format
 
 from comercial import services_cancelacion, services_ordenes_wa, services_terminal
 from comercial import services_consentimiento as consentimiento
 from contabilidad import services_abonos
-from core_erp import contadores
+from core_erp import contadores, segundo_plano
 from cumplimiento import services_renovacion
 from operaciones.services import es_listo, marcar_listo
 
@@ -566,15 +565,12 @@ def _toca_aviso_espera(conv) -> bool:
 
 
 def lanzar_procesamiento(conversacion_id: int) -> None:
-    """Contesta en segundo plano: Meta espera un 200 rápido y el modelo tarda segundos."""
-    def _trabajo():
-        try:
-            procesar_conversacion(conversacion_id)
-        except Exception:
-            logger.exception("Agente WhatsApp: error procesando la conversación %s", conversacion_id)
-        finally:
-            connection.close()
-    threading.Thread(target=_trabajo, daemon=True, name=f'agente-wa-{conversacion_id}').start()
+    """Contesta en segundo plano: Meta espera un 200 rápido y el modelo tarda segundos.
+
+    Va al pool acotado del agente (`core_erp.segundo_plano`): un pico de mensajes
+    hace fila en vez de abrir un hilo y una conexión a la base por mensaje.
+    """
+    segundo_plano.ejecutar('agente', procesar_conversacion, conversacion_id)
 
 
 def procesar_conversacion(conversacion_id: int) -> None:

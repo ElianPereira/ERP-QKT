@@ -296,6 +296,19 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-17 — **Trabajo lento fuera de la petición y gunicorn gthread** (Issue #543, PR 4; sin zonas restringidas, sin
+  migración). `core_erp/segundo_plano.py`: pools de hilos acotados por proceso (`avisos` 2, `agente` 2, `general` 1; cola
+  finita, si se llena corre en la petición: nunca se tira un aviso), creados al primer uso y rehechos si cambió el pid
+  (`--preload`); cada tarea cierra su conexión. `enviar()` agenda en `on_commit`. Los avisos de `cotizador_enviar` salen
+  en el pool (`_avisar_cotizacion_nueva`, relee la cotización por pk) y el agente de WhatsApp y el estado de cuenta por
+  correo dejan de abrir un hilo por mensaje. **En las pruebas todo corre en línea** (`SEGUNDO_PLANO_SINCRONO`, true con
+  `manage.py test`); como los avisos van en `on_commit`, un `TestCase` que los revise necesita
+  `captureOnCommitCallbacks(execute=True)`. gunicorn pasa a `gthread` 4 × 2 (4 × 4 fue peor para el admin: el GIL turna
+  los hilos de un proceso), `--max-requests 5000`, `CONN_MAX_AGE=60` y `CONN_HEALTH_CHECKS`. PDFium no es seguro entre
+  hilos: todo uso de pypdfium2 va dentro de `documentos.CANDADO_PDFIUM`. Prueba de carga en
+  `docs/rendimiento/prueba_carga.md`: el «p95 < 300 ms» del Issue no aplica como cifra absoluta (la lista de Cotizaciones
+  tarda ~400 ms sin carga); el criterio quedó «el pico no degrada el admin».
+
 - 2026-12-17 — **Páginas públicas cacheables** (Issue #543, PR 2; sin zonas restringidas —`legal/` no se tocó: sus cabeceras
   las pone el middleware por ruta—, sin migración). `core_erp.middleware.CacheHttpMiddleware` (casi al principio de `MIDDLEWARE`,
   para ver la respuesta final) marca la lista blanca `CACHE_PUBLICA` como `public, max-age=60, s-maxage=300` (fechas ocupadas

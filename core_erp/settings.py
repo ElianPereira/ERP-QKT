@@ -1,4 +1,5 @@
 import os
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -228,8 +229,15 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
-db_from_env = dj_database_url.config(conn_max_age=500)
+# Con gunicorn gthread cada hilo guarda su conexión: 60 s basta para reusarla
+# entre peticiones seguidas y no deja decenas abiertas tras un pico. La
+# comprobación de salud descarta una conexión que Postgres ya cerró.
+db_from_env = dj_database_url.config(conn_max_age=60, conn_health_checks=True)
 DATABASES['default'].update(db_from_env)
+
+# Pools de `core_erp/segundo_plano.py`: en las pruebas todo corre en línea para que
+# los avisos se puedan revisar al terminar la petición.
+SEGUNDO_PLANO_SINCRONO = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
 # --- CACHE COMPARTIDO ENTRE WORKERS ---
 # El default de Django (LocMemCache) vive dentro de cada proceso y gunicorn

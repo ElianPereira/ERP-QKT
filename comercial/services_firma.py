@@ -24,7 +24,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
 
-from core_erp.documentos import nombre_archivo, render_pdf
+from core_erp.documentos import CANDADO_PDFIUM, nombre_archivo, render_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -178,10 +178,11 @@ def _pdf_firmado(contrato, firma, pdf_original: bytes, png: bytes) -> bytes:
         'firma_data_url': FIRMA_PNG_PREFIJO + base64.b64encode(png).decode(),
     })
 
-    documento = pypdfium2.PdfDocument(pdf_original)
-    documento.import_pages(pypdfium2.PdfDocument(constancia))
     salida = io.BytesIO()
-    documento.save(salida)
+    with CANDADO_PDFIUM:
+        documento = pypdfium2.PdfDocument(pdf_original)
+        documento.import_pages(pypdfium2.PdfDocument(constancia))
+        documento.save(salida)
     return salida.getvalue()
 
 

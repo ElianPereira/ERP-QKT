@@ -40,12 +40,24 @@ class CotizadorEnviarTest(TestCase):
             **extra,
         }
 
-    def _post(self, **extra):
-        return self.client.post(
-            reverse('cotizador_enviar'),
-            data=json.dumps(self._payload(**extra)),
-            content_type='application/json',
-        )
+    def _post(self, *, al_confirmar=True, **extra):
+        # Los avisos salen en `transaction.on_commit` (pool de avisos): aquí se ejecutan
+        # al terminar la petición, como pasa en producción.
+        with self.captureOnCommitCallbacks(execute=al_confirmar):
+            return self.client.post(
+                reverse('cotizador_enviar'),
+                data=json.dumps(self._payload(**extra)),
+                content_type='application/json',
+            )
+
+    def test_los_avisos_salen_despues_de_responder(self):
+        with patch('comunicacion.services.requests.post', return_value=RespuestaFalsa()) as post, \
+             patch('comunicacion.services.numero_emisor_wa', return_value=TEL_EMISOR):
+            resp = self._post(al_confirmar=False)
+        self.assertTrue(resp.json()['ok'])
+        post.assert_not_called()
+        self.assertFalse(ComunicacionCliente.objects.exists())
+        self.assertEqual(mail.outbox, [])
 
     def setUp(self):
         limpiar_cache_emisor()
