@@ -8,10 +8,16 @@
 | `purgar_ejecuciones_cron` | 03:30 | `EjecucionCron` con más de 45 días (~700 filas al día). El vigilante solo mira las últimas 24 h. |
 | `purgar_sesiones` (`clearsessions`) | 03:40 | Sesiones de Django ya vencidas (las vivas no se tocan). |
 
-## Alertas en Railway (propuesta: se aplican solo con aprobación del propietario)
+## Alertas en Railway (aprobadas por el propietario el 2026-12-17)
 
 Railway solo pone *monitores* sobre bloques de métricas de servicio (CPU, memoria, disco, red); el p95 y los 5xx
 quedan como bloques del tablero de observabilidad, sin alerta propia.
+
+**Estado (2026-12-17)**: el tablero de producción ya tiene tres bloques RailQL («Memoria web», «CPU web», «Memoria
+Postgres»). Railway no deja colgar un monitor de un bloque RailQL («Threshold monitors can only be created for
+metric-based dashboard items») y ni su API pública ni su agente crean bloques de métricas de servicio, así que los
+tres monitores se crean a mano en la consola: Observability → *Add new item* → bloque de métricas del servicio
+(memoria o CPU) → menú del bloque → monitor, con los umbrales de la tabla. Requiere plan Pro.
 
 | Qué | Dónde | Umbral propuesto | Por qué |
 |---|---|---|---|
