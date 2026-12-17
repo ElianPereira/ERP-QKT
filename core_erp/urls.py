@@ -21,6 +21,7 @@ from comercial.views import (
 )
 from comercial.views_calendario import calendario_unificado, calendario_unificado_eventos
 from comercial.views_cotizador import (
+    api_csrf_cotizador,
     api_disponibilidad_fecha,
     api_fechas_ocupadas,
     api_habitaciones_cotizador,
@@ -219,6 +220,7 @@ urlpatterns = [
 
     path('cotizar/', cotizador_publico, name='cotizador_publico'),
     path('cotizar/enviar/', cotizador_enviar, name='cotizador_enviar'),
+    path('api/cotizador/csrf/', api_csrf_cotizador, name='api_csrf_cotizador'),
     path('cotizar/gracias/', cotizador_gracias, name='cotizador_gracias'),
     path('api/disponibilidad/', api_disponibilidad_fecha, name='api_disponibilidad_fecha'),
     path('api/fechas-ocupadas/', api_fechas_ocupadas, name='api_fechas_ocupadas'),

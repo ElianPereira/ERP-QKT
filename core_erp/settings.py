@@ -127,6 +127,9 @@ MIDDLEWARE = [
     # Primero de todos: cubre el log de cualquier middleware/vista/señal
     # posterior con el mismo correlation ID, incluido el de SecurityMiddleware.
     'core_erp.middleware.CorrelationIdMiddleware',
+    # Ve la respuesta final (cookies y Vary de sesión/CSRF) antes de marcarla
+    # pública o privada (Issue #543).
+    'core_erp.middleware.CacheHttpMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'core_erp.middleware.PublicSecurityHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',

@@ -37,6 +37,7 @@ from contextvars import ContextVar
 
 from django.conf import settings
 from django.shortcuts import redirect
+from django.utils.cache import patch_cache_control
 from django_otp import devices_for_user
 
 logger_seguridad = logging.getLogger('django.security')
@@ -261,13 +262,16 @@ class SuperuserTOTPGateMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # La ruta va antes que el usuario: leer `request.user` abre la sesión y
+        # Django añade `Vary: Cookie`, lo que impide cachear las páginas
+        # públicas (Issue #543). Fuera de /admin/ la sesión no se toca.
+        if not request.path.startswith('/admin/') or request.path in _TOTP_RUTAS_EXENTAS:
+            return self.get_response(request)
         usuario = getattr(request, 'user', None)
         necesita_segundo_factor = (
             usuario is not None
             and usuario.is_authenticated
             and usuario.is_superuser
-            and request.path.startswith('/admin/')
-            and request.path not in _TOTP_RUTAS_EXENTAS
             and not usuario.is_verified()
         )
         if necesita_segundo_factor:
@@ -298,5 +302,82 @@ class AuthorizationAuditMiddleware:
             logger_seguridad.warning(
                 "403 de autorización: usuario=%s ruta=%s método=%s",
                 usuario, request.path, request.method,
+            )
+        return response
+
+
+# --- Caché HTTP de las páginas públicas (Issue #543, PR 2) ---------------------
+# Lista blanca: solo estas rutas pueden guardarse en el navegador (max-age) y en
+# Cloudflare (s-maxage). Su contenido es igual para todos los visitantes.
+# Fechas ocupadas cambian al confirmarse una venta: 60 s también en el borde.
+CACHE_PUBLICA = {
+    '/': 300,
+    '/cotizar/': 300,
+    '/aviso-de-privacidad/': 300,
+    '/terminos-y-condiciones/': 300,
+    '/politica-de-cancelacion/': 300,
+    '/reglamento/': 300,
+    '/api/cotizador/productos/': 300,
+    '/api/cotizador/habitaciones/': 300,
+    '/api/cotizador/paquetes-evento/': 300,
+    '/api/fechas-ocupadas/': 60,
+}
+CACHE_PUBLICA_NAVEGADOR = 60
+
+# Nunca se guardan en ningún lado: datos de un cliente o del ERP, envíos y
+# webhooks. Se marcan `private, no-store` aunque la vista no diga nada.
+RUTAS_PRIVADAS = (
+    '/mi-evento/',
+    '/admin/',
+    '/cotizar/enviar/',
+    '/cotizar/gracias/',
+    '/api/cotizador/csrf/',
+    '/api/whatsapp/',
+    '/api/nomina/',
+    '/api/contabilidad/',
+    '/pagos/',
+    '/legal/',
+    '/cotizacion/',
+    '/contrato/',
+    '/producto/',
+)
+
+
+def _comparte_algo_del_visitante(response):
+    """Una respuesta que pone cookies o varía por cookie es de un visitante."""
+    vary = response.get('Vary', '').lower()
+    return bool(response.cookies) or 'cookie' in vary
+
+
+class CacheHttpMiddleware:
+    """Pone `Cache-Control` según la ruta (Issue #543, PR 2).
+
+    Va casi al principio de MIDDLEWARE para ver la respuesta final, con las
+    cookies y el `Vary` que agregan sesión y CSRF. Una ruta pública solo se
+    marca `public` si es GET/HEAD, respondió 200 y no lleva nada del
+    visitante; si algo cambia y una de ellas empieza a poner cookies, deja de
+    cachearse sola en vez de servir la cookie de uno a todos.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        path = request.path
+        if path.startswith(RUTAS_PRIVADAS):
+            patch_cache_control(response, private=True, no_store=True)
+            return response
+        borde = CACHE_PUBLICA.get(path)
+        if (
+            borde is not None
+            and request.method in ('GET', 'HEAD')
+            and response.status_code == 200
+            and not response.has_header('Cache-Control')
+            and not _comparte_algo_del_visitante(response)
+        ):
+            patch_cache_control(
+                response, public=True,
+                max_age=min(CACHE_PUBLICA_NAVEGADOR, borde), s_maxage=borde,
             )
         return response

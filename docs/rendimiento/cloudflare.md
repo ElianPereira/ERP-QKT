@@ -62,5 +62,34 @@ y **`www` sin registro DNS** (no resuelve).
    - 40/10 s (≈240/min) está por encima de los límites finos de la app (≈60/min): el borde solo
      corta inundaciones; la app sigue haciendo el límite por vista. Holgado para IP compartidas de
      celular (CGNAT).
-4. **Reglas de caché**: después del PR 2.
+4. **Reglas de caché**: ver «Caché de las páginas públicas» abajo (requiere el PR 2 en producción).
 5. **Bot Fight Mode**: después de medir; no se puede excluir por ruta y podría retar a los webhooks.
+
+## Caché de las páginas públicas (Issue #543, PR 2)
+
+La app ya manda `Cache-Control` por ruta (`core_erp.middleware.CacheHttpMiddleware`):
+
+| Rutas | Cabecera |
+|---|---|
+| `/`, `/cotizar/`, documentos legales, `/api/cotizador/productos/`, `/habitaciones/`, `/paquetes-evento/` | `public, max-age=60, s-maxage=300` |
+| `/api/fechas-ocupadas/` | `public, max-age=60, s-maxage=60` |
+| `/mi-evento/`, `/admin/`, `/cotizar/enviar/`, `/cotizar/gracias/`, `/api/cotizador/csrf/`, webhooks | `private, no-store` |
+| El resto | lo que diga la vista (sin cambio) |
+
+Las públicas no ponen cookies ni `Vary: Cookie`; si alguna empieza a ponerlas, la app deja de marcarla
+`public`. El token CSRF del cotizador ya no va en el HTML: el JS lo pide a `/api/cotizador/csrf/` al enviar.
+
+Cloudflare no guarda HTML ni JSON por defecto, así que hasta crear la regla nada cambia en el borde.
+**Propuesta (sin aplicar)**: una *Cache Rule* «Páginas públicas (Issue #543)»:
+
+- Expresión: `(http.host eq "quintakooxtanil.com" and http.request.uri.path in {"/" "/cotizar/"
+  "/aviso-de-privacidad/" "/terminos-y-condiciones/" "/politica-de-cancelacion/" "/reglamento/"
+  "/api/cotizador/productos/" "/api/cotizador/habitaciones/" "/api/cotizador/paquetes-evento/"
+  "/api/fechas-ocupadas/"})`
+- Acción: *Eligible for cache*; Edge TTL y Browser TTL: **usar la cabecera del origen**.
+- Lista blanca en las dos partes (app y regla): una ruta nueva no se cachea hasta agregarla en ambas.
+- `erp.` queda fuera (la expresión pide el host del apex).
+
+Efecto conocido: tras publicar una versión de un documento legal o editar la landing, Cloudflare puede
+servir la versión anterior hasta 5 min (fechas ocupadas, 1 min). Si hace falta de inmediato:
+Caching → Configuration → *Purge by URL*.

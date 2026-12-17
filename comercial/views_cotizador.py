@@ -27,6 +27,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -166,7 +167,19 @@ def _redondear_personas(n, servicio=''):
 # ─── Vistas ──────────────────────────────────────────────────────────────────────────────
 
 def cotizador_publico(request):
+    # Sin {% csrf_token %} en la página: así no pone cookie y Cloudflare puede
+    # guardarla (Issue #543). El token se pide con api_csrf_cotizador al enviar.
     return render(request, 'cotizador/index.html')
+
+
+@rate_limit(key='api_csrf_cotizador', limit=60, window=60)
+@require_http_methods(['GET'])
+def api_csrf_cotizador(request):
+    """GET /api/cotizador/csrf/ — token CSRF para el envío del cotizador.
+
+    Pone la cookie `csrftoken` y nunca se cachea (CacheHttpMiddleware la marca
+    `private, no-store`): cada visitante recibe el suyo."""
+    return JsonResponse({'token': get_token(request)})
 
 
 # Endpoint público con sesión anónima (CSRF vía cookie, no login): se limita

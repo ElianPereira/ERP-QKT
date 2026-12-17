@@ -302,7 +302,6 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--crema);color:var(--
 </style>
 </head>
 <body>
-{% csrf_token %}
 
 <header class="header">
   <a href="https://quintakooxtanil.com" class="header-logo">Quinta <em>Ko'ox Tanil</em></a>
@@ -1959,7 +1958,9 @@ async function enviarSolicitud() {
   }
 
   try {
-    var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    // El token no viene en el HTML (la página se cachea): se pide aquí.
+    var respToken = await fetch('/api/cotizador/csrf/', {credentials:'same-origin', cache:'no-store'});
+    var csrfToken = (await respToken.json()).token;
     var resp = await fetch('/cotizar/enviar/', {
       method:'POST',
       headers:{'Content-Type':'application/json', 'X-CSRFToken':csrfToken},

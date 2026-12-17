@@ -16,7 +16,6 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -40,13 +39,9 @@ from core_erp.validadores import FIRMAS_IMAGEN_O_PDF, validar_archivo
 from . import datos_bancarios
 from .models import (
     Cotizacion,
-    EspacioLanding,
     GuiaTipoServicio,
-    ImagenLanding,
     PlanPago,
     PortalCliente,
-    PreguntaFrecuente,
-    TestimonioLanding,
 )
 from .paynet import TIENDAS_PAYNET
 from .services_consentimiento import (
@@ -55,6 +50,7 @@ from .services_consentimiento import (
     registrar_desde_portal,
     tiene_aceptacion_vigente,
 )
+from .services_landing import contexto_landing
 
 MENSAJE_ACEPTAR_PRIMERO = ('Para continuar, primero acepta el Aviso de Privacidad en el portal de tu '
                            'reservación. Es un solo toque.')
@@ -69,31 +65,7 @@ def landing_publico(request):
     if host.startswith('erp.'):
         return redirect('/admin/')
 
-    imagenes = ImagenLanding.objects.filter(activo=True)
-    img = {}
-    for sec in ('HERO', 'NOSOTROS', 'EVENTO', 'PASADIA', 'HOSPEDAJE'):
-        img[sec.lower()] = imagenes.filter(seccion=sec).first()
-    galeria_imgs = imagenes.filter(Q(seccion='GALERIA') | Q(mostrar_en_galeria=True))
-    img['galeria'] = galeria_imgs
-
-    cats_con_fotos = set(galeria_imgs.values_list('categoria_galeria', flat=True))
-    galeria_categorias = [
-        (c, d) for c, d in ImagenLanding.CATEGORIA_GALERIA_CHOICES
-        if c in cats_con_fotos
-    ]
-
-    testimonios = TestimonioLanding.objects.filter(activo=True)
-    espacios = EspacioLanding.objects.filter(activo=True)
-    preguntas = PreguntaFrecuente.objects.filter(activo=True)
-
-    context = {
-        'img': img,
-        'galeria_categorias': galeria_categorias,
-        'testimonios': testimonios,
-        'espacios': espacios,
-        'preguntas': preguntas,
-    }
-    return render(request, 'landing/index.html', context)
+    return render(request, 'landing/index.html', contexto_landing())
 
 
 def _portal_vigente_o_404(token):

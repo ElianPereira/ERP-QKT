@@ -22,8 +22,12 @@ def version_estaticos(request):
 def salud_programador(request):
     """Aviso solo para superusuarios en el admin cuando el programador único
     lleva más de 30 min sin registrar una corrida (Issue #423)."""
+    # La ruta va primero: leer `request.user` abre la sesión y deja
+    # `Vary: Cookie` en páginas públicas que deben poder cachearse (Issue #543).
+    if not request.path.startswith('/admin/'):
+        return {}
     usuario = getattr(request, 'user', None)
-    if not (usuario and usuario.is_superuser and request.path.startswith('/admin/')):
+    if not (usuario and usuario.is_superuser):
         return {}
     from operaciones.services_programador import salud_programador as salud
     ultima = salud()
