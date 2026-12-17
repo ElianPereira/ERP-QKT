@@ -5,7 +5,6 @@ import logging
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
-from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -13,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from core_erp import contadores
 from core_erp.ratelimit import rate_limit
 
 from .models import OpenpayTransaccion, PortalCliente
@@ -217,7 +217,7 @@ def portal_procesar_pago_openpay(request, token):
         )
 
     candado = f'pago_openpay_en_curso:{cotizacion.id}'
-    if not cache.add(candado, '1', timeout=CANDADO_PAGO_SEGUNDOS):
+    if not contadores.tomar_candado(candado, CANDADO_PAGO_SEGUNDOS):
         return JsonResponse({
             'ok': False,
             'candado': True,
@@ -251,7 +251,7 @@ def portal_procesar_pago_openpay(request, token):
         logger.exception("Checkout Openpay: error inesperado procesando cargo (COT-%s, método %s).", cotizacion.id, metodo)
         resultado = {'ok': False, 'mensaje': 'Ocurrió un error al procesar el pago. Intenta de nuevo o contáctanos.'}
     finally:
-        cache.delete(candado)
+        contadores.soltar_candado(candado)
 
     return JsonResponse(resultado)
 

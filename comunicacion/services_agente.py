@@ -32,7 +32,6 @@ from typing import Optional
 
 import anthropic
 from django.conf import settings
-from django.core.cache import cache
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -40,6 +39,7 @@ from django.utils.formats import date_format
 from comercial import services_cancelacion, services_ordenes_wa, services_terminal
 from comercial import services_consentimiento as consentimiento
 from contabilidad import services_abonos
+from core_erp import contadores
 from cumplimiento import services_renovacion
 from operaciones.services import es_listo, marcar_listo
 
@@ -586,12 +586,12 @@ def procesar_conversacion(conversacion_id: int) -> None:
     """
     clave = f'agente_wa:{conversacion_id}'
     while True:
-        if not cache.add(clave, 1, timeout=CANDADO_SEGUNDOS):
+        if not contadores.tomar_candado(clave, CANDADO_SEGUNDOS):
             return
         try:
             _atender_pendientes(conversacion_id)
         finally:
-            cache.delete(clave)
+            contadores.soltar_candado(clave)
         if not MensajeWhatsApp.objects.filter(
             conversacion_id=conversacion_id, direccion='ENTRADA', procesado=False,
         ).exists():
@@ -902,7 +902,7 @@ def _tope_alcanzado(conv) -> bool:
         _pasar_a_humano(conv, 'El asistente llegó a su tope diario de respuestas.', avisar=False)
         # Un solo correo por día: con el tope global alcanzado, cada
         # conversación nueva lo dispararía otra vez.
-        if cache.add(f'agente_wa_tope_global:{timezone.localdate()}', 1, timeout=60 * 60 * 24):
+        if contadores.tomar_candado(f'agente_wa_tope_global:{timezone.localdate()}', 60 * 60 * 24):
             logger.warning("Agente WhatsApp: tope diario global alcanzado")
             alertar_equipo_email(
                 None,

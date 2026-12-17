@@ -296,6 +296,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-17 — **Rate limit y candados fuera de la caché de Django** (Issue #543, PR 1; aprobado por el propietario, incluido mover
+  el candado de `comercial/views_openpay.py`; migración aditiva `operaciones.0006`, una tabla). La caché de BD hacía *cull* por orden de
+  `cache_key` al rebasar `MAX_ENTRIES` y un pico de ~18,000 IPs borraba el candado anti-doble-cobro de Openpay. Ahora el rate limit, los
+  intentos de login/portal y los candados (Openpay, agente de WhatsApp y tope diario de Kooxi) viven en `qkt_contador`
+  (`operaciones.ContadorLimite`, `core_erp/contadores.py`): una sola sentencia `INSERT … ON CONFLICT DO UPDATE … RETURNING`, sin *cull*;
+  con `tope`, lo ya rechazado no se escribe. `tomar_candado` equivale a `cache.add`. Lo vencido lo borra `purgar_contadores` (cada hora en
+  el programador). La caché `default` solo guarda el HTML de los documentos legales (`legal/views.py` no se tocó: zona restringida y ya
+  sin competencia por el *cull*). Probado también contra Postgres 16 local (saturación con >20,000 claves y >20,000 IPs).
+
 - 2026-12-17 — **IP real del cliente detrás de Cloudflare** (Issue #543, PR 3; sin zonas restringidas, sin migración). El proxy de
   Cloudflare ya estaba activo en `quintakooxtanil.com` y `erp.quintakooxtanil.com` y el rate limit contaba IPs de Cloudflare: un
   login fallido desde 160.79.106.151 se registró como 162.158.175.163 (`162.158.0.0/15`). `ratelimit._client_ip` conserva la lógica
