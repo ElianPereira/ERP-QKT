@@ -33,6 +33,10 @@ MAX_ERROR = 2000
 # Sin vuelta registrada en tanto tiempo, el programador mismo está caído: la
 # tarea más frecuente corre cada 15 min, así que 30 min son dos vueltas perdidas.
 UMBRAL_SALUD = timedelta(minutes=30)
+# Retención de la bitácora (Issue #543, PR 5): ~700 filas al día; el vigilante
+# solo mira ranuras de las últimas 24 h y el admin sirve para revisar semanas.
+RETENCION_EJECUCIONES = timedelta(days=45)
+LOTE_PURGA = 5000
 
 _BEARER = re.compile(r'(?i)(bearer\s+)[^\s"\',;]+')
 _SECRETO = re.compile(
@@ -168,3 +172,15 @@ def texto_ultima_vuelta() -> str:
     if ultima is None:
         return 'Programador: sin vueltas registradas'
     return f'Programador: última vuelta {timezone.localtime(ultima):%H:%M}'
+
+
+def purgar_ejecuciones(ahora=None, retencion: timedelta = RETENCION_EJECUCIONES) -> int:
+    """Borra las ejecuciones que arrancaron antes de `ahora - retencion`, por
+    lotes para no bloquear la tabla. Devuelve cuántas quitó."""
+    limite = (ahora or timezone.now()) - retencion
+    borradas = 0
+    while True:
+        ids = list(EjecucionCron.objects.filter(inicio__lt=limite).values_list('pk', flat=True)[:LOTE_PURGA])
+        if not ids:
+            return borradas
+        borradas += EjecucionCron.objects.filter(pk__in=ids).delete()[0]
