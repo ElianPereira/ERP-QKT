@@ -11,7 +11,13 @@ from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
-from core_erp.ratelimit import limpiar_intentos_login, rate_limit, registrar_login_fallido
+from core_erp.cloudflare_ips import es_ip_de_cloudflare
+from core_erp.ratelimit import (
+    _client_ip,
+    limpiar_intentos_login,
+    rate_limit,
+    registrar_login_fallido,
+)
 
 
 class CacheCompartidoTest(TestCase):
@@ -225,3 +231,97 @@ class AdminLoginRateLimitTest(TestCase):
             cursor.execute(f'SELECT cache_key FROM {tabla}')  # noqa: S608 -- tabla viene de settings.CACHES, no de entrada externa
             claves = [fila[0] for fila in cursor.fetchall()]
         self.assertFalse(any(self.username in clave_cache for clave_cache in claves))
+
+
+@override_settings(ERP_RATELIMIT_PROXIES=1, ERP_IP_CLOUDFLARE=True)
+class IpRealDetrasDeCloudflareTest(TestCase):
+    """_client_ip lee CF-Connecting-IP solo si el par es de Cloudflare."""
+
+    def setUp(self):
+        self.rf = RequestFactory()
+
+    def _ip(self, xff=None, cf=None, remote='100.64.0.2'):
+        extra = {'REMOTE_ADDR': remote}
+        if xff is not None:
+            extra['HTTP_X_FORWARDED_FOR'] = xff
+        if cf is not None:
+            extra['HTTP_CF_CONNECTING_IP'] = cf
+        return _client_ip(self.rf.get('/', **extra))
+
+    def test_detras_de_cloudflare_usa_cf_connecting_ip(self):
+        self.assertEqual(
+            self._ip('160.79.106.151, 162.158.175.163', cf='160.79.106.151'),
+            '160.79.106.151',
+        )
+
+    def test_par_cloudflare_ipv6(self):
+        self.assertEqual(
+            self._ip('2a06:98c0:3600::103', cf='160.79.106.151'), '160.79.106.151'
+        )
+
+    def test_cliente_ipv6_se_normaliza(self):
+        self.assertEqual(
+            self._ip('162.158.175.163', cf=' 2001:DB8::1 '), '2001:db8::1'
+        )
+
+    def test_par_fuera_de_cloudflare_ignora_la_cabecera(self):
+        self.assertEqual(self._ip('203.0.113.9', cf='1.2.3.4'), '203.0.113.9')
+
+    def test_xff_falsificado_por_el_cliente_no_engana(self):
+        self.assertEqual(
+            self._ip('162.158.1.1, 203.0.113.9', cf='1.2.3.4'), '203.0.113.9'
+        )
+
+    def test_cabecera_ausente_o_invalida_cae_al_par(self):
+        for cf in (None, '', 'basura', '1.2.3.4, 5.6.7.8', '999.1.1.1'):
+            with self.subTest(cf=cf):
+                self.assertEqual(self._ip('162.158.175.163', cf=cf), '162.158.175.163')
+
+    @override_settings(ERP_IP_CLOUDFLARE=False)
+    def test_variable_apagada_usa_el_par(self):
+        self.assertEqual(
+            self._ip('162.158.175.163', cf='160.79.106.151'), '162.158.175.163'
+        )
+
+    def test_sin_xff_usa_remote_addr(self):
+        self.assertEqual(self._ip(remote='198.51.100.7'), '198.51.100.7')
+        self.assertEqual(self._ip(remote='198.51.100.7', cf='1.2.3.4'), '198.51.100.7')
+
+    def test_cubetas_independientes_tras_el_mismo_nodo(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        fijo = patch('core_erp.ratelimit._bucket',
+                     side_effect=lambda key, ident, window: f'rl:{key}:{ident}:prueba')
+        fijo.start()
+        self.addCleanup(fijo.stop)
+
+        @rate_limit(key='cf_test', limit=2, window=60)
+        def vista(request):
+            return HttpResponse('ok')
+
+        def pedir(cf):
+            return vista(self.rf.get(
+                '/', HTTP_X_FORWARDED_FOR='162.158.175.163', HTTP_CF_CONNECTING_IP=cf,
+                REMOTE_ADDR='100.64.0.2',
+            )).status_code
+
+        self.assertEqual([pedir('198.51.100.1') for _ in range(3)], [200, 200, 429])
+        self.assertEqual(pedir('198.51.100.2'), 200)
+
+
+class EsIpDeCloudflareTest(TestCase):
+    def test_dentro_de_rangos(self):
+        for ip in ('162.158.175.163', '104.21.28.254', '172.67.171.51',
+                   '2a06:98c0:3600::103', '2606:4700::1'):
+            with self.subTest(ip=ip):
+                self.assertTrue(es_ip_de_cloudflare(ip))
+
+    def test_fuera_de_rangos(self):
+        for ip in ('160.79.106.151', '203.0.113.9', '2001:db8::1', '100.64.0.2'):
+            with self.subTest(ip=ip):
+                self.assertFalse(es_ip_de_cloudflare(ip))
+
+    def test_invalidas(self):
+        for ip in ('', 'basura', '1.2.3.4, 5.6.7.8', None):
+            with self.subTest(ip=ip):
+                self.assertFalse(es_ip_de_cloudflare(ip))

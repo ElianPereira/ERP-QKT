@@ -5,6 +5,7 @@ Uso:
     def my_view(request): ...
 """
 import hashlib
+import ipaddress
 import logging
 import time
 from functools import wraps
@@ -13,12 +14,14 @@ from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpResponse
 
+from core_erp.cloudflare_ips import es_ip_de_cloudflare
+
 logger = logging.getLogger(__name__)
 
 
-def _client_ip(request):
+def _ip_del_proxy(request):
     """
-    Devuelve la IP del cliente de forma resistente a spoofing.
+    Devuelve la IP del par que se conectó al edge de Railway, resistente a spoofing.
 
     X-Forwarded-For lo puede fijar el propio cliente, así que tomar el primer
     valor permitiría a un atacante rotar IPs falsas y saltarse el rate limit.
@@ -40,6 +43,27 @@ def _client_ip(request):
             idx = max(0, len(partes) - max(1, trusted))
             return partes[idx]
     return request.META.get('REMOTE_ADDR', 'unknown')
+
+
+def _client_ip(request):
+    """
+    IP real del cliente.
+
+    Con el proxy de Cloudflare activo, el par que ve Railway es un nodo de
+    Cloudflare, así que todos los visitantes compartirían cubeta. Solo si ese
+    par cae dentro de los rangos publicados de Cloudflare (y ERP_IP_CLOUDFLARE
+    está activo) se confía en CF-Connecting-IP, y solo si es una IP válida.
+    En cualquier otro caso (incluida una petición directa al origen con la
+    cabecera falsificada) se devuelve la IP del proxy, como antes.
+    """
+    ip = _ip_del_proxy(request)
+    if getattr(settings, 'ERP_IP_CLOUDFLARE', True) and es_ip_de_cloudflare(ip):
+        cf = request.META.get('HTTP_CF_CONNECTING_IP', '').strip()
+        try:
+            return str(ipaddress.ip_address(cf))
+        except ValueError:
+            pass
+    return ip
 
 
 def _bucket(key, ident, window):

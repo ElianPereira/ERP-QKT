@@ -296,6 +296,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-17 — **IP real del cliente detrás de Cloudflare** (Issue #543, PR 3; sin zonas restringidas, sin migración). El proxy de
+  Cloudflare ya estaba activo en `quintakooxtanil.com` y `erp.quintakooxtanil.com` y el rate limit contaba IPs de Cloudflare: un
+  login fallido desde 160.79.106.151 se registró como 162.158.175.163 (`162.158.0.0/15`). `ratelimit._client_ip` conserva la lógica
+  de XFF como `_ip_del_proxy` y solo lee `CF-Connecting-IP` si ese par está en los rangos de `core_erp/cloudflare_ips.py` y es una IP
+  válida; si no, devuelve el par como antes (una petición directa a Railway con la cabecera falsa no cambia su IP). Variable
+  `ERP_IP_CLOUDFLARE` (default True). Riesgo residual y pasos pendientes en Cloudflare: `docs/rendimiento/cloudflare.md`.
+  **Corrige el diagnóstico de la Fase 0**: los CNAME de apex y `erp.` están proxied desde marzo/abril de 2026; el `src_ip`
+  de los logs HTTP de Railway muestra al visitante real (el edge de Railway lo resuelve), pero a Django le llega el nodo de
+  Cloudflare como último salto de `X-Forwarded-For`. Para saber qué IP ve la app, mirar un log de la app, no el de Railway.
 
 - 2026-12-16 — **Compras en efectivo y arqueo de caja** (Issue #541; **mueve contabilidad**: revisión del propietario antes
   del merge; sin zonas restringidas; migraciones aditivas `comercial.0129` y `contabilidad.0047`). `Compra.forma_pago`

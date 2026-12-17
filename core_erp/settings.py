@@ -19,6 +19,11 @@ ALLOWED_HOSTS = env('DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=
 # vía X-Forwarded-For. Ajustar solo si se añaden más proxies (CDN, etc.).
 ERP_RATELIMIT_PROXIES = env('ERP_RATELIMIT_PROXIES', default=1, cast=int)
 
+# Con el proxy de Cloudflare activo, la IP real llega en CF-Connecting-IP. Solo
+# se lee si el par que se conectó a Railway está en los rangos de Cloudflare
+# (core_erp/cloudflare_ips.py), por eso es seguro dejarlo en True.
+ERP_IP_CLOUDFLARE = env('ERP_IP_CLOUDFLARE', default=True, cast=bool)
+
 CSRF_TRUSTED_ORIGINS = [
     'https://erp-qkt.up.railway.app',
     'https://quintakooxtanil.com',
