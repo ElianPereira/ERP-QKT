@@ -157,6 +157,7 @@ TAREAS = (
     Tarea('cortes_ventas_comisiones_01', 'generar_cortes_ventas', mensual(1, '08:20'), 24 * HORA,
           ('--comisiones',)),
     Tarea('sincronizar_resenas_google', 'sincronizar_resenas_google', diario('09:00'), 6 * HORA),
+    Tarea('purgar_contadores', 'purgar_contadores', cada(60), 3 * HORA),
 )
 
 POR_NOMBRE = {t.nombre: t for t in TAREAS}

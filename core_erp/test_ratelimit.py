@@ -11,6 +11,7 @@ from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
+from core_erp import contadores
 from core_erp.cloudflare_ips import es_ip_de_cloudflare
 from core_erp.ratelimit import (
     _client_ip,
@@ -60,19 +61,18 @@ class CacheCompartidoTest(TestCase):
             self.assertEqual(vista(request).status_code, 200)
 
     def test_contar_no_extiende_el_ttl_al_incrementar(self):
-        # Antes del fix, el incremento usaba cache.incr(), cuyo set() interno
-        # sin timeout caía al TIMEOUT global (3600s) en vez de respetar
-        # window*2 — el mismo defecto que dejaba el candado anti-doble-cobro
-        # de Openpay como primer candidato al cull.
+        # Un incremento no alarga la vida del contador: vence a window*2 de
+        # su creación aunque se siga sumando.
         from core_erp.ratelimit import _contar
 
         bucket = 'rl:test-ttl:0'
-        _contar(bucket, window=1)
-        _contar(bucket, window=1)
-
-        time.sleep(2.5)
-
-        self.assertIsNone(cache.get(bucket))
+        ahora = int(time.time())
+        with patch('core_erp.contadores.time.time', return_value=ahora):
+            _contar(bucket, window=1)
+            _contar(bucket, window=1)
+            self.assertEqual(contadores.leer(bucket), 2)
+        with patch('core_erp.contadores.time.time', return_value=ahora + 2):
+            self.assertEqual(contadores.leer(bucket), 0)
 
 
 @override_settings(
@@ -325,3 +325,71 @@ class EsIpDeCloudflareTest(TestCase):
         for ip in ('', 'basura', '1.2.3.4, 5.6.7.8', None):
             with self.subTest(ip=ip):
                 self.assertFalse(es_ip_de_cloudflare(ip))
+
+
+class ContadoresSinCullTest(TestCase):
+    """Issue #543, PR 1: contadores y candados fuera de la caché de Django."""
+
+    def test_incrementar_es_una_sola_sentencia(self):
+        contadores.incrementar('rl:una:1', 60)
+        with self.assertNumQueries(1):
+            self.assertEqual(contadores.incrementar('rl:una:1', 60), 2)
+
+    def test_con_tope_no_cuenta_lo_ya_rechazado(self):
+        for esperado in (1, 2, 3):
+            self.assertEqual(contadores.incrementar('rl:tope:1', 60, tope=2), esperado)
+        # Ya rebasó: devuelve tope+1 sin escribir.
+        self.assertEqual(contadores.incrementar('rl:tope:1', 60, tope=2), 3)
+        self.assertEqual(contadores.leer('rl:tope:1'), 3)
+
+    def test_vencido_vuelve_a_empezar(self):
+        ahora = int(time.time())
+        with patch('core_erp.contadores.time.time', return_value=ahora):
+            contadores.incrementar('rl:vence:1', 10)
+            contadores.incrementar('rl:vence:1', 10)
+        with patch('core_erp.contadores.time.time', return_value=ahora + 11):
+            self.assertEqual(contadores.incrementar('rl:vence:1', 10), 1)
+
+    def test_candado_equivale_a_cache_add(self):
+        self.assertTrue(contadores.tomar_candado('candado:x', 30))
+        self.assertFalse(contadores.tomar_candado('candado:x', 30))
+        self.assertFalse(contadores.tomar_candado('candado:x', 30))
+        contadores.soltar_candado('candado:x')
+        self.assertTrue(contadores.tomar_candado('candado:x', 30))
+
+    def test_candado_vencido_se_puede_tomar(self):
+        ahora = int(time.time())
+        with patch('core_erp.contadores.time.time', return_value=ahora):
+            self.assertTrue(contadores.tomar_candado('candado:v', 5))
+        with patch('core_erp.contadores.time.time', return_value=ahora + 6):
+            self.assertTrue(contadores.tomar_candado('candado:v', 5))
+
+    def test_purgar_solo_borra_lo_vencido(self):
+        ahora = int(time.time())
+        with patch('core_erp.contadores.time.time', return_value=ahora - 100):
+            contadores.incrementar('rl:viejo:1', 10)
+        contadores.incrementar('rl:vivo:1', 60)
+        self.assertEqual(contadores.purgar(), 1)
+        self.assertEqual(contadores.leer('rl:vivo:1'), 1)
+
+    def test_saturar_con_mas_de_20000_claves_no_suelta_el_candado(self):
+        """El caso de la Fase 0: ~18,000 IPs borraban el candado de Openpay."""
+        candado = 'pago_openpay_en_curso:999'
+        # Vigencia larga: el relleno tarda más de un minuto en Postgres y aquí
+        # se prueba el volumen, no el vencimiento.
+        self.assertTrue(contadores.tomar_candado(candado, 3600))
+
+        # La caché de Django rebasa MAX_ENTRIES y hace cull...
+        for inicio in range(0, 21000, 1000):
+            cache.set_many({f'relleno:{i}': 1 for i in range(inicio, inicio + 1000)}, 60)
+        # ...y el rate limit recibe más de 20,000 IPs distintas.
+        @rate_limit(key='saturacion', limit=5, window=60)
+        def vista(_request):
+            return HttpResponse('ok')
+
+        factory = RequestFactory()
+        for i in range(20500):
+            vista(factory.get('/', REMOTE_ADDR=f'10.{i // 65536}.{(i // 256) % 256}.{i % 256}'))
+
+        self.assertFalse(contadores.tomar_candado(candado, 3600))
+        self.assertEqual(contadores.leer(candado), 2)

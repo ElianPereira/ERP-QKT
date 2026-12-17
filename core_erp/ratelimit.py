@@ -1,5 +1,6 @@
 """
-Rate limiting simple basado en cache de Django.
+Rate limiting por ventana fija sobre `core_erp.contadores` (tabla propia, sin
+cull: Issue #543, PR 1).
 Uso:
     @rate_limit(key='mi_vista', limit=30, window=60)
     def my_view(request): ...
@@ -11,9 +12,9 @@ import time
 from functools import wraps
 
 from django.conf import settings
-from django.core.cache import cache
 from django.http import HttpResponse
 
+from core_erp import contadores
 from core_erp.cloudflare_ips import es_ip_de_cloudflare
 
 logger = logging.getLogger(__name__)
@@ -71,30 +72,13 @@ def _bucket(key, ident, window):
     return f'rl:{key}:{ident}:{int(time.time() // window)}'
 
 
-def _contar(bucket, window):
-    """
-    Incrementa y devuelve un contador con expiración de respaldo.
+def _contar(bucket, window, tope=None):
+    """Suma 1 al contador de la ventana y devuelve el conteo (una sentencia SQL).
 
-    La ventana forma parte de la clave, por lo que no se depende de que el
-    backend conserve el TTL al incrementar. No se usa cache.incr(): su
-    implementación base hace un set() sin timeout explícito, que en
-    DatabaseCache cae al TIMEOUT global de settings.py (3600 s) en vez de
-    respetar los window*2 fijados por el add() inicial. Un bucket que vive
-    30x más de lo previsto es candidato temprano al cull por orden
-    lexicográfico de cache_key — y 'pago_openpay_en_curso:' ordena antes que
-    'rl:', así que el candado anti-doble-cobro de Openpay sería el primero en
-    perderse. Por eso cada escritura fija su propio timeout.
+    Vive el doble de la ventana como respaldo: la ventana ya forma parte de la
+    clave. Con `tope`, lo que ya se rechazó no se sigue contando.
     """
-    if cache.add(bucket, 1, timeout=window * 2):
-        return 1
-    valor = cache.get(bucket)
-    if valor is None:
-        # La clave expiró entre el add() y este get().
-        cache.set(bucket, 1, timeout=window * 2)
-        return 1
-    valor += 1
-    cache.set(bucket, valor, timeout=window * 2)
-    return valor
+    return contadores.incrementar(bucket, window * 2, tope=tope)
 
 
 def rate_limit(key, limit=60, window=60):
@@ -102,7 +86,7 @@ def rate_limit(key, limit=60, window=60):
     Decorador que limita peticiones por IP.
 
     Args:
-        key: prefijo del bucket en cache
+        key: prefijo del contador
         limit: máximo de requests permitidos
         window: ventana de tiempo en segundos
     """
@@ -111,7 +95,7 @@ def rate_limit(key, limit=60, window=60):
         def wrapper(request, *args, **kwargs):
             ip = _client_ip(request)
             bucket = _bucket(key, ip, window)
-            if _contar(bucket, window) > limit:
+            if _contar(bucket, window, tope=limit) > limit:
                 return HttpResponse(
                     'Rate limit exceeded',
                     status=429,
@@ -124,11 +108,11 @@ def rate_limit(key, limit=60, window=60):
 
 def reset_rate_limit(key, ident, window=60):
     """Borra el contador de rate limit de la ventana fija actual."""
-    cache.delete(_bucket(key, ident, window))
+    contadores.borrar(_bucket(key, ident, window))
 
 
 def _clave_usuario(username):
-    """Hashea el usuario para no guardar nombres en claro en la tabla cache."""
+    """Hashea el usuario para no guardar nombres en claro en la tabla de contadores."""
     normalizado = (username or '').strip().lower()
     return hashlib.sha256(normalizado.encode()).hexdigest()[:32]
 
@@ -148,9 +132,9 @@ def _buckets_login(request, username):
 def login_bloqueado(request, username=None):
     """Indica si la IP o el usuario agotaron los intentos fallidos permitidos."""
     bucket_ip, bucket_usuario = _buckets_login(request, username)
-    if bucket_ip and cache.get(bucket_ip, 0) >= settings.ERP_ADMIN_LOGIN_MAX_IP:
+    if bucket_ip and contadores.leer(bucket_ip) >= settings.ERP_ADMIN_LOGIN_MAX_IP:
         return True
-    if bucket_usuario and cache.get(bucket_usuario, 0) >= settings.ERP_ADMIN_LOGIN_MAX_USUARIO:
+    if bucket_usuario and contadores.leer(bucket_usuario) >= settings.ERP_ADMIN_LOGIN_MAX_USUARIO:
         return True
     return False
 
@@ -184,7 +168,7 @@ def limpiar_intentos_login(request, username):
     """
     _, bucket_usuario = _buckets_login(request, username)
     if bucket_usuario:
-        cache.delete(bucket_usuario)
+        contadores.borrar(bucket_usuario)
 
 
 def _clave_cotizacion(cotizacion_id):
@@ -206,7 +190,7 @@ def portal_acceso_bloqueado(cotizacion_id):
     objetivo sin importar desde dónde se prueben.
     """
     bucket = _bucket_portal(cotizacion_id)
-    return cache.get(bucket, 0) >= settings.ERP_PORTAL_ACCESO_MAX
+    return contadores.leer(bucket) >= settings.ERP_PORTAL_ACCESO_MAX
 
 
 def registrar_portal_acceso_fallido(cotizacion_id):
@@ -215,4 +199,4 @@ def registrar_portal_acceso_fallido(cotizacion_id):
 
 def limpiar_portal_acceso(cotizacion_id):
     """Borra el contador tras un acceso correcto al portal."""
-    cache.delete(_bucket_portal(cotizacion_id))
+    contadores.borrar(_bucket_portal(cotizacion_id))

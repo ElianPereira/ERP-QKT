@@ -213,3 +213,26 @@ class EjecucionCron(models.Model):
     @property
     def duracion(self):
         return (self.fin - self.inicio) if self.fin else None
+
+
+class ContadorLimite(models.Model):
+    """Contadores del rate limit y candados de una sola vez (Issue #543, PR 1).
+
+    Vive aparte de la caché de Django para que ningún *cull* por volumen borre
+    un candado de cobro ni regale intentos de login. Se escribe con una sola
+    sentencia `INSERT … ON CONFLICT DO UPDATE … RETURNING`
+    (`core_erp/contadores.py`) y se purga con `purgar_contadores` del
+    programador. `expira` va en segundos desde la época para no depender de la
+    zona horaria del motor.
+    """
+    clave = models.CharField(max_length=250, primary_key=True, verbose_name='Clave')
+    conteo = models.PositiveIntegerField(default=0, verbose_name='Conteo')
+    expira = models.BigIntegerField(db_index=True, verbose_name='Expira (época)')
+
+    class Meta:
+        db_table = 'qkt_contador'
+        verbose_name = 'Contador'
+        verbose_name_plural = 'Contadores'
+
+    def __str__(self):
+        return f'{self.clave} = {self.conteo}'

@@ -243,9 +243,9 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'qkt_cache',
         'TIMEOUT': 3600,
-        # MAX_ENTRIES por defecto son 300: con el HTML de los documentos
-        # legales más los buckets del rate limiting, el cull podría borrar
-        # contadores vivos y regalar intentos al atacante.
+        # Desde el Issue #543 (PR 1) aquí solo queda el HTML de los documentos
+        # legales: el rate limit y los candados (Openpay, agente) viven en
+        # qkt_contador (core_erp/contadores.py), que no se purga por volumen.
         'OPTIONS': {'MAX_ENTRIES': 10000, 'CULL_FREQUENCY': 4},
     }
 }

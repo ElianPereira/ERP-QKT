@@ -859,9 +859,9 @@ class PortalCheckoutViewTest(TestCase):
         self.assertEqual(data['reference'], 'OPENPAY05REF')
 
     def test_segundo_envio_simultaneo_queda_bloqueado_por_candado(self):
-        from django.core.cache import cache
+        from core_erp import contadores
         candado = f'pago_openpay_en_curso:{self.cotizacion.id}'
-        cache.set(candado, '1', timeout=12)
+        contadores.tomar_candado(candado, 12)
         try:
             response = self.client.post(self.url, secure=True, data={'metodo': 'store', 'monto': '600.00', 'acepta_legales': '1'})
             data = response.json()
@@ -869,7 +869,7 @@ class PortalCheckoutViewTest(TestCase):
             self.assertTrue(data['candado'])
             self.assertIn('procesando', data['mensaje'])
         finally:
-            cache.delete(candado)
+            contadores.soltar_candado(candado)
 
     @patch('comercial.services_openpay.requests.post')
     def test_candado_se_libera_despues_de_procesar_el_pago(self, mock_post):
@@ -878,9 +878,9 @@ class PortalCheckoutViewTest(TestCase):
             'payment_method': {'reference': 'OPENPAYCANDADOREF'}
         })
         self.client.post(self.url, secure=True, data={'metodo': 'store', 'monto': '600.00', 'acepta_legales': '1'})
-        from django.core.cache import cache
+        from core_erp import contadores
         candado = f'pago_openpay_en_curso:{self.cotizacion.id}'
-        self.assertIsNone(cache.get(candado))
+        self.assertEqual(contadores.leer(candado), 0)
 
 
 class ReembolsoOpenpayTest(TestCase):
@@ -1281,7 +1281,7 @@ class Retorno3DSExtremoAExtremoTest(TestCase):
     def setUp(self):
         from core_erp.ratelimit import reset_rate_limit
 
-        # El bucket del rate limiting persiste entre tests en el cache de BD.
+        # El contador del rate limiting vive en la tabla de contadores (BD).
         for llave in ('portal_pago_openpay', 'portal_retorno_3ds'):
             reset_rate_limit(llave, '127.0.0.1', window=60)
 
