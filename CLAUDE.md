@@ -304,8 +304,8 @@ salvo que queden obsoletas.
   `request.user` antes de mirar la ruta: ahora la ruta va primero. El cotizador ya no trae `{% csrf_token %}` (pondría la cookie
   y el token de un visitante en una página compartida): el JS pide `/api/cotizador/csrf/` al enviar. La landing guarda su
   contexto ya evaluado en la caché `default` (`comercial/services_landing.py`, 1 h) y las señales lo borran al guardar o borrar
-  imágenes, testimonios, espacios o preguntas. En Cloudflare no cambia nada hasta crear la *Cache Rule* propuesta en
-  `docs/rendimiento/cloudflare.md`.
+  imágenes, testimonios, espacios o preguntas. La *Cache Rule* «Páginas públicas (Issue #543)» se aplicó en Cloudflare el mismo día
+  (aprobada por el propietario; lista blanca solo del apex, GET/HEAD, TTL del origen): la landing ya responde HIT.
 
 - 2026-12-17 — **Rate limit y candados fuera de la caché de Django** (Issue #543, PR 1; aprobado por el propietario, incluido mover
   el candado de `comercial/views_openpay.py`; migración aditiva `operaciones.0006`, una tabla). La caché de BD hacía *cull* por orden de

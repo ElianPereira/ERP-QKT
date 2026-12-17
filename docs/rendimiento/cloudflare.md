@@ -62,7 +62,7 @@ y **`www` sin registro DNS** (no resuelve).
    - 40/10 s (≈240/min) está por encima de los límites finos de la app (≈60/min): el borde solo
      corta inundaciones; la app sigue haciendo el límite por vista. Holgado para IP compartidas de
      celular (CGNAT).
-4. **Reglas de caché**: ver «Caché de las páginas públicas» abajo (requiere el PR 2 en producción).
+4. **Reglas de caché**: aplicada, ver «Caché de las páginas públicas» abajo.
 5. **Bot Fight Mode**: después de medir; no se puede excluir por ruta y podría retar a los webhooks.
 
 ## Caché de las páginas públicas (Issue #543, PR 2)
@@ -79,10 +79,12 @@ La app ya manda `Cache-Control` por ruta (`core_erp.middleware.CacheHttpMiddlewa
 Las públicas no ponen cookies ni `Vary: Cookie`; si alguna empieza a ponerlas, la app deja de marcarla
 `public`. El token CSRF del cotizador ya no va en el HTML: el JS lo pide a `/api/cotizador/csrf/` al enviar.
 
-Cloudflare no guarda HTML ni JSON por defecto, así que hasta crear la regla nada cambia en el borde.
-**Propuesta (sin aplicar)**: una *Cache Rule* «Páginas públicas (Issue #543)»:
+Cloudflare no guarda HTML ni JSON por defecto: sin la regla nada se cachea en el borde.
+**Aplicada el 2026-12-17** (aprobada por el propietario, id `95b940f285414777aaaafc8a08843d27`; verificado: la
+landing pasa de MISS a HIT con `age`, `/mi-evento/`, `/api/cotizador/csrf/` y `erp.` siguen DYNAMIC). Para quitarla:
+Caching → Cache Rules. *Cache Rule* «Páginas públicas (Issue #543)»:
 
-- Expresión: `(http.host eq "quintakooxtanil.com" and http.request.uri.path in {"/" "/cotizar/"
+- Expresión: `(http.host eq "quintakooxtanil.com" and http.request.method in {"GET" "HEAD"} and http.request.uri.path in {"/" "/cotizar/"
   "/aviso-de-privacidad/" "/terminos-y-condiciones/" "/politica-de-cancelacion/" "/reglamento/"
   "/api/cotizador/productos/" "/api/cotizador/habitaciones/" "/api/cotizador/paquetes-evento/"
   "/api/fechas-ocupadas/"})`
