@@ -301,7 +301,7 @@ salvo que queden obsoletas.
   login fallido desde 160.79.106.151 se registró como 162.158.175.163 (`162.158.0.0/15`). `ratelimit._client_ip` conserva la lógica
   de XFF como `_ip_del_proxy` y solo lee `CF-Connecting-IP` si ese par está en los rangos de `core_erp/cloudflare_ips.py` y es una IP
   válida; si no, devuelve el par como antes (una petición directa a Railway con la cabecera falsa no cambia su IP). Variable
-  `ERP_IP_CLOUDFLARE` (default True). Riesgo residual y pasos pendientes en Cloudflare: `docs/rendimiento/cloudflare.md`.
+  `ERP_IP_CLOUDFLARE` (default True). Riesgo residual en `docs/rendimiento/cloudflare.md`. **Aplicado en Cloudflare el mismo día** (aprobado por el propietario): `www` → 301 al apex, TLS mínimo 1.2 y regla de rate limiting (40 req/10 s por IP en cotizador, disponibilidad, login y portal; webhooks fuera).
   **Corrige el diagnóstico de la Fase 0**: los CNAME de apex y `erp.` están proxied desde marzo/abril de 2026; el `src_ip`
   de los logs HTTP de Railway muestra al visitante real (el edge de Railway lo resuelve), pero a Django le llega el nodo de
   Cloudflare como último salto de `X-Forwarded-For`. Para saber qué IP ve la app, mirar un log de la app, no el de Railway.
