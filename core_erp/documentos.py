@@ -10,6 +10,7 @@ Los recursos se resuelven a disco y no por HTTP: WeasyPrint no debe depender
 de la red (ni de Google Fonts) para armar un documento.
 """
 import re
+import threading
 import unicodedata
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
@@ -18,6 +19,10 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.utils import timezone
+
+# PDFium (pypdfium2) no es seguro entre hilos y gunicorn corre varios por proceso
+# (gthread): todo uso de pypdfium2 va dentro de este candado.
+CANDADO_PDFIUM = threading.Lock()
 
 EMPRESA = "Quinta Ko'ox Tanil"
 UBICACION = 'Umán, Yucatán'

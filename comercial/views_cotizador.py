@@ -193,6 +193,23 @@ class SolicitudInvalida(Exception):
         self.errores = list(errores)
 
 
+def _avisar_cotizacion_nueva(cotizacion_id, notificar_whatsapp, aviso_fecha):
+    """Avisos de una solicitud nueva; corre en el pool de avisos (`core_erp.segundo_plano`)."""
+    from comunicacion.services_notificaciones import (
+        alertar_equipo_nueva_cotizacion,
+        notificar_cotizacion,
+    )
+    cotizacion = Cotizacion.objects.get(pk=cotizacion_id)
+    alertar_equipo_nueva_cotizacion(cotizacion)
+    notificar_cotizacion(cotizacion, origen='WEB', whatsapp=notificar_whatsapp)
+    if aviso_fecha:
+        try:
+            from comunicacion.services import alertar_equipo_fecha_chocada
+            alertar_equipo_fecha_chocada(cotizacion, aviso_fecha)
+        except Exception:
+            logger.exception('No se pudo avisar del choque de fecha de COT-%s', cotizacion_id)
+
+
 def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento, notificar_whatsapp=True):
     """
     Crea la cotización de una solicitud del cotizador: cliente, consentimiento,
@@ -529,28 +546,13 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
     portal_url = portal.get_full_url()
 
     # ── Notificaciones ──────────────────────────────────────────────────────────────────
-    # Se disparan aquí, con la cotización, los items, los descuentos y el portal
-    # ya persistidos, para que el total del mensaje sea el definitivo.
-    #
-    # No se usa transaction.on_commit(): esta vista corre en autocommit (no hay
-    # atomic() ni ATOMIC_REQUESTS), así que el callback se ejecutaría igual de
-    # inmediato y solo aparentaría una garantía que no existe.
-    #
-    # Cada canal aísla su propio fallo dentro del servicio: ni Meta ni Brevo
-    # pueden impedir que el cliente reciba su URL del portal.
-    from comunicacion.services_notificaciones import (
-        alertar_equipo_nueva_cotizacion,
-        notificar_cotizacion,
-    )
-    alertar_equipo_nueva_cotizacion(cotizacion)
-    notificar_cotizacion(cotizacion, origen='WEB', whatsapp=notificar_whatsapp)
-
-    if aviso_fecha:
-        try:
-            from comunicacion.services import alertar_equipo_fecha_chocada
-            alertar_equipo_fecha_chocada(cotizacion, aviso_fecha)
-        except Exception:
-            pass
+    # Con la cotización, los items, los descuentos y el portal ya persistidos (el total
+    # del mensaje es el definitivo). Salen en el pool de avisos, fuera de la petición:
+    # el cliente recibe su portal sin esperar a Brevo ni a Meta, y un pico de
+    # solicitudes no se queda con los hilos de gunicorn. Cada canal aísla su propio fallo.
+    from core_erp import segundo_plano
+    segundo_plano.enviar('avisos', _avisar_cotizacion_nueva, cotizacion.pk,
+                         notificar_whatsapp, aviso_fecha)
 
     return {'cotizacion': cotizacion, 'portal_url': portal_url, 'aviso_fecha': aviso_fecha}
 

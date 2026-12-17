@@ -18,7 +18,6 @@ import email
 import hashlib
 import io
 import logging
-import threading
 import zlib
 from datetime import timedelta
 from email import policy
@@ -26,9 +25,12 @@ from email.utils import parseaddr
 
 import pyzipper
 from django.core.files.base import ContentFile
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F, Q
 from django.utils import timezone
+
+from core_erp import segundo_plano
+from core_erp.documentos import CANDADO_PDFIUM
 
 from .models import CorreoEstadoCuenta, CuentaBancaria, EstadoCuentaBancario
 from .services_estados_cuenta import _parsear_pdf_bbva, _parsear_xml_bbva, procesar_estado_cuenta
@@ -120,15 +122,12 @@ def registrar_correo(mime_bytes):
 
 
 def lanzar_procesamiento(bitacora_id):
-    """Procesa en segundo plano: el Worker espera un 2xx rápido."""
-    def _trabajo():
-        try:
-            procesar_correo(CorreoEstadoCuenta.objects.get(pk=bitacora_id))
-        except Exception:
-            logger.exception("Estado de cuenta por correo: error procesando la bitácora %s", bitacora_id)
-        finally:
-            connection.close()
-    threading.Thread(target=_trabajo, daemon=True, name=f'estado-correo-{bitacora_id}').start()
+    """Procesa en segundo plano (pool acotado): el Worker espera un 2xx rápido."""
+    segundo_plano.ejecutar('general', _procesar_bitacora, bitacora_id)
+
+
+def _procesar_bitacora(bitacora_id):
+    procesar_correo(CorreoEstadoCuenta.objects.get(pk=bitacora_id))
 
 
 # ─── Remitente (DKIM) ──────────────────────────────────────────────────────
@@ -268,6 +267,11 @@ def _leer_miembros(zf, miembros):
 
 def _descifrar_pdf(contenido, contrasenas):
     """Si el PDF trae contraseña lo guarda sin ella (los parsers no abren PDF cifrados)."""
+    with CANDADO_PDFIUM:
+        return _descifrar_pdf_sin_candado(contenido, contrasenas)
+
+
+def _descifrar_pdf_sin_candado(contenido, contrasenas):
     import pypdfium2 as pdfium
     import pypdfium2.raw as pdfium_raw
     try:
