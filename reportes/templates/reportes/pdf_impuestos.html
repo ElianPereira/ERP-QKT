@@ -1,0 +1,106 @@
+{% extends "documentos/_base.html" %}
+{% load qkt_documentos %}
+
+{% block subtitulo %}Guía para la declaración mensual: IVA, ISR RESICO, retenciones e ISH según la contabilidad{% endblock %}
+
+{% block filtros %}
+<span><b>Mes:</b> {{ fecha_inicio|date:"F Y"|capfirst }} ({{ fecha_inicio|date:"d/m/Y" }} al {{ fecha_fin|date:"d/m/Y" }})</span>
+{% endblock %}
+
+{% block contenido %}
+<div class="doc-kpis">
+  <div class="doc-kpi doc-kpi--{% if iva.a_favor %}exito{% else %}alerta{% endif %}">
+    <div class="doc-kpi-valor">{% if iva.a_favor %}{{ iva.a_favor|moneda }}{% else %}{{ iva.a_cargo|moneda }}{% endif %}</div>
+    <div class="doc-kpi-etiqueta">IVA {% if iva.a_favor %}a favor{% else %}a cargo{% endif %}</div>
+  </div>
+  <div class="doc-kpi doc-kpi--alerta"><div class="doc-kpi-valor">{{ isr.a_pagar|moneda }}</div><div class="doc-kpi-etiqueta">ISR RESICO a pagar</div></div>
+  <div class="doc-kpi doc-kpi--info"><div class="doc-kpi-valor">{{ retenciones_proveedores.total|moneda }}</div><div class="doc-kpi-etiqueta">Retenciones por enterar</div></div>
+  <div class="doc-kpi"><div class="doc-kpi-valor">{{ total_federal|moneda }}</div><div class="doc-kpi-etiqueta">Total estimado al SAT</div></div>
+</div>
+
+{% for a in avisos %}
+<div class="doc-aviso doc-aviso--{{ a.tono }}">{{ a.texto }}</div>
+{% endfor %}
+
+<h2 class="doc-seccion">1. IVA</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th>Cuenta</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    <tr><td>IVA trasladado (cobrado a clientes en el mes, neto de devoluciones)</td>
+      <td class="col-corta">{{ iva.cuenta_trasladado.codigo_sat|default:"—" }}</td><td class="num">{{ iva.trasladado|moneda }}</td></tr>
+    <tr><td>(−) IVA acreditable (compras y comisiones con CFDI)</td>
+      <td class="col-corta">{{ iva.cuenta_acreditable.codigo_sat|default:"—" }}</td><td class="num">{{ iva.acreditable|moneda }}</td></tr>
+    <tr class="total"><td colspan="2">{% if iva.a_favor %}IVA a favor del mes{% else %}IVA a cargo del mes{% endif %}</td>
+      <td class="num">{% if iva.a_favor %}{{ iva.a_favor|moneda }}{% else %}{{ iva.a_cargo|moneda }}{% endif %}</td></tr>
+  </tbody>
+</table>
+<p class="doc-texto">De las compras del mes con CFDI y deducibles salen {{ iva.compras_con_cfdi|moneda }} de IVA; la diferencia contra la cuenta son las comisiones bancarias y de Openpay ya facturadas, o compras de otro mes asentadas en este.</p>
+
+<h2 class="doc-seccion">2. ISR RESICO (persona física)</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    <tr><td>Ingresos cobrados en el mes, sin IVA ni ISH (neto de devoluciones)</td><td class="num">{{ isr.ingresos|moneda }}</td></tr>
+    <tr><td>Tasa del art. 113-E LISR que corresponde a ese monto</td><td class="num">{{ isr.tasa_pct|cifra }} %</td></tr>
+    <tr><td>ISR causado</td><td class="num">{{ isr.causado|moneda }}</td></tr>
+    <tr><td>(−) ISR retenido por clientes persona moral (1.25 %)</td><td class="num">{{ isr.retenido|moneda }}</td></tr>
+    <tr class="total"><td>ISR a pagar</td><td class="num">{{ isr.a_pagar|moneda }}</td></tr>
+  </tbody>
+</table>
+<p class="doc-texto">Ingresos cobrados del 1 de enero al cierre del mes: {{ isr.acumulado_anio|moneda }} (límite de RESICO: {{ isr.limite_anual|moneda }}).</p>
+
+<h2 class="doc-seccion">3. Retenciones a proveedores (por enterar)</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    <tr><td>ISR retenido en compras del mes</td><td class="num">{{ retenciones_proveedores.isr|moneda }}</td></tr>
+    <tr><td>IVA retenido en compras del mes</td><td class="num">{{ retenciones_proveedores.iva|moneda }}</td></tr>
+    <tr class="total"><td>Total</td><td class="num">{{ retenciones_proveedores.total|moneda }}</td></tr>
+  </tbody>
+</table>
+
+<h2 class="doc-seccion">4. Impuesto sobre hospedaje (estatal)</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th>Cuenta</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    <tr><td>ISH causado en el mes{% if ish.tasa %} (tasa {{ ish.tasa }}){% endif %}</td>
+      <td class="col-corta">{{ ish.cuenta.codigo_sat|default:"—" }}</td><td class="num">{{ ish.monto|moneda }}</td></tr>
+  </tbody>
+</table>
+
+<h2 class="doc-seccion">5. Facturación de los cobros del mes</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Estado</th><th class="num col-corta">Solicitudes</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    {% for e in facturas.por_estado %}
+    <tr><td>{{ e.nombre }}</td><td class="num">{{ e.cantidad }}</td><td class="num">{{ e.monto|moneda }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="doc-seccion">6. Compras del mes</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-corta">Compras</th></tr></thead>
+  <tbody>
+    <tr><td>Con CFDI</td><td class="num">{{ compras.con_cfdi }}</td></tr>
+    <tr><td>Sin CFDI ({{ compras.total_sin_cfdi|moneda }}, sin IVA acreditable)</td><td class="num">{{ compras.sin_cfdi }}</td></tr>
+    <tr><td>Con CFDI pero no deducibles ({{ compras.iva_no_acreditable|moneda }} de IVA no acreditable)</td><td class="num">{{ compras.no_acreditable }}</td></tr>
+  </tbody>
+</table>
+
+{% if facturas.pendientes %}
+<h2 class="doc-seccion">Cobros sin factura timbrada</h2>
+<table class="doc-tabla">
+  <thead><tr><th class="col-fecha">Pago</th><th class="col-corta">Folio</th><th>Cliente</th><th class="col-corta">RFC</th><th>Estado</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    {% for s in facturas.pendientes %}
+    <tr><td>{{ s.fecha_pago|date:"d/m/Y" }}</td><td>{% if s.cotizacion_id %}COT-{{ s.cotizacion_id|stringformat:"03d" }}{% endif %}</td>
+      <td>{{ s.razon_social }}{% if s.tipo_comprobante == 'E' %} (nota de crédito){% endif %}</td><td>{{ s.rfc }}</td>
+      <td>{% badge_doc s.get_estado_display "alerta" %}</td><td class="num">{{ s.monto|moneda }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
+
+{% block notas %}Cifras de pólizas aplicadas del mes (sin las de apertura). Las tasas de RESICO y el tratamiento de cada renglón los confirma el contador; este reporte no lleva saldos a favor de meses anteriores ni actualizaciones o recargos. El detalle de cobros, compras y facturas pendientes viene en la versión Excel.{% endblock %}

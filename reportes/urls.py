@@ -33,6 +33,7 @@ urlpatterns = [
     path('nomina/', views.reporte_nomina, name='nomina'),
     path('comisiones/', views.reporte_comisiones, name='comisiones'),
     path('gastos/', views.reporte_gastos, name='gastos'),
+    path('impuestos/', views.reporte_impuestos, name='impuestos'),
     path('flujo/', views.reporte_flujo, name='flujo'),
     path('ocupacion/', views.reporte_ocupacion, name='ocupacion'),
     path('depositos/', views.reporte_depositos, name='depositos'),

@@ -49,6 +49,19 @@ CENTAVO = Decimal('0.01')
 LIMITE_PAGO_EFECTIVO = Decimal('2000.00')
 
 
+# Art. 113-E LISR: ISR mensual de una persona física en RESICO. La tasa depende del total de ingresos
+# cobrados del mes (sin IVA) y se aplica a TODO el importe, no por tramos. Sin deducciones.
+TABLA_ISR_RESICO_MENSUAL = (
+    (Decimal('25000.00'), Decimal('0.0100')),
+    (Decimal('50000.00'), Decimal('0.0110')),
+    (Decimal('83333.33'), Decimal('0.0150')),
+    (Decimal('208333.33'), Decimal('0.0200')),
+    (Decimal('3500000.00'), Decimal('0.0250')),
+)
+
+# Art. 113-E LISR: arriba de estos ingresos en el año se sale de RESICO.
+LIMITE_ANUAL_RESICO = Decimal('3500000.00')
+
 class ImporteInvalido(TypeError):
     """Se intentó operar con un tipo que no preserva la precisión decimal."""
 
@@ -129,6 +142,22 @@ def ret_isr_de(base) -> Decimal:
     """Retención de ISR (RESICO) sobre una base. Solo aplica a persona moral."""
     return centavos(_exigir_decimal(base, 'base') * TASA_RET_ISR_RESICO)
 
+
+def tasa_isr_resico(ingresos_mes) -> Decimal:
+    """Tasa de ISR RESICO (persona física) que corresponde a los ingresos cobrados del mes, sin IVA."""
+    ingresos_mes = _exigir_decimal(ingresos_mes, 'ingresos_mes')
+    for limite, tasa in TABLA_ISR_RESICO_MENSUAL:
+        if ingresos_mes <= limite:
+            return tasa
+    return TABLA_ISR_RESICO_MENSUAL[-1][1]
+
+
+def isr_resico_mensual(ingresos_mes) -> Decimal:
+    """ISR RESICO del mes antes de restar retenciones: ingresos × la tasa de su renglón (nunca negativo)."""
+    ingresos_mes = _exigir_decimal(ingresos_mes, 'ingresos_mes')
+    if ingresos_mes <= 0:
+        return Decimal('0.00')
+    return centavos(ingresos_mes * tasa_isr_resico(ingresos_mes))
 
 # --- ISH: Impuesto Sobre Hospedaje (estatal) -------------------------------
 #

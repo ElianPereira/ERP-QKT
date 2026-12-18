@@ -5,7 +5,7 @@ Selector centralizado + generación de cada reporte en HTML y PDF.
 
 ERP Quinta Ko'ox Tanil
 """
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
@@ -92,6 +92,7 @@ def selector_reportes(request):
         'puede_kooxi': request.user.has_perm('comunicacion.view_conversacionwhatsapp'),
         'puede_indicadores': request.user.is_superuser,
         'puede_cumplimiento': request.user.has_perm('cumplimiento.view_vigencia'),
+        'mes_anterior': timezone.localdate().replace(day=1) - timedelta(days=1),
     }
     return render(request, 'reportes/selector.html', context)
 
@@ -550,6 +551,59 @@ def reporte_gastos(request):
                      'Total'],
          [(c.fecha_emision, c.proveedor_nombre, c.rfc_emisor, c.get_categoria_display(), c.uuid or '',
            c.base, c.iva, c.retenciones, c.total) for c in datos['compras']]),
+    ])
+
+
+def _mes_pedido(request):
+    """`?mes=AAAA-MM`; sin él (o inválido), el mes anterior, que es el que se declara."""
+    try:
+        anio, mes = (int(x) for x in request.GET.get('mes', '').split('-'))
+        date(anio, mes, 1)
+        return anio, mes
+    except (TypeError, ValueError):
+        anterior = timezone.localdate().replace(day=1) - timedelta(days=1)
+        return anterior.year, anterior.month
+
+
+@staff_member_required
+@permission_required('contabilidad.view_movimientocontable', raise_exception=True)
+def reporte_impuestos(request):
+    """Impuestos del mes (IVA, ISR RESICO, retenciones e ISH): guía para la declaración del contador."""
+    from .services.impuestos import ImpuestosMesService
+
+    datos = ImpuestosMesService.generar(*_mes_pedido(request))
+    datos['titulo'] = 'Impuestos del mes'
+    iva, isr, ret = datos['iva'], datos['isr'], datos['retenciones_proveedores']
+    return _entregar(request, 'IMPUESTOS', 'Impuestos', 'reportes/pdf_impuestos.html', datos, lambda: [
+        ('Resumen', ['Concepto', 'Monto'], [
+            ('IVA trasladado (cobrado)', iva['trasladado']),
+            ('IVA acreditable (pagado)', iva['acreditable']),
+            ('IVA a cargo', iva['a_cargo']),
+            ('IVA a favor', iva['a_favor']),
+            ('Ingresos cobrados sin IVA (base RESICO)', isr['ingresos']),
+            ('Tasa RESICO (%)', isr['tasa_pct']),
+            ('ISR causado', isr['causado']),
+            ('ISR retenido por clientes', isr['retenido']),
+            ('ISR a pagar', isr['a_pagar']),
+            ('Retenciones de ISR a proveedores por enterar', ret['isr']),
+            ('Retenciones de IVA a proveedores por enterar', ret['iva']),
+            ('Total estimado al SAT', datos['total_federal']),
+            ('ISH (estatal)', datos['ish']['monto']),
+            ('Ingresos cobrados en el año', isr['acumulado_anio']),
+            ('Otros ingresos fuera de la base RESICO', isr['otros_ingresos']),
+        ]),
+        ('Cobros', ['Fecha', 'Póliza', 'Concepto', 'Base', 'IVA', 'ISH', 'ISR retenido'],
+         [(f['poliza'].fecha, f"{f['poliza'].tipo}-{f['poliza'].folio:04d}", f['poliza'].concepto,
+           f['base'], f['iva'], f['ish'], f['isr_retenido']) for f in datos['cobros']]),
+        ('Compras', ['Fecha', 'Proveedor', 'RFC', 'UUID', 'Forma de pago', 'Deducible', 'Base', 'IVA',
+                     'IVA acreditable', 'Ret. ISR', 'Ret. IVA', 'Total'],
+         [(c.fecha_emision, c.proveedor_nombre, c.rfc_emisor, c.uuid or '', c.get_forma_pago_display(),
+           'Sí' if c.es_deducible else 'No', c.subtotal - c.descuento, c.iva, c.acreditable, c.ret_isr,
+           c.ret_iva, c.total) for c in datos['compras']['lista']]),
+        ('Facturas pendientes', ['Fecha de pago', 'Folio', 'Cliente (RFC)', 'Tipo', 'Estado', 'Monto'],
+         [(s.fecha_pago, f"COT-{s.cotizacion_id:03d}" if s.cotizacion_id else '', f"{s.razon_social} ({s.rfc})",
+           s.get_tipo_comprobante_display(), s.get_estado_display(), s.monto)
+          for s in datos['facturas']['pendientes']]),
     ])
 
 

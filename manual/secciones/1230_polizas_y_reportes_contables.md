@@ -31,6 +31,7 @@ Entra al **Centro de reportes** (menú **Reportes**). Todos salen en PDF y la ma
 | Balanza de comprobación, estado de resultados, balance general, libro mayor, auxiliar | La contabilidad del periodo |
 | Facturas emitidas | Solicitudes por estado y su UUID |
 | Gastos por categoría | A dónde se fue el dinero |
+| Impuestos del mes | Guía para la declaración: IVA a cargo o a favor, ISR de RESICO, retenciones a proveedores, ISH y cobros sin factura timbrada. Se elige el mes (por omisión, el anterior) |
 | Flujo de efectivo | Entradas y salidas por cuenta bancaria, con los traspasos entre cuentas propias aparte |
 | Conciliación bancaria | Qué quedó emparejado y qué no |
 | Depósitos en garantía | Lo que está en custodia |

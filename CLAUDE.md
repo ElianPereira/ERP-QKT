@@ -296,6 +296,18 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-18 — **Reporte «Impuestos del mes»** (pedido del propietario: guía para el contador; solo lectura, sin zonas
+  restringidas; migración `reportes.0008`, solo choices). `reportes/services/impuestos.py` y `/admin/reportes/impuestos/?mes=AAAA-MM`
+  (por omisión el mes anterior; PDF y Excel; permiso `contabilidad.view_movimientocontable`). Todo sale de pólizas APLICADAS del mes
+  sin APERTURA: IVA = movimiento de `IVA_TRASLADADO` − `IVA_ACREDITABLE`; base RESICO = haber − debe de cuentas INGRESO y
+  `ANTICIPO_CLIENTES` **solo** en pólizas `PAGO_CLIENTE`/`DEPOSITO_GARANTIA` (lo cobrado; el reconocimiento anticipo→ingreso no mueve
+  dinero y no entra); lo demás que abona a ingresos (intereses, sobrantes, manuales) se muestra aparte. ISR = `impuestos.isr_resico_mensual`
+  (tabla del art. 113-E PF en `core_erp/impuestos.py`, tasa sobre todo el importe) − ISR retenido por clientes. Retenciones a proveedores
+  salen de `Compra.ret_isr/ret_iva` del mes. No lleva saldos a favor anteriores. **Hallazgos sin corregir**: (1) ninguna migración
+  configura `ISR_RETENIDO_CLIENTES`; sin ella el signal de pago omite el renglón de la retención y la póliza de un cliente persona moral
+  queda descuadrada por ese importe (el reporte lo avisa). (2) `lineas_poliza_compra` ignora `ret_isr`/`ret_iva`: una compra con
+  retenciones deja la póliza descuadrada y la retención por enterar no llega a ningún pasivo.
+
 - 2026-12-17 — **Retención de bitácoras** (Issue #543, PR 5; sin migración). El programador corre `purgar_ejecuciones_cron`
   (03:30, borra `EjecucionCron` de más de 45 días por lotes) y `clearsessions` como `purgar_sesiones` (03:40), además de
   `purgar_contadores` (cada hora). Las alertas de Railway y el monitor externo son propuesta en `docs/rendimiento/monitoreo.md`:
