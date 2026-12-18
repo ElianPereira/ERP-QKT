@@ -132,14 +132,19 @@ PORTAL_CSP_REPORT_ONLY_POLICY = (
     "img-src 'self' data: https://media.quintakooxtanil.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; "
-    "script-src 'self' 'unsafe-inline' https://openpay.s3.amazonaws.com https://static.cloudflareinsights.com; "
+    # js.openpay.mx: openpay.v1 y openpay-data.v1 (templates/portal/evento.html). Los marcos son
+    # la huella del dispositivo de Openpay (antifraude): api.openpay.mx, ssl.kaptcha.com y
+    # api.opencontrol.mx, vistos en Report-Only el 13/12/2026 (Issue #466). 3-D Secure es una
+    # redirección completa al banco, no un marco: la CSP no la limita.
+    "script-src 'self' 'unsafe-inline' https://js.openpay.mx https://static.cloudflareinsights.com; "
     "connect-src 'self' https://api.openpay.mx https://sandbox-api.openpay.mx https://cloudflareinsights.com; "
-    "frame-src https://www.google.com; "
+    "frame-src https://www.google.com https://api.openpay.mx https://sandbox-api.openpay.mx "
+    "https://ssl.kaptcha.com https://api.opencontrol.mx; "
     f"report-uri {CSP_REPORT_URI}"
 )
 
 # --- CSP objetivo del admin, SOLO Report-Only (no bloquea). Cubre lo que ya
-# se sabe que carga el admin: FullCalendar y Chart.js vía jsDelivn (calendario
+# se sabe que carga el admin: FullCalendar y Chart.js vía jsDelivr (calendario
 # unificado, dashboard de comercial), Google Fonts (admin_fix.css) y
 # las imágenes del bucket público (miniaturas de ImagenLanding/Producto). Se
 # revisa y amplía con las violaciones reales antes de plantear una versión
@@ -159,7 +164,9 @@ ADMIN_CSP_REPORT_ONLY_POLICY = (
     # sirva el código del ERP, no se puede quitar desde acá sin desactivarlo
     # en el dashboard de Cloudflare. Detectado en la primera pasada real de
     # Report-Only (orden 37).
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; "
+    # cdnjs.cloudflare.com: Chart.js 4.4.1 del tablero de Indicadores (visto en Report-Only, Issue #466).
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com "
+    "https://static.cloudflareinsights.com; "
     "connect-src 'self' https://cloudflareinsights.com; "
     f"report-uri {CSP_REPORT_URI}"
 )
