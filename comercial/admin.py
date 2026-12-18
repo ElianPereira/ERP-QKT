@@ -885,7 +885,11 @@ class CotizacionAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         # `pagado_neto` en una sola consulta: antes cada fila hacía dos
         # agregados propios para pintar la columna "Pagado".
-        qs = super().get_queryset(request).select_related('cliente', 'vendedor')
+        # Portal y plan de pagos van en el mismo JOIN y las parcialidades en una
+        # sola consulta: antes eran 2-4 consultas por fila (columna de acciones).
+        qs = (super().get_queryset(request)
+              .select_related('cliente', 'vendedor', 'portal', 'plan_pago')
+              .prefetch_related('plan_pago__parcialidades'))
         return Cotizacion.anotar_pagado_neto(qs)
 
     @staticmethod
@@ -1058,9 +1062,11 @@ class CotizacionAdmin(admin.ModelAdmin):
 
     def _items_menu(self, obj):
         items = []
-        plan = PlanPago.objects.filter(cotizacion=obj, activo=True).first()
-        if plan:
-            items.append({'texto': f'Plan de pagos ({plan.parcialidades_pagadas()}/{plan.parcialidades.count()})',
+        plan = getattr(obj, 'plan_pago', None)
+        if plan and plan.activo:
+            parcialidades = plan.parcialidades.all()
+            pagadas = sum(1 for p in parcialidades if p.pagada)
+            items.append({'texto': f'Plan de pagos ({pagadas}/{len(parcialidades)})',
                           'url': reverse('plan_pagos_pdf', args=[obj.id]), 'icono': 'calendar-check',
                           'nueva_pestana': True})
         elif obj.precio_final > 0:
