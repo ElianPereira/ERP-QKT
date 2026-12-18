@@ -182,7 +182,8 @@ class EjecucionCron(models.Model):
 
     La ranura (`programada_para`) es el momento del horario que la corrida
     cubre, no cuándo arrancó: el `UniqueConstraint` sobre (tarea, ranura) es lo
-    que impide que dos procesos corran la misma. Sin borrado: es la bitácora.
+    que impide que dos procesos corran la misma. Es la bitácora: no se edita y
+    solo `purgar_ejecuciones_cron` borra lo de más de 45 días.
     """
     ESTADO_CHOICES = [
         ('EN_CURSO', 'En curso'),

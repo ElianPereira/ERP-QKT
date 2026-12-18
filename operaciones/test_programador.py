@@ -318,3 +318,47 @@ class AdminEjecucionesTest(TestCase):
             self.client.post(reverse('admin:operaciones_ejecucioncron_delete', args=[self.e.pk]),
                              {'post': 'yes'}).status_code, 403)
         self.assertTrue(EjecucionCron.objects.filter(pk=self.e.pk).exists())
+
+
+class PurgaTest(TestCase):
+    """Issue #543, PR 5: retención de la bitácora y de las sesiones."""
+
+    def _ejecucion(self, tarea, hace):
+        momento = timezone.now() - hace
+        return EjecucionCron.objects.create(tarea=tarea, programada_para=momento, inicio=momento, estado='EXITO')
+
+    def test_borra_solo_lo_de_mas_de_45_dias(self):
+        vieja = self._ejecucion('a', timedelta(days=46))
+        reciente = self._ejecucion('b', timedelta(days=44))
+        with patch.object(svc, 'LOTE_PURGA', 1):  # obliga a varios lotes
+            self._ejecucion('c', timedelta(days=90))
+            self.assertEqual(svc.purgar_ejecuciones(), 2)
+        self.assertFalse(EjecucionCron.objects.filter(pk=vieja.pk).exists())
+        self.assertTrue(EjecucionCron.objects.filter(pk=reciente.pk).exists())
+
+    def test_comando_reporta_lo_borrado(self):
+        self._ejecucion('a', timedelta(days=60))
+        salida = StringIO()
+        call_command('purgar_ejecuciones_cron', stdout=salida)
+        self.assertIn('Ejecuciones borradas: 1', salida.getvalue())
+
+    def test_purgas_en_el_programador(self):
+        por = {t.nombre: t for t in TAREAS}
+        self.assertEqual(por['purgar_ejecuciones_cron'].comando, 'purgar_ejecuciones_cron')
+        self.assertEqual(por['purgar_sesiones'].comando, 'clearsessions')
+        self.assertEqual(por['purgar_contadores'].comando, 'purgar_contadores')
+
+    def test_clearsessions_borra_solo_las_vencidas(self):
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.contrib.sessions.models import Session
+        viva = SessionStore()
+        viva['x'] = 1
+        viva.create()
+        vencida = SessionStore()
+        vencida['x'] = 1
+        vencida.create()
+        Session.objects.filter(session_key=vencida.session_key).update(
+            expire_date=timezone.now() - timedelta(days=1))
+        call_command('clearsessions')
+        self.assertTrue(Session.objects.filter(session_key=viva.session_key).exists())
+        self.assertFalse(Session.objects.filter(session_key=vencida.session_key).exists())

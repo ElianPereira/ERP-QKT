@@ -296,6 +296,11 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-17 — **Retención de bitácoras** (Issue #543, PR 5; sin migración). El programador corre `purgar_ejecuciones_cron`
+  (03:30, borra `EjecucionCron` de más de 45 días por lotes) y `clearsessions` como `purgar_sesiones` (03:40), además de
+  `purgar_contadores` (cada hora). Las alertas de Railway y el monitor externo son propuesta en `docs/rendimiento/monitoreo.md`:
+  se aplican solo con aprobación del propietario (Railway no tiene monitor de p95/5xx, solo tablero).
+
 - 2026-12-17 — **Trabajo lento fuera de la petición y gunicorn gthread** (Issue #543, PR 4; sin zonas restringidas, sin
   migración). `core_erp/segundo_plano.py`: pools de hilos acotados por proceso (`avisos` 2, `agente` 2, `general` 1; cola
   finita, si se llena corre en la petición: nunca se tira un aviso), creados al primer uso y rehechos si cambió el pid
