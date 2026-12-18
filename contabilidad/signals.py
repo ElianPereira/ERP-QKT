@@ -164,13 +164,17 @@ def crear_poliza_pago_cliente(sender, instance, created, **kwargs):
     usuario = get_usuario_sistema()
     content_type = ContentType.objects.get_for_model(pago)
 
+    # Sin cuenta para el ISR que retuvo el cliente la póliza no cuadraría: queda en BORRADOR para revisión.
+    sin_cuenta_isr = retencion_isr > 0 and not cuenta_isr_retenido
+    if sin_cuenta_isr:
+        logger.warning("Pago #%s: falta configurar ISR_RETENIDO_CLIENTES; póliza en BORRADOR.", pago.pk)
     poliza = Poliza.objects.create(
         tipo='I',
         folio=Poliza.siguiente_folio('I', pago.fecha_pago),
         fecha=pago.fecha_pago,
         concepto=f"Pago cliente: {cotizacion.cliente.nombre} - {cotizacion.nombre_evento}",
         unidad_negocio=unidad,
-        estado='APLICADA',
+        estado='BORRADOR' if sin_cuenta_isr else 'APLICADA',
         origen='PAGO_CLIENTE',
         content_type=content_type,
         object_id=pago.pk,
@@ -575,7 +579,8 @@ def crear_poliza_reembolso_cliente(pago):
         fecha=pago.fecha_pago,
         concepto=f"Reembolso cliente: {cotizacion.cliente.nombre} - {cotizacion.nombre_evento}",
         unidad_negocio=unidad,
-        estado='APLICADA',
+        # Sin cuenta para revertir el ISR retenido no cuadraría: BORRADOR para revisión.
+        estado='BORRADOR' if retencion_isr > 0 and not cuenta_isr_ret else 'APLICADA',
         origen='PAGO_CLIENTE',
         content_type=content_type,
         object_id=pago.pk,
@@ -956,12 +961,26 @@ def lineas_poliza_compra(compra):
     # Sin IVA acreditable (sin CFDI, o en efectivo arriba del límite) el total completo, incluido lo que
     # hubiera sido IVA, se carga como gasto no deducible.
     con_iva = compra.es_deducible and cuenta_iva and compra.iva > 0
-    lineas = [(cuenta_gasto, compra.subtotal if con_iva else compra.total, Decimal('0.00'),
+    ret_isr = Decimal(compra.ret_isr or 0)
+    ret_iva = Decimal(compra.ret_iva or 0)
+    # El gasto se despeja del total del CFDI (Total = SubTotal − Descuento + traslados − retenciones):
+    # así la póliza cuadra con descuento, retenciones y otros traslados (IEPS) sin modelarlos uno a uno.
+    gasto = compra.total + ret_isr + ret_iva - (compra.iva if con_iva else Decimal('0.00'))
+    lineas = [(cuenta_gasto, gasto, Decimal('0.00'),
                compra.proveedor_display[:100] if compra.proveedor_display else "Compra", referencia)]
     if con_iva:
         lineas.append((cuenta_iva, compra.iva, Decimal('0.00'), "IVA acreditable", ''))
-    cuenta_contra, concepto = contrapartida_de_compra(compra)
     faltantes = []
+    # Lo retenido al proveedor no sale del banco: queda por enterar al SAT.
+    for operacion, importe, texto in (('ISR_RETENIDO_PROVEEDORES', ret_isr, "ISR retenido al proveedor"),
+                                      ('IVA_RETENIDO_PROVEEDORES', ret_iva, "IVA retenido al proveedor")):
+        if importe > 0:
+            cuenta_ret = get_cuenta(operacion)
+            if cuenta_ret:
+                lineas.append((cuenta_ret, Decimal('0.00'), importe, texto, referencia))
+            else:
+                faltantes.append(operacion)
+    cuenta_contra, concepto = contrapartida_de_compra(compra)
     if cuenta_contra:
         lineas.append((cuenta_contra, Decimal('0.00'), compra.total, concepto, referencia))
     else:

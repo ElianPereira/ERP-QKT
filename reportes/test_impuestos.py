@@ -49,9 +49,7 @@ class ImpuestosMesTest(TestCase):
 
         cls.usuario = User.objects.create_superuser('direccion', 'd@x.mx', 'clave-de-prueba-123')
         c = {k: CuentaContable.objects.get(codigo_sat=k) for k in (
-            '102.02.01', '205.01', '208.01', '108.01', '208.02', '401.01.01', '402.01', '601.02.05', '205.03', '301.01')}
-        ConfiguracionContable.objects.update_or_create(
-            operacion='ISR_RETENIDO_CLIENTES', defaults={'cuenta': c['208.02'], 'activa': True})
+            '102.02.01', '205.01', '208.01', '108.01', '113.02', '401.01.01', '402.01', '601.02.05', '205.03', '301.01')}
         unidad = UnidadNegocio.objects.get(clave='QUINTA')
 
         def poliza(fecha, origen, lineas, estado='APLICADA'):
@@ -65,7 +63,7 @@ class ImpuestosMesTest(TestCase):
         poliza(date(2026, 2, 1), 'APERTURA', [('102.02.01', '999', '0'), ('208.01', '0', '999')])
         poliza(date(2026, 2, 5), 'PAGO_CLIENTE', [('102.02.01', '34800', '0'), ('205.01', '0', '30000'),
                                                   ('208.01', '0', '4800')])
-        poliza(date(2026, 2, 8), 'PAGO_CLIENTE', [('102.02.01', '2295', '0'), ('208.02', '25', '0'),
+        poliza(date(2026, 2, 8), 'PAGO_CLIENTE', [('102.02.01', '2295', '0'), ('113.02', '25', '0'),
                                                   ('205.01', '0', '2000'), ('208.01', '0', '320')])
         poliza(date(2026, 2, 12), 'COMPRA', [('601.02.05', '2000', '0'), ('108.01', '320', '0'),
                                              ('102.02.01', '0', '2320')])
