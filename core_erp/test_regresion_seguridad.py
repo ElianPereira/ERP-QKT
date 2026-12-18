@@ -178,3 +178,38 @@ class CspPortalAdminYReporteTest(TestCase):
         r = c.post('/cotizar/enviar/', '{}', content_type='application/json',
                    secure=True, HTTP_ORIGIN='https://otro.railway.app', HTTP_HOST='erp.quintakooxtanil.com')
         self.assertEqual(r.status_code, 403)
+
+
+def _directiva(politica, nombre):
+    for parte in politica.split(';'):
+        tokens = parte.split()
+        if tokens and tokens[0] == nombre:
+            return tokens[1:]
+    return []
+
+
+class CspAjustadaConReportesTest(TestCase):
+    """Issue #466: lo que el Report-Only de producción reportó como bloqueado queda permitido."""
+
+    def test_portal_permite_openpay_y_su_antifraude(self):
+        from core_erp.middleware import PORTAL_CSP_REPORT_ONLY_POLICY as politica
+        self.assertIn('https://js.openpay.mx', _directiva(politica, 'script-src'))
+        marcos = _directiva(politica, 'frame-src')
+        for origen in ('https://api.openpay.mx', 'https://ssl.kaptcha.com', 'https://api.opencontrol.mx'):
+            self.assertIn(origen, marcos)
+
+    def test_portal_permite_los_scripts_externos_de_su_plantilla(self):
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        from core_erp.middleware import PORTAL_CSP_REPORT_ONLY_POLICY as politica
+        html = (Path(settings.BASE_DIR) / 'templates/portal/evento.html').read_text()
+        permitidos = _directiva(politica, 'script-src')
+        for url in re.findall(r'<script[^>]+src="(https://[^/"]+)', html):
+            self.assertIn(url, permitidos)
+
+    def test_admin_permite_chart_js_de_cdnjs(self):
+        from core_erp.middleware import ADMIN_CSP_REPORT_ONLY_POLICY as politica
+        self.assertIn('https://cdnjs.cloudflare.com', _directiva(politica, 'script-src'))
