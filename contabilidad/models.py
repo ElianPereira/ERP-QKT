@@ -800,6 +800,8 @@ class ConfiguracionContable(models.Model):
         # ═══════════════════════════════════════════
         ('PROVEEDORES', 'Proveedores'),
         ('IVA_ACREDITABLE', 'IVA acreditable'),
+        ('ISR_RETENIDO_PROVEEDORES', 'ISR retenido a proveedores (por enterar)'),
+        ('IVA_RETENIDO_PROVEEDORES', 'IVA retenido a proveedores (por enterar)'),
         ('GASTOS_GENERALES', 'Gastos por clasificar (compras sin categoría)'),
 
         # ═══════════════════════════════════════════

@@ -296,6 +296,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-18 — **Reporte «Impuestos del mes»** (pedido del propietario: guía para el contador; solo lectura, sin zonas
+  restringidas; migración `reportes.0008`, solo choices). `reportes/services/impuestos.py` y `/admin/reportes/impuestos/?mes=AAAA-MM`
+  (por omisión el mes anterior; PDF y Excel; permiso `contabilidad.view_movimientocontable`). Todo sale de pólizas APLICADAS del mes
+  sin APERTURA: IVA = movimiento de `IVA_TRASLADADO` − `IVA_ACREDITABLE`; base RESICO = haber − debe de cuentas INGRESO y
+  `ANTICIPO_CLIENTES` **solo** en pólizas `PAGO_CLIENTE`/`DEPOSITO_GARANTIA` (lo cobrado; el reconocimiento anticipo→ingreso no mueve
+  dinero y no entra); lo demás que abona a ingresos (intereses, sobrantes, manuales) se muestra aparte. ISR = `impuestos.isr_resico_mensual`
+  (tabla del art. 113-E PF en `core_erp/impuestos.py`, tasa sobre todo el importe) − ISR retenido por clientes. Retenciones a proveedores
+  salen de `Compra.ret_isr/ret_iva` del mes. No lleva saldos a favor anteriores. **Retenciones corregidas en el mismo PR** (migración `contabilidad.0048`, aditiva): (1) `ISR_RETENIDO_CLIENTES` → cuenta nueva **113.02** «ISR retenido por clientes» (activo: es impuesto a favor, no el pasivo 208.02); sin ella, la póliza de pago/reembolso de un cliente persona moral nace en BORRADOR en vez de APLICADA descuadrada. (2) `lineas_poliza_compra` despeja el gasto del total del CFDI (total + retenciones − IVA acreditable: cuadra con descuento, retenciones e IEPS) y abona lo retenido a `ISR_RETENIDO_PROVEEDORES` 208.02 / `IVA_RETENIDO_PROVEEDORES` 208.03 (por enterar); sin esas cuentas, BORRADOR. Lo ya asentado se cuadra con `corregir_polizas_retenciones [--desde] [--aplicar]` (simula por defecto; edita en sitio, nunca la línea de bancos, salta periodos cerrados). Pendiente del propietario: correrlo en producción tras el deploy.
+
 - 2026-12-17 — **Retención de bitácoras** (Issue #543, PR 5; sin migración). El programador corre `purgar_ejecuciones_cron`
   (03:30, borra `EjecucionCron` de más de 45 días por lotes) y `clearsessions` como `purgar_sesiones` (03:40), además de
   `purgar_contadores` (cada hora). Las alertas de Railway y el monitor externo son propuesta en `docs/rendimiento/monitoreo.md`:

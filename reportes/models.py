@@ -23,6 +23,7 @@ class ReporteGenerado(models.Model):
         ('FLUJO', 'Flujo de Efectivo'),
         ('CONCILIACION', 'Conciliación Bancaria'),
         ('GASTOS', 'Gastos por Categoría'),
+        ('IMPUESTOS', 'Impuestos del Mes'),
         # Comercial
         ('CXC_CARTERA', 'CxC / Antigüedad de Saldos'),
         ('COT_PERIODO', 'Cotizaciones por Período'),
