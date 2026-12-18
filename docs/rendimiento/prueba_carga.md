@@ -9,6 +9,11 @@ Issue #543 no es alcanzable como cifra absoluta: la lista de Cotizaciones tarda 
 **sin ninguna carga** (es el costo de armar la página, no de la concurrencia; queda como
 mejora aparte).
 
+**Actualización 18/12/2026**: la lista hacía 2 consultas por fila (portal y plan de pagos de la
+columna de acciones): 215 consultas con 100 filas. Ahora van en el mismo JOIN y son 15; la página
+bajó de ~340 ms a ~120 ms sin carga (misma base de 300 cotizaciones). Lo vigila
+`comercial/test_admin_lista_cotizaciones.py`.
+
 ## Preparar (una vez)
 
 Postgres 16 local (no SQLite: SQLite bloquea la base entera en cada escritura y no
