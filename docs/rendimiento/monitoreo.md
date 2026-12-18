@@ -13,13 +13,17 @@
 Railway solo pone *monitores* sobre bloques de métricas de servicio (CPU, memoria, disco, red); el p95 y los 5xx
 quedan como bloques del tablero de observabilidad, sin alerta propia.
 
-**Estado (2026-12-17)**: el tablero de producción ya tiene tres bloques RailQL («Memoria web», «CPU web», «Memoria
-Postgres»). Railway no deja colgar un monitor de un bloque RailQL («Threshold monitors can only be created for
-metric-based dashboard items») y ni su API pública ni su agente crean bloques de métricas de servicio, así que los
-tres monitores se crean a mano en la consola: Observability → *Add new item* → bloque de métricas del servicio
-(memoria o CPU) → menú del bloque → monitor, con los umbrales de la tabla. Requiere plan Pro.
+**Estado (2026-12-18): activos en producción.** El tablero de Observability de `production` tiene tres bloques de
+métricas de servicio («Memoria del servicio web», «CPU del servicio web», «Memoria de Postgres»), cada uno con su
+monitor. Railway avisa por correo y en la app al cruzar el umbral.
 
-| Qué | Dónde | Umbral propuesto | Por qué |
+Railway solo cuelga monitores de bloques de métricas de servicio (`SERVICE_METRICS_ITEM`), no de bloques RailQL. Las
+herramientas MCP de Railway no crean esos bloques; se crearon con la API GraphQL (`observabilityDashboardUpdate`, tipo
+`SERVICE_METRICS_ITEM`, `measurements` `MEMORY_USAGE_GB`/`CPU_USAGE` y el id del servicio en `resourceIds`) y los
+monitores con `create-monitor`. En la consola: Observability → *Add new item* → métricas del servicio → menú del bloque
+→ monitor. Cambiar un umbral: menú del bloque → editar el monitor.
+
+| Qué | Dónde | Umbral | Por qué |
 |---|---|---|---|
 | Memoria de `web` | monitor | > 1.5 GB | Hoy ~0.4 GB con gthread 4×2; >1.5 GB = fuga o picos sin reciclar. |
 | CPU de `web` | monitor | > 3 vCPU | 4 procesos llenos ≈ 4 vCPU: el sitio está saturado. |
@@ -27,6 +31,6 @@ tres monitores se crean a mano en la consola: Observability → *Add new item* �
 | p95 por ruta, 5xx/min | tablero (RailQL sobre `http`) | — | Revisión visual tras cada pico. |
 | Conexiones a Postgres | tablero | — | Con `CONN_MAX_AGE=60`, ~8 por réplica de `web` + programador. |
 
-Monitor externo (fuera de Railway): una prueba HTTP cada 5 min a `https://quintakooxtanil.com/` y
-`https://erp.quintakooxtanil.com/admin/login/` (UptimeRobot o similar) que avise si Railway entero cae; requiere una
-cuenta del propietario.
+Monitor externo (fuera de Railway, **pendiente del propietario**): una prueba HTTP cada 5 min a
+`https://quintakooxtanil.com/` y `https://erp.quintakooxtanil.com/admin/login/` (UptimeRobot o similar) que avise si
+Railway entero cae, porque si Railway cae también caen sus propios avisos. Requiere una cuenta del propietario.
