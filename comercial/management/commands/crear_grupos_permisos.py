@@ -57,6 +57,8 @@ GRUPOS_EXPLICITOS = {
         ('comercial', 'itemcotizacion'): ('view', 'add', 'change'),
         ('comercial', 'pago'): ('view', 'add'),
         ('comunicacion', 'visita'): ('view', 'add', 'change'),
+        # Contesta los chats de WhatsApp y pausa/reactiva a Kooxi; nunca los borra.
+        ('comunicacion', 'conversacionwhatsapp'): ('view', 'change'),
         ('comercial', 'producto'): ('view',),
         ('comercial', 'productoeventos'): ('view',),
         ('comercial', 'productopasadia'): ('view',),

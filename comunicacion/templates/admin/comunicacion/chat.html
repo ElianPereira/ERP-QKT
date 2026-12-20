@@ -1,0 +1,134 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="qkt-chat{% if abierta %} qkt-chat--con-chat{% endif %}">
+
+  {# ─────────── Lista de chats ─────────── #}
+  <aside class="qkt-chat__lista" aria-label="Chats">
+    <div class="qkt-chat__lista-cabecera">
+      <div class="qkt-chat__lista-titulo">
+        <i class="fab fa-whatsapp" aria-hidden="true"></i> Chats
+        <span class="qkt-chat__herramientas">
+          {% if url_tablero %}<a href="{{ url_tablero }}" class="qkt-btn qkt-btn--icono" title="Tablero de Kooxi" aria-label="Tablero de Kooxi"><i class="fas fa-chart-bar" aria-hidden="true"></i></a>{% endif %}
+          <a href="{{ url_tabla }}" class="qkt-btn qkt-btn--icono" title="Ver como tabla" aria-label="Ver como tabla"><i class="fas fa-table" aria-hidden="true"></i></a>
+        </span>
+      </div>
+      <form method="get" action="{{ url_lista }}" class="qkt-chat__buscar" role="search">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar nombre, teléfono o mensaje" aria-label="Buscar">
+        {% if pestana != 'todas' %}<input type="hidden" name="ver" value="{{ pestana }}">{% endif %}
+      </form>
+      <nav class="qkt-chat__pestanas">
+        {% for clave, etiqueta in pestanas %}
+        <a href="{{ url_lista }}?ver={{ clave }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="qkt-chat__pestana{% if clave == pestana %} is-activa{% endif %}">
+          {{ etiqueta }}{% if clave == 'humano' and esperan %} <span class="qkt-chat__contador">{{ esperan }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+    </div>
+    <ul class="qkt-chat__items">
+      {% for c in chats %}
+      <li>
+        <a href="{% url 'admin:comunicacion_conversacionwhatsapp_change' c.conv.pk %}{% if pestana != 'todas' or q %}?{% if pestana != 'todas' %}ver={{ pestana }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% endif %}"
+           class="qkt-chat__item{% if abierta and abierta.conv.pk == c.conv.pk %} is-abierta{% endif %}">
+          <span class="qkt-chat__avatar qkt-chat__avatar--{{ c.estado }}" aria-hidden="true">{{ c.conv.nombre|default:"?"|slice:":1"|upper }}</span>
+          <span class="qkt-chat__item-cuerpo">
+            <span class="qkt-chat__item-fila">
+              <span class="qkt-chat__item-nombre">{{ c.conv.nombre|default:c.conv.telefono }}</span>
+              <span class="qkt-chat__item-hora">{{ c.conv.ultimo_mensaje|date:"d/m H:i" }}</span>
+            </span>
+            <span class="qkt-chat__item-fila">
+              <span class="qkt-chat__item-previa">{% if c.conv.ultima_direccion == 'AGENTE' %}Kooxi: {% elif c.conv.ultima_direccion == 'HUMANO' %}Tú: {% endif %}{{ c.conv.ultimo_texto|default:""|truncatechars:70 }}</span>
+              {% if c.estado != 'kooxi' %}<span class="qkt-chat__punto qkt-chat__punto--{{ c.estado }}" title="{{ c.estado_texto }}"></span>{% endif %}
+            </span>
+          </span>
+        </a>
+      </li>
+      {% empty %}
+      <li class="qkt-chat__vacio">{% if q %}Nada coincide con «{{ q }}».{% else %}No hay chats aquí.{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  {# ─────────── Chat abierto ─────────── #}
+  <section class="qkt-chat__panel" aria-label="Conversación">
+    {% if abierta %}
+    {% with conv=abierta.conv %}
+    <header class="qkt-chat__cabecera">
+      <a href="{{ url_lista }}{% if pestana != 'todas' %}?ver={{ pestana }}{% endif %}" class="qkt-btn qkt-btn--icono qkt-chat__volver" aria-label="Volver a los chats"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
+      <span class="qkt-chat__avatar qkt-chat__avatar--{{ abierta.estado }}" aria-hidden="true">{{ conv.nombre|default:"?"|slice:":1"|upper }}</span>
+      <div class="qkt-chat__quien">
+        <div class="qkt-chat__nombre">{{ conv.nombre|default:conv.telefono }}</div>
+        <div class="qkt-chat__sub">
+          +{{ conv.telefono }}
+          {% if conv.cliente %} · <a href="{% url 'admin:comercial_cliente_change' conv.cliente.pk %}">{{ conv.cliente.nombre }}</a>{% endif %}
+          {% if conv.anuncio_titulo %} · Llegó por: {{ conv.anuncio_titulo|truncatechars:40 }}{% endif %}
+        </div>
+      </div>
+      <a href="{{ abierta.url_datos }}" class="qkt-btn qkt-btn--icono" title="Datos del chat (cliente ligado, anuncio)" aria-label="Datos del chat"><i class="fas fa-info-circle" aria-hidden="true"></i></a>
+    </header>
+
+    <div class="qkt-chat__estado qkt-chat__estado--{{ abierta.estado }}">
+      <span class="qkt-chat__estado-texto">
+        {% if abierta.estado == 'humano' %}
+          <i class="fas fa-user-clock" aria-hidden="true"></i> <strong>Este cliente espera a una persona.</strong>
+          {% if conv.motivo_humano %}<span class="qkt-chat__motivo">Motivo: {{ conv.motivo_humano }}</span>{% endif %}
+          Kooxi no contesta. Escríbele abajo.
+        {% elif abierta.estado == 'pausa' %}
+          <i class="fas fa-pause-circle" aria-hidden="true"></i> <strong>{{ abierta.estado_texto }}.</strong> Tú contestas este chat.
+        {% else %}
+          <i class="fas fa-robot" aria-hidden="true"></i> <strong>Kooxi está contestando este chat.</strong>
+        {% endif %}
+      </span>
+      {% if abierta.puede_escribir %}
+      <form method="post" class="qkt-chat__estado-accion">{% csrf_token %}
+        {% if abierta.estado == 'kooxi' %}
+        <button type="submit" name="accion" value="pausar" class="qkt-btn qkt-btn--secundario qkt-btn--sm" title="Kooxi deja de contestar {{ abierta.horas_pausa }} horas">
+          <i class="fas fa-pause" aria-hidden="true"></i> Pausar a Kooxi y contestar yo
+        </button>
+        {% else %}
+        <button type="submit" name="accion" value="reactivar" class="qkt-btn qkt-btn--primario qkt-btn--sm">
+          <i class="fas fa-play" aria-hidden="true"></i> Que Kooxi vuelva a contestar
+        </button>
+        {% endif %}
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="qkt-chat__mensajes" id="qkt-chat-mensajes" data-url="{{ abierta.url_mensajes }}">
+      {% include "admin/comunicacion/_chat_mensajes.html" with mensajes=abierta.mensajes %}
+    </div>
+
+    {% if abierta.puede_escribir %}
+      {% if abierta.ventana_abierta %}
+      <form method="post" class="qkt-chat__escribir" id="qkt-chat-escribir" data-volver="{{ url_lista }}{% if pestana != 'todas' %}?ver={{ pestana }}{% endif %}">{% csrf_token %}
+        <input type="hidden" name="accion" value="enviar">
+        <textarea name="texto" rows="1" enterkeyhint="enter" autocomplete="off" maxlength="{{ abierta.limite }}" placeholder="Escribe un mensaje" aria-label="Mensaje" required></textarea>
+        <button type="submit" class="qkt-chat__enviar" aria-label="Enviar"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+      </form>
+      <p class="qkt-chat__ayuda">Enter envía · Shift + Enter hace un salto de línea · Esc vuelve a los chats · Al contestar, Kooxi se pausa {{ abierta.horas_pausa }} h en este chat.</p>
+      {% else %}
+      <div class="qkt-chat__cerrado">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        El cliente no ha escrito en las últimas 24 horas y WhatsApp no deja mandarle mensajes libres.
+        Podrás contestar en cuanto vuelva a escribir; mientras, llámalo o escríbele por correo.
+      </div>
+      {% endif %}
+    {% endif %}
+    {% endwith %}
+    {% else %}
+    <div class="qkt-chat__bienvenida">
+      <i class="fab fa-whatsapp" aria-hidden="true"></i>
+      <p>Elige un chat de la lista para leerlo y contestar.</p>
+      {% if esperan %}<p><a href="{{ url_lista }}?ver=humano">{{ esperan }} cliente{{ esperan|pluralize }} te espera{{ esperan|pluralize:"n" }}</a></p>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extrajs %}{{ block.super }}<script src="{% static 'js/qkt_chat.js' %}{{ static_v }}" defer></script>{% endblock %}

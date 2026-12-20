@@ -226,15 +226,29 @@ class DeclaracionImpuestoAdmin(admin.ModelAdmin):
     def estado_display(self, obj):
         return ui.badge_por_valor(obj.estado, TONOS, obj.get_estado_display())
 
-    @admin.display(description="Vence", ordering="vencimiento")
+    @admin.display(description="Pagar antes de", ordering="vencimiento")
     def vencimiento_display(self, obj):
+        """Lo que importa para pagar es la vigencia de la línea (después el banco la rechaza). El
+        vencimiento de la obligación va debajo: pasado ese día corren recargos, pero la línea sigue
+        sirviendo hasta su vigencia."""
         if not obj.vencimiento:
             return ui.vacio()
         if obj.estado not in DeclaracionImpuesto.ABIERTAS:
             return f"{obj.vencimiento:%d/%m/%Y}"
-        dias = obj.dias_para_vencer()
+        linea = obj.linea_vigente
+        hoy = timezone.localdate()
+        dias_obligacion = obj.dias_para_vencer(hoy)
+        if linea is None or not linea.vigencia:
+            tono = ui.ERROR if dias_obligacion < 0 else ui.ALERTA if dias_obligacion <= 2 else ui.NEUTRO
+            return format_html('{}<div>{}</div>', f"{obj.vencimiento:%d/%m/%Y}",
+                               ui.badge(servicio._cuando(dias_obligacion), tono))
+        dias = (linea.vigencia - hoy).days
         tono = ui.ERROR if dias < 0 else ui.ALERTA if dias <= 2 else ui.NEUTRO
-        return format_html('{}<div>{}</div>', f"{obj.vencimiento:%d/%m/%Y}", ui.badge(servicio._cuando(dias), tono))
+        texto = "línea vencida" if dias < 0 else f"línea vence {servicio._cuando(dias)}"
+        obligacion = (f"Obligación venció el {obj.vencimiento:%d/%m/%Y} (con recargos)" if dias_obligacion < 0
+                      else f"Obligación: {obj.vencimiento:%d/%m/%Y}")
+        return format_html('{}<div>{}</div><div class="qkt-sub">{}</div>', f"{linea.vigencia:%d/%m/%Y}",
+                           ui.badge(texto, tono), obligacion)
 
     @admin.display(description="Línea de captura")
     def linea_display(self, obj):

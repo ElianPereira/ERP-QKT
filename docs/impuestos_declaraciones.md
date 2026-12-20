@@ -21,8 +21,8 @@ Registro de la declaración mensual que presenta el contador, su línea de captu
 5. Aviso a Dirección por WhatsApp con la línea, el importe, el vencimiento de la obligación, la vigencia de
    la línea y el botón **Ya la pagué** (`imp:<id>:ok`, solo el teléfono activo de Dirección). Se compara con
    el reporte «Impuestos del mes» y las diferencias van en el aviso (tolerancia $10: el SAT redondea a pesos).
-6. `revisar_declaraciones_impuestos` (programador, diario 09:20): reprocesa correos con error, recuerda 5, 2 y
-   0 días antes del vencimiento, avisa cuando ya corren recargos y, si la línea se vence sin pago, la marca
+6. `revisar_declaraciones_impuestos` (programador, diario 09:20): reprocesa correos con error, recuerda a los 3 días de llegar la línea y un día
+   antes del vencimiento (y el último día de la línea si la obligación ya venció), avisa cuando ya corren recargos y, si la línea se vence sin pago, la marca
    vencida, deja un pendiente urgente y pide al contador (correo y WhatsApp) una línea nueva.
 7. La línea nueva llega igual por correo: sustituye a la vencida y la declaración vuelve a «Por pagar».
 8. Pago: botón, «Registrar pago» en el admin o solo, cuando el estado de cuenta trae un cargo por el importe

@@ -302,6 +302,19 @@ salvo que queden obsoletas.
   Pasadía o bloqueo ya se excluyen solos). Idempotente. Los tests de visitas que arman sus propios horarios borran antes los
   sembrados (`MocksVisitas.setUp`). Para cambiar días u horas después: Comunicación → Horarios.
 
+- 2026-12-20 — **Conversaciones como WhatsApp** (pedido del propietario: los mensajes se cortaban y pausar a Kooxi exigía
+  desmarcar una casilla y borrar fecha y hora; sin migración, sin zonas restringidas). La lista y el detalle de
+  `ConversacionWhatsAppAdmin` son una bandeja (`admin/comunicacion/chat.html`, estilos en la sección CHAT de `qkt_ui.css`,
+  `static/js/qkt_chat.js`): chats a la izquierda con pestañas Todas / Te esperan / Kooxi en pausa y búsqueda (también en el
+  texto de los mensajes), burbujas con `pre-wrap` a la derecha y caja de escribir abajo. El estado de Kooxi se cambia con **un
+  botón** (`services_agente.pausar_agente` = `ERP_KOOXI_PAUSA_HUMANO_HORAS`; `reactivar_agente` quita pausa y «requiere humano»
+  y cierra sus pendientes); esos tres campos ya son de solo lectura. La tabla clásica vive en `tabla/` (filtro por anuncio) y el
+  formulario del registro en `<id>/datos/`; `<id>/mensajes/` es el fragmento que el chat pide cada 15 s.
+  `core_erp/test_admin_listas.PANTALLAS_PROPIAS` exime la bandeja de la barra de lista. Celular: altura ajustada por JS al
+  viewport real, texto de 16 px (iPhone no hace zoom), Enter = salto de línea y se envía con el botón; en laptop Enter envía y
+  Esc vuelve a la lista. **Grupo `Vendedor` gana view/change de Conversaciones** (lee, contesta y pausa; no borra) y no ve el
+  tablero de Kooxi (trae costos de la IA): el enlace del menú ahora exige `view_mensajewhatsapp`.
+
 - 2026-12-20 — **Declaraciones de impuestos y líneas de captura** (pedido del propietario; **mueve contabilidad**, criterio
   contable decidido por Claude con aval del propietario y comunicado al contador; sin zonas restringidas —`contabilidad/services.py`
   no se tocó—; migración `contabilidad.0049`, aditiva: 4 tablas, choices y la cuenta 114.01). **Contabilidad → Declaraciones** y
@@ -312,7 +325,7 @@ salvo que queden obsoletas.
   valida línea e importe contra el código de barras/QR** (`zxing-cpp`, nueva dependencia; trae `LINEA(20) IMPORTE`), el RFC del
   negocio y la suma de conceptos; cualquier diferencia = «Por revisar» y nunca se manda la línea dudosa. Dos fechas: vencimiento
   de la obligación (recargos) y vigencia de la línea (el banco la rechaza). `revisar_declaraciones_impuestos` (09:20) recuerda a
-  5/2/0 días, avisa recargos y, con la línea vencida, pide al contador una nueva (correo + WhatsApp, una vez por línea). Pago: botón
+  a los 3 días de llegar y un día antes del vencimiento (más el último día de la línea), avisa recargos y, con la línea vencida, pide al contador una nueva (correo + WhatsApp, una vez por línea). Pago: botón
   `imp:<id>:ok` (solo Dirección activa), admin o el cargo del estado de cuenta (`asentar_pagos_desde_estado`, antes de las reglas:
   importe exacto + texto SAT en el concepto, una sola candidata). Póliza E origen `IMPUESTOS`: ISR RESICO → 114.01 Pagos
   provisionales (acreditable en la anual), IVA → 208.01, retenciones → 208.02/208.03, recargos → no deducible financiero; sin cuenta

@@ -20,6 +20,12 @@ from core_erp.test_utils import login_superuser_con_totp
 APPS_PROPIAS = ('comercial', 'contabilidad', 'facturacion', 'nomina', 'reportes', 'operaciones', 'comunicacion', 'legal', 'cumplimiento', 'marketing')
 
 
+# Listas que el admin sustituye por una pantalla propia: url -> (tabla clásica, marca de la pantalla).
+PANTALLAS_PROPIAS = {
+    '/admin/comunicacion/conversacionwhatsapp/': ('admin:comunicacion_conversacionwhatsapp_tabla', 'qkt-chat'),
+}
+
+
 class TodasLasListasCarganTest(TestCase):
     def setUp(self):
         self.admin = User.objects.create_superuser('dir', 'dir@example.com', 'x-segura-123')
@@ -33,6 +39,12 @@ class TodasLasListasCarganTest(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
+                propia = PANTALLAS_PROPIAS.get(url)
+                if propia:
+                    # Pantalla propia (p. ej. la bandeja de chats): su tabla clásica conserva la barra.
+                    self.assertIn(propia[1], response.content.decode())
+                    response = self.client.get(reverse(propia[0]))
+                    self.assertEqual(response.status_code, 200)
                 self.assertIn('qkt-barra', response.content.decode())
 
     def test_filtro_de_periodo_en_datetime_compara_la_fecha_local(self):

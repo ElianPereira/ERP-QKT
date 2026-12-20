@@ -565,13 +565,7 @@ class ResponderComoPersonaTest(TestCase):
         self.url = reverse('admin:comunicacion_conversacionwhatsapp_change', args=[self.conv.pk])
 
     def _guardar(self, texto):
-        return self.client.post(self.url, {
-            'cliente': '', 'responder': texto, 'requiere_humano': 'on', 'motivo_humano': '',
-            'pausado_hasta_0': '', 'pausado_hasta_1': '',
-            'mensajes-TOTAL_FORMS': '1', 'mensajes-INITIAL_FORMS': '1',
-            'mensajes-MIN_NUM_FORMS': '0', 'mensajes-MAX_NUM_FORMS': '1000',
-            'mensajes-0-id': str(self.conv.mensajes.get().pk), 'mensajes-0-conversacion': str(self.conv.pk),
-        }, follow=True)
+        return self.client.post(self.url, {'accion': 'enviar', 'texto': texto}, follow=True)
 
     def test_responder_desde_el_admin_manda_whatsapp_y_pausa_al_agente(self):
         with patch.object(services_agente, 'enviar_whatsapp',
@@ -590,7 +584,7 @@ class ResponderComoPersonaTest(TestCase):
         with patch.object(services_agente, 'enviar_whatsapp') as enviar:
             r = self._guardar('¿Sigues ahí?')
         enviar.assert_not_called()
-        self.assertContains(r, 'No se envió la respuesta')
+        self.assertContains(r, 'No se envió el mensaje')
         self.assertFalse(self.conv.mensajes.filter(direccion='HUMANO').exists())
 
     def test_si_meta_rechaza_no_se_registra_como_enviada(self):
