@@ -296,6 +296,24 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-20 — **Declaraciones de impuestos y líneas de captura** (pedido del propietario; **mueve contabilidad**, criterio
+  contable decidido por Claude con aval del propietario y comunicado al contador; sin zonas restringidas —`contabilidad/services.py`
+  no se tocó—; migración `contabilidad.0049`, aditiva: 4 tablas, choices y la cuenta 114.01). **Contabilidad → Declaraciones** y
+  **Buzón**. El contador manda el acuse a `impuestos@quintakooxtanil.com` (mismo Worker y secreto que los estados de cuenta, ruta
+  `/api/contabilidad/impuestos/correo/`); solo se aceptan el correo del contador activo y los de superusuarios, con DKIM alineado
+  (`verificar_firma_dkim`, generalizado desde el de BBVA). **El acuse del contador es imagen** («Microsoft Print to PDF», sin texto):
+  `services_acuses` lee texto si lo hay, si no la IA (llave y modelo de Kooxi, PDF como `document` + `json_schema`), y **siempre
+  valida línea e importe contra el código de barras/QR** (`zxing-cpp`, nueva dependencia; trae `LINEA(20) IMPORTE`), el RFC del
+  negocio y la suma de conceptos; cualquier diferencia = «Por revisar» y nunca se manda la línea dudosa. Dos fechas: vencimiento
+  de la obligación (recargos) y vigencia de la línea (el banco la rechaza). `revisar_declaraciones_impuestos` (09:20) recuerda a
+  5/2/0 días, avisa recargos y, con la línea vencida, pide al contador una nueva (correo + WhatsApp, una vez por línea). Pago: botón
+  `imp:<id>:ok` (solo Dirección activa), admin o el cargo del estado de cuenta (`asentar_pagos_desde_estado`, antes de las reglas:
+  importe exacto + texto SAT en el concepto, una sola candidata). Póliza E origen `IMPUESTOS`: ISR RESICO → 114.01 Pagos
+  provisionales (acreditable en la anual), IVA → 208.01, retenciones → 208.02/208.03, recargos → no deducible financiero; sin cuenta
+  o importe menor = BORRADOR + pendiente. Una complementaria sustituye a la declaración sin pagar del mismo periodo. **Sin probar la
+  lectura con IA contra el modelo real** (el contenedor no tiene la llave): el primer acuse por correo es la prueba de fondo; el
+  código de barras del acuse real de noviembre sí se leyó aquí. Pasos de puesta en marcha en `docs/impuestos_declaraciones.md`.
+
 - 2026-12-18 — **Reporte «Impuestos del mes»** (pedido del propietario: guía para el contador; solo lectura, sin zonas
   restringidas; migración `reportes.0008`, solo choices). `reportes/services/impuestos.py` y `/admin/reportes/impuestos/?mes=AAAA-MM`
   (por omisión el mes anterior; PDF y Excel; permiso `contabilidad.view_movimientocontable`). Todo sale de pólizas APLICADAS del mes

@@ -143,25 +143,31 @@ CABECERAS_UNICAS = (b'from', b'content-type', b'content-transfer-encoding', b'mi
 
 
 def _verificar_remitente(raw):
-    """Exige una firma DKIM válida de BBVA alineada con el From.
+    """Exige una firma DKIM válida de BBVA alineada con el From (ver `verificar_firma_dkim`)."""
+    verificar_firma_dkim(raw, dominios=DOMINIOS_BANCO, quien='BBVA')
+
+
+def verificar_firma_dkim(raw, *, dominios=None, quien='el remitente'):
+    """Exige una firma DKIM válida alineada con el dominio del From (y, si se dan, que ese dominio
+    esté en `dominios`).
 
     El Worker ya filtra por remitente, pero la cabecera `Authentication-Results`
     que revisa se puede falsificar en un correo enviado directo a la ruta; la
     firma no. Además se cierra todo lo que haría que la firma y el lector de
     MIME vean correos distintos: CR suelto, cabeceras clave repetidas, firmas
-    con `l=` o que no cubren el From. Si la llave de BBVA no se pudo consultar
+    con `l=` o que no cubren el From. Si la llave no se pudo consultar
     (DNS caído) es ERROR y se reintenta; lo demás es IGNORADO con pendiente.
     """
     import re
 
     import dkim
-    rechazo = CorreoIgnorado("El correo no trae una firma DKIM válida de BBVA; no se procesó.")
+    rechazo = CorreoIgnorado(f"El correo no trae una firma DKIM válida de {quien}; no se procesó.")
     if re.search(rb'\r(?!\n)', raw):
         raise rechazo  # dkimpy y `email` cortarían las líneas distinto
     mensaje = email.message_from_bytes(raw, policy=policy.default)
     dominio = parseaddr(str(mensaje.get('From') or ''))[1].rpartition('@')[2].lower()
-    if dominio not in DOMINIOS_BANCO:
-        raise CorreoIgnorado("El correo no viene de BBVA; no se procesó.")
+    if not dominio or (dominios is not None and dominio not in dominios):
+        raise CorreoIgnorado(f"El correo no viene de {quien}; no se procesó.")
     try:
         verificador = dkim.DKIM(raw)
     except dkim.DKIMException as e:
@@ -194,7 +200,7 @@ def _verificar_remitente(raw):
                 and b'from' in [h.lower() for h in verificador.include_headers]):
             return
     if sin_llave:
-        raise ErrorCorreo("No se pudo consultar la llave DKIM de BBVA; se reintentará.")
+        raise ErrorCorreo(f"No se pudo consultar la llave DKIM de {quien}; se reintentará.")
     raise rechazo
 
 

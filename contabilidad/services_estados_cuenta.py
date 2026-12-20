@@ -136,12 +136,15 @@ def emparejar_y_asentar(estado_cuenta, usuario=None):
     3b. Traspasos entre cuentas propias: cada punta contra la cuenta puente (`asentar_traspasos_propios`) y los
         fondeos «TRASPASO CUENTAS PROPIAS» con su pareja en la otra cuenta (`asentar_fondeos`; sin pareja esperan
         el otro estado, y al final se reintentan los de las otras cuentas).
+    3c. Pago de una declaración del SAT: cargo por el importe exacto de una línea de captura vigente con texto
+        del SAT en el concepto (`services_impuestos.asentar_pagos_desde_estado`).
     4. Abonos de clientes que transfirieron directo: el folio COT-NNN en el concepto
        crea el Pago; nombre o monto solo se proponen a Dirección (`services_abonos`).
     5. Reglas por texto del concepto o cuenta del tercero.
     Devuelve el resumen de `aplicar_reglas`.
     """
     from .services_abonos import identificar_abonos
+    from .services_impuestos import asentar_pagos_desde_estado
     from .services_reglas_banco import (
         aplicar_reglas,
         asentar_fondeos,
@@ -158,6 +161,7 @@ def emparejar_y_asentar(estado_cuenta, usuario=None):
     _emparejar_automaticamente(estado_cuenta)
     asentar_traspasos_propios(estado_cuenta, usuario)  # antes de los abonos: un fondeo no es pago de cliente
     asentar_fondeos(estado_cuenta, usuario)
+    asentar_pagos_desde_estado(estado_cuenta, usuario)  # pago de una línea de captura del SAT
     identificar_abonos(estado_cuenta)
     sustituir_asientos_provisionales_por_cfdi(estado_cuenta, usuario)
     emparejar_compras_ya_pagadas(estado_cuenta)

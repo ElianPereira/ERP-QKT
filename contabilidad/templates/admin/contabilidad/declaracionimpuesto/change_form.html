@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}
+
+{% block form_top %}{{ block.super }}
+{% if url_pagar %}
+<div class="qkt-botonera qkt-botonera--arriba">
+    <a class="qkt-btn qkt-btn--primario" href="{{ url_pagar }}"><i class="fas fa-money-check-alt" aria-hidden="true"></i> Registrar pago</a>
+    <span class="qkt-campo__ayuda">Úsalo si pagaste y no tocaste «Ya la pagué» en WhatsApp. Si el cargo llega en el estado de cuenta, el ERP lo registra solo.</span>
+</div>
+{% endif %}
+{% if original.estado == 'POR_REVISAR' %}
+<div class="qkt-aviso qkt-aviso--alerta">
+    <span class="qkt-aviso__titulo">Lectura por revisar</span>
+    {{ original.motivo_revision|linebreaksbr }}
+    <div>Corrige los datos contra el acuse, guarda y usa la acción «Confirmar lectura revisada» en la lista.</div>
+</div>
+{% endif %}
+{% endblock %}

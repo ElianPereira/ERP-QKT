@@ -318,6 +318,7 @@ class Poliza(models.Model):
         ('APERTURA', 'Saldo de apertura'),
         ('COMISION_VENTAS', 'Comisiones y pagos a ventas'),
         ('ARQUEO', 'Arqueo de caja'),
+        ('IMPUESTOS', 'Pago de impuestos'),
     ]
 
     tipo = models.CharField(
@@ -802,6 +803,7 @@ class ConfiguracionContable(models.Model):
         ('IVA_ACREDITABLE', 'IVA acreditable'),
         ('ISR_RETENIDO_PROVEEDORES', 'ISR retenido a proveedores (por enterar)'),
         ('IVA_RETENIDO_PROVEEDORES', 'IVA retenido a proveedores (por enterar)'),
+        ('PAGOS_PROVISIONALES_ISR', 'Pagos provisionales de ISR (RESICO, acreditables en la anual)'),
         ('GASTOS_GENERALES', 'Gastos por clasificar (compras sin categoría)'),
 
         # ═══════════════════════════════════════════
@@ -1547,3 +1549,12 @@ class ArqueoCaja(models.Model):
             self.por_entregar = efectivo_por_entregar(self.fecha)
             self.diferencia = (self.contado or Decimal('0.00')) + self.por_entregar - self.saldo_libros
         super().save(*args, **kwargs)
+
+
+# Declaraciones de impuestos (acuses del SAT y líneas de captura): viven aparte por tamaño.
+from .models_impuestos import (  # noqa: E402, F401
+    ConceptoDeclaracion,
+    CorreoImpuesto,
+    DeclaracionImpuesto,
+    LineaCaptura,
+)
