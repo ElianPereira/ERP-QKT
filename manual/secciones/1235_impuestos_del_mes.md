@@ -22,7 +22,7 @@ Un correo puede traer varios acuses (por ejemplo, una declaración complementari
 ### Qué llega por WhatsApp
 
 - Al registrarse el acuse: periodo, importe, **línea de captura**, vencimiento de la obligación y vigencia de la línea, más un botón **Ya la pagué**. Si la conversación está abierta, llega además la línea sola para copiarla.
-- Recordatorios 5 y 2 días antes del vencimiento y el mismo día.
+- Aviso al llegar la línea, recordatorio a los 3 días si sigue sin pagar y un último aviso un día antes del vencimiento.
 - Si vence la obligación sin pago: aviso urgente (ya corren actualización y recargos, pero la línea sigue sirviendo hasta su vigencia).
 - Si vence la línea: pendiente urgente; el sistema ya le pidió al contador una nueva.
 

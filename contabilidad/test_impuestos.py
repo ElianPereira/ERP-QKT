@@ -214,16 +214,49 @@ class VencimientosTest(ImpuestosBase):
         self.decl = self.registrar().declaracion
         self.enviar_aviso.reset_mock()
 
-    def test_recordatorios_una_sola_vez(self):
-        for dia, esperado in ((date(2026, 12, 13), 1), (date(2026, 12, 13), 0), (date(2026, 12, 14), 0),
-                              (date(2026, 12, 16), 1), (date(2026, 12, 18), 1)):
+    def _recibida_el(self, dia):
+        from datetime import datetime, time
+        self.decl.lineas.update(created_at=timezone.make_aware(datetime.combine(dia, time(10, 0))))
+
+    def test_seguimiento_a_los_3_dias_y_ultimo_aviso_un_dia_antes(self):
+        self._recibida_el(date(2026, 12, 10))  # la obligación vence el 18/12
+        for dia, esperado in ((date(2026, 12, 12), 0), (date(2026, 12, 13), 1), (date(2026, 12, 13), 0),
+                              (date(2026, 12, 15), 0), (date(2026, 12, 17), 1), (date(2026, 12, 17), 0),
+                              (date(2026, 12, 18), 0)):
             self.assertEqual(services_impuestos.revisar_vencimientos(dia)['recordatorios'], esperado, dia)
+
+    def test_llegada_tardia_solo_recibe_el_ultimo_aviso(self):
+        self._recibida_el(date(2026, 12, 15))
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 16))['recordatorios'], 0)
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 17))['recordatorios'], 1)
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 18))['recordatorios'], 0)
 
     def test_obligacion_vencida_con_linea_vigente_avisa_recargos(self):
         conteo = services_impuestos.revisar_vencimientos(date(2026, 12, 20))
         self.assertEqual(conteo['recargos'], 1)
         self.assertTrue(self.enviar_aviso.call_args.args[1].urgente)
         self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 20))['recargos'], 0)
+
+    def test_ultimo_dia_de_la_linea_avisa_una_vez(self):
+        services_impuestos.revisar_vencimientos(date(2026, 12, 20))  # aviso de recargos
+        self.enviar_aviso.reset_mock()
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 21))['recordatorios'], 1)
+        self.assertIn('último día', self.enviar_aviso.call_args.args[1].titulo)
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 21))['recordatorios'], 0)
+
+    def test_lista_muestra_la_vigencia_de_la_linea_como_fecha_de_pago(self):
+        from unittest import mock
+
+        from django.contrib.admin.sites import site
+        from django.utils import timezone as tz
+
+        from contabilidad.models import DeclaracionImpuesto
+        admin_decl = site._registry[DeclaracionImpuesto]
+        with mock.patch.object(tz, 'localdate', return_value=date(2026, 12, 20)):
+            html = str(admin_decl.vencimiento_display(self.decl))
+        self.assertIn('21/12/2026', html)
+        self.assertIn('línea vence mañana', html)
+        self.assertIn('Obligación venció el 18/12/2026', html)
 
     def test_linea_vencida_pide_una_nueva_al_contador(self):
         ConfiguracionContador.objects.create(nombre='Contador', email='contador@ejemplo.mx', telefono_whatsapp='5299')
