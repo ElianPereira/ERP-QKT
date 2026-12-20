@@ -388,6 +388,13 @@ def revisar_vencimientos(hoy=None) -> dict:
                               enlace=url_declaracion(decl))
                 _enviar_a_direccion(decl, aviso, linea=linea)
                 conteo['recargos'] += 1
+            elif linea.vigencia == hoy and _marcar_aviso(decl, f'{linea.pk}:ultimo'):
+                aviso = Aviso(titulo=f"Hoy es el último día para pagar los impuestos de {decl.periodo_texto}",
+                              categoria='Contabilidad', urgente=True, lineas=_lineas_aviso(decl, linea, hoy),
+                              cierre="Mañana el banco ya no acepta esta línea. Cuando la pagues, toca «Ya la pagué».",
+                              enlace=url_declaracion(decl))
+                _enviar_a_direccion(decl, aviso, linea=linea)
+                conteo['recordatorios'] += 1
             continue
         if dias in DIAS_RECORDATORIO and _marcar_aviso(decl, f'{linea.pk}:d{dias}'):
             aviso = Aviso(titulo=f"Recordatorio: impuestos de {decl.periodo_texto} vencen {_cuando(dias)}",

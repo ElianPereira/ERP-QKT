@@ -225,6 +225,27 @@ class VencimientosTest(ImpuestosBase):
         self.assertTrue(self.enviar_aviso.call_args.args[1].urgente)
         self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 20))['recargos'], 0)
 
+    def test_ultimo_dia_de_la_linea_avisa_una_vez(self):
+        services_impuestos.revisar_vencimientos(date(2026, 12, 20))  # aviso de recargos
+        self.enviar_aviso.reset_mock()
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 21))['recordatorios'], 1)
+        self.assertIn('último día', self.enviar_aviso.call_args.args[1].titulo)
+        self.assertEqual(services_impuestos.revisar_vencimientos(date(2026, 12, 21))['recordatorios'], 0)
+
+    def test_lista_muestra_la_vigencia_de_la_linea_como_fecha_de_pago(self):
+        from unittest import mock
+
+        from django.contrib.admin.sites import site
+        from django.utils import timezone as tz
+
+        from contabilidad.models import DeclaracionImpuesto
+        admin_decl = site._registry[DeclaracionImpuesto]
+        with mock.patch.object(tz, 'localdate', return_value=date(2026, 12, 20)):
+            html = str(admin_decl.vencimiento_display(self.decl))
+        self.assertIn('21/12/2026', html)
+        self.assertIn('línea vence mañana', html)
+        self.assertIn('Obligación venció el 18/12/2026', html)
+
     def test_linea_vencida_pide_una_nueva_al_contador(self):
         ConfiguracionContador.objects.create(nombre='Contador', email='contador@ejemplo.mx', telefono_whatsapp='5299')
         conteo = services_impuestos.revisar_vencimientos(date(2026, 12, 22))
