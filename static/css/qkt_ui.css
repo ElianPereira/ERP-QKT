@@ -1135,6 +1135,162 @@ body.login-page .main-footer { display: none; }
 }
 
 /* ============================================================
+   CHAT DE WHATSAPP (Comunicación → Conversaciones). Bandeja tipo
+   WhatsApp: lista de chats a la izquierda y la conversación a la
+   derecha; en móvil se ve una a la vez. Ver admin/comunicacion/chat.html.
+   ============================================================ */
+.qkt-chat {
+    --chat-fondo: #24231f;
+    --chat-cliente: var(--ui-surface);
+    --chat-equipo: #1f4d2c;
+    --chat-kooxi: #26394a;
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) 1fr;
+    height: calc(100vh - 150px);
+    height: calc(100dvh - 150px);
+    min-height: 420px;
+    border: 1px solid var(--ui-line) !important;
+    border-radius: var(--ui-r-md);
+    overflow: hidden;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+}
+.qkt-chat__lista { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--ui-line) !important; background: var(--ui-surface-2); }
+.qkt-chat__lista-cabecera { padding: 12px 12px 0; border-bottom: 1px solid var(--ui-line-soft) !important; }
+.qkt-chat__lista-titulo { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+.qkt-chat__lista-titulo .fa-whatsapp { color: var(--ui-green-text); }
+.qkt-chat__herramientas { margin-left: auto; display: flex; gap: 4px; }
+.qkt-chat__buscar { position: relative; margin-bottom: 8px; }
+.qkt-chat__buscar i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ui-text-3); font-size: 12px; }
+.qkt-chat__buscar input {
+    width: 100%; height: 34px; padding: 0 10px 0 30px;
+    border: 1px solid var(--ui-line) !important; border-radius: 17px;
+    background: var(--ui-bg); color: var(--ui-text); font-size: 14px;
+}
+.qkt-chat__pestanas { display: flex; gap: 4px; overflow-x: auto; }
+.qkt-chat__pestana {
+    padding: 6px 10px; border-bottom: 2px solid transparent !important;
+    color: var(--ui-text-2) !important; font-size: 13px; white-space: nowrap; text-decoration: none !important;
+}
+.qkt-chat__pestana.is-activa { color: var(--ui-green-text) !important; border-bottom-color: var(--ui-green-text) !important; font-weight: 600; }
+.qkt-chat__contador {
+    display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--ui-error); color: #fff; font-size: 11px; font-weight: 600; text-align: center; line-height: 18px;
+}
+.qkt-chat__items { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.qkt-chat__item {
+    display: flex; gap: 10px; align-items: center; padding: 10px 12px;
+    border-bottom: 1px solid var(--ui-line-soft) !important; color: var(--ui-text) !important; text-decoration: none !important;
+}
+.qkt-chat__item:hover { background: var(--ui-hover); }
+.qkt-chat__item.is-abierta { background: var(--ui-surface); }
+.qkt-chat__avatar {
+    flex: none; width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--ui-neutro-bg); color: var(--ui-text); font-weight: 600; font-size: 16px;
+    box-shadow: 0 0 0 2px var(--ui-line);
+}
+.qkt-chat__avatar--humano { box-shadow: 0 0 0 2px var(--ui-error); }
+.qkt-chat__avatar--pausa { box-shadow: 0 0 0 2px var(--ui-alerta); }
+.qkt-chat__item-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qkt-chat__item-fila { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.qkt-chat__item-nombre { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qkt-chat__item-hora { flex: none; color: var(--ui-text-3); font-size: 12px; }
+.qkt-chat__item-previa { flex: 1; min-width: 0; color: var(--ui-text-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qkt-chat__punto { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.qkt-chat__punto--humano { background: var(--ui-error); }
+.qkt-chat__punto--pausa { background: var(--ui-alerta); }
+
+.qkt-chat__panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--chat-fondo); }
+.qkt-chat__cabecera {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--ui-surface-2); border-bottom: 1px solid var(--ui-line) !important;
+}
+.qkt-chat__volver { display: none; }
+.qkt-chat__quien { flex: 1; min-width: 0; }
+.qkt-chat__nombre { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qkt-chat__sub { color: var(--ui-text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qkt-chat__sub a { color: var(--ui-green-text); }
+.qkt-chat__estado {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; font-size: 13px;
+    border-bottom: 1px solid var(--ui-line) !important;
+}
+.qkt-chat__estado--kooxi { background: var(--ui-exito-bg); }
+.qkt-chat__estado--pausa { background: var(--ui-alerta-bg); }
+.qkt-chat__estado--humano { background: var(--ui-error-bg); }
+.qkt-chat__estado-texto { flex: 1; min-width: 200px; }
+.qkt-chat__motivo { display: block; color: var(--ui-text-2); }
+.qkt-chat__estado-accion { margin: 0; }
+
+.qkt-chat__mensajes { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 6%; display: flex; flex-direction: column; gap: 6px; }
+.qkt-chat__dia { align-self: center; margin: 8px 0; }
+.qkt-chat__dia span { padding: 4px 10px; border-radius: 8px; background: var(--ui-surface); color: var(--ui-text-2); font-size: 12px; }
+.qkt-chat__burbuja {
+    max-width: min(75%, 560px); padding: 6px 9px 4px; border-radius: 8px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .25); font-size: 14.5px; line-height: 1.4;
+}
+.qkt-chat__burbuja--cliente { align-self: flex-start; background: var(--chat-cliente); border-top-left-radius: 0; }
+.qkt-chat__burbuja--kooxi { align-self: flex-end; background: var(--chat-kooxi); border-top-right-radius: 0; }
+.qkt-chat__burbuja--equipo { align-self: flex-end; background: var(--chat-equipo); border-top-right-radius: 0; }
+.qkt-chat__autor { font-size: 12px; font-weight: 600; margin-bottom: 2px; color: var(--ui-info); }
+.qkt-chat__burbuja--equipo .qkt-chat__autor { color: var(--ui-green-text); }
+/* El texto respeta los saltos de línea y nunca se corta: las palabras largas
+   (enlaces) se parten en vez de salirse de la burbuja. */
+.qkt-chat__texto { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.qkt-chat__texto--archivo { color: var(--ui-text-2); font-style: italic; }
+.qkt-chat__hora { text-align: right; color: var(--ui-text-3); font-size: 11px; margin-top: 2px; }
+.qkt-chat__vacio { padding: 24px; text-align: center; color: var(--ui-text-3); }
+
+.qkt-chat__escribir { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 4px; margin: 0; background: var(--ui-surface-2); }
+.qkt-chat__escribir textarea {
+    flex: 1; resize: none; min-height: 42px; max-height: 160px; padding: 10px 14px;
+    border: 1px solid var(--ui-line) !important; border-radius: 21px;
+    background: var(--ui-bg); color: var(--ui-text); font-size: 15px; line-height: 1.4;
+}
+.qkt-chat__enviar {
+    flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%;
+    background: var(--ui-green); color: #fff; cursor: pointer;
+}
+.qkt-chat__enviar:hover { background: var(--ui-green-hover); }
+.qkt-chat__enviar:disabled { opacity: .5; cursor: wait; }
+.qkt-chat__ayuda { margin: 0; padding: 2px 16px 8px; background: var(--ui-surface-2); color: var(--ui-text-3); font-size: 12px; }
+.qkt-chat__cerrado { padding: 12px 16px; background: var(--ui-surface-2); color: var(--ui-text-2); font-size: 13px; border-top: 1px solid var(--ui-line) !important; }
+.qkt-chat__bienvenida { margin: auto; text-align: center; color: var(--ui-text-2); padding: 24px; }
+.qkt-chat__bienvenida .fa-whatsapp { font-size: 56px; color: var(--ui-green-text); opacity: .6; margin-bottom: 12px; }
+.qkt-chat__bienvenida a { color: var(--ui-green-text); font-weight: 600; }
+
+/* El encabezado de página va vacío en el chat: su espacio es para la conversación. */
+body:has(.qkt-chat) .app-content-header { display: none; }
+body:has(.qkt-chat) .app-content { padding-top: 12px; }
+/* Laptop de poca altura (768 px): menos aire arriba para que quepan más mensajes. */
+@media (min-width: 768px) and (max-height: 820px) {
+    .qkt-chat { height: calc(100dvh - 120px); }
+    .qkt-chat__mensajes { padding: 10px 4%; }
+}
+/* Con un aviso arriba (p. ej. «Kooxi vuelve a contestar») el chat se acorta para no salirse de la pantalla. */
+.container-fluid:has(> .alert) .qkt-chat { height: calc(100dvh - 210px); }
+@media (max-width: 767px) { .container-fluid:has(> .alert) .qkt-chat { height: calc(100dvh - 160px); } }
+@media (max-width: 767px) {
+    .qkt-chat { grid-template-columns: minmax(0, 1fr); height: calc(100vh - 110px); height: calc(100dvh - 96px);
+                min-height: 0; border-radius: 0; border-left: 0 !important; border-right: 0 !important; }
+    /* 16 px: con menos, el iPhone hace zoom al tocar el campo. */
+    .qkt-chat__escribir textarea, .qkt-chat__buscar input { font-size: 16px; }
+    .qkt-chat__buscar input { height: 40px; border-radius: 20px; }
+    .qkt-chat__escribir { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .qkt-chat__enviar { width: 46px; height: 46px; }
+    .qkt-chat__pestana { padding: 10px 12px; }
+    .qkt-chat__item { padding: 12px; }
+    .qkt-chat--con-chat .qkt-chat__lista { display: none; }
+    .qkt-chat:not(.qkt-chat--con-chat) .qkt-chat__panel { display: none; }
+    .qkt-chat__lista { border-right: 0 !important; }
+    .qkt-chat__volver { display: inline-flex; }
+    .qkt-chat__mensajes { padding: 12px 10px; }
+    .qkt-chat__burbuja { max-width: 88%; }
+    .qkt-chat__estado-accion, .qkt-chat__estado-accion .qkt-btn { width: 100%; }
+    .qkt-chat__ayuda { display: none; }
+}
+
+/* ============================================================
    MÓVIL (Issue #417). Toda pantalla nueva se revisa a 390 px
    (core_erp/test_movil.py). Aquí vive lo que antes estaba en
    mobile_fix_v4.css, con los tokens del sistema.

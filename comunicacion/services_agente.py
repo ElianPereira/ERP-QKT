@@ -478,8 +478,7 @@ def responder_como_persona(conv, texto: str, usuario) -> MensajeWhatsApp:
     texto = (texto or '').strip()[:LIMITE_WHATSAPP]
     if not texto:
         raise ValueError('La respuesta está vacía.')
-    ultima_entrada = conv.mensajes.filter(direccion='ENTRADA').order_by('-created_at').first()
-    if not ultima_entrada or timezone.now() - ultima_entrada.created_at > REINICIO_TRAS:
+    if not ventana_abierta(conv):
         raise VentanaCerrada(
             'El cliente no ha escrito en las últimas 24 h y WhatsApp no permite mandarle '
             'texto libre. Contáctalo por otro medio o espera a que vuelva a escribir.')
@@ -496,6 +495,33 @@ def responder_como_persona(conv, texto: str, usuario) -> MensajeWhatsApp:
     conv.save(update_fields=['pausado_hasta', 'ultimo_mensaje', 'updated_at'])
     resolver_de_objeto(conv, usuario)
     return mensaje
+
+
+def pausar_agente(conv, usuario=None, horas=None):
+    """Alguien del equipo toma el chat desde el ERP: Kooxi se calla por `horas`
+    (por omisión, las mismas que tras una respuesta humana). Sin aviso de
+    espera al cliente: eso es solo para «requiere humano»."""
+    horas = horas or getattr(settings, 'ERP_KOOXI_PAUSA_HUMANO_HORAS', 12)
+    conv.pausado_hasta = timezone.now() + timedelta(hours=horas)
+    conv.save(update_fields=['pausado_hasta', 'updated_at'])
+    return conv.pausado_hasta
+
+
+def reactivar_agente(conv, usuario=None) -> None:
+    """Kooxi vuelve a contestar: quita la pausa y el «requiere humano» y cierra
+    los pendientes de la conversación."""
+    conv.requiere_humano = False
+    conv.motivo_humano = ''
+    conv.pausado_hasta = None
+    conv.save(update_fields=['requiere_humano', 'motivo_humano', 'pausado_hasta', 'updated_at'])
+    resolver_de_objeto(conv, usuario)
+
+
+def ventana_abierta(conv, ahora=None) -> bool:
+    """¿El cliente escribió en las últimas 24 h? Fuera de ahí Meta no deja mandar texto libre."""
+    ultima = conv.mensajes.filter(direccion='ENTRADA').order_by('-created_at').values_list(
+        'created_at', flat=True).first()
+    return bool(ultima and (ahora or timezone.now()) - ultima <= REINICIO_TRAS)
 
 
 # ─────────────────────────── Procesamiento ───────────────────────────────

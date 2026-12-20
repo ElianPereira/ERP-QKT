@@ -296,6 +296,19 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-20 — **Conversaciones como WhatsApp** (pedido del propietario: los mensajes se cortaban y pausar a Kooxi exigía
+  desmarcar una casilla y borrar fecha y hora; sin migración, sin zonas restringidas). La lista y el detalle de
+  `ConversacionWhatsAppAdmin` son una bandeja (`admin/comunicacion/chat.html`, estilos en la sección CHAT de `qkt_ui.css`,
+  `static/js/qkt_chat.js`): chats a la izquierda con pestañas Todas / Te esperan / Kooxi en pausa y búsqueda (también en el
+  texto de los mensajes), burbujas con `pre-wrap` a la derecha y caja de escribir abajo. El estado de Kooxi se cambia con **un
+  botón** (`services_agente.pausar_agente` = `ERP_KOOXI_PAUSA_HUMANO_HORAS`; `reactivar_agente` quita pausa y «requiere humano»
+  y cierra sus pendientes); esos tres campos ya son de solo lectura. La tabla clásica vive en `tabla/` (filtro por anuncio) y el
+  formulario del registro en `<id>/datos/`; `<id>/mensajes/` es el fragmento que el chat pide cada 15 s.
+  `core_erp/test_admin_listas.PANTALLAS_PROPIAS` exime la bandeja de la barra de lista. Celular: altura ajustada por JS al
+  viewport real, texto de 16 px (iPhone no hace zoom), Enter = salto de línea y se envía con el botón; en laptop Enter envía y
+  Esc vuelve a la lista. **Grupo `Vendedor` gana view/change de Conversaciones** (lee, contesta y pausa; no borra) y no ve el
+  tablero de Kooxi (trae costos de la IA): el enlace del menú ahora exige `view_mensajewhatsapp`.
+
 - 2026-12-20 — **Declaraciones de impuestos y líneas de captura** (pedido del propietario; **mueve contabilidad**, criterio
   contable decidido por Claude con aval del propietario y comunicado al contador; sin zonas restringidas —`contabilidad/services.py`
   no se tocó—; migración `contabilidad.0049`, aditiva: 4 tablas, choices y la cuenta 114.01). **Contabilidad → Declaraciones** y
