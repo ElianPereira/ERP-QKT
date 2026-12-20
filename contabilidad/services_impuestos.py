@@ -3,7 +3,7 @@ Declaraciones de impuestos: registro, avisos, vencimientos y pago
 ==================================================================
 Flujo: el contador manda el acuse (correo a impuestos@ o carga manual) → `registrar_documento()` lo lee
 (`services_acuses`), lo compara con el reporte «Impuestos del mes» y avisa a Dirección por WhatsApp con
-la línea de captura y los días que quedan. `revisar_vencimientos()` (diario) recuerda 5, 2 y 0 días
+la línea de captura y los días que quedan. `revisar_vencimientos()` (diario) recuerda a los 3 días de llegar y un día
 antes, avisa cuando ya corre el recargo y, si la línea se vence sin pago, la marca vencida y le pide
 al contador una nueva. El pago se registra con el botón «Ya la pagué», desde el admin o solo, cuando el
 cargo aparece en el estado de cuenta.
@@ -50,7 +50,8 @@ from .services_acuses import Lectura, LecturaNoDisponible, leer
 logger = logging.getLogger(__name__)
 
 CERO = Decimal('0.00')
-DIAS_RECORDATORIO = (5, 2, 0)
+DIAS_SEGUIMIENTO = 3   # recordatorio a los N días de llegar la línea, si sigue sin pagar
+DIA_ULTIMO_AVISO = 1   # el último recordatorio: un día antes de que venza la obligación
 TOLERANCIA_COMPARACION = Decimal('10.00')  # el SAT redondea a pesos por concepto
 DIAS_TRAS_VIGENCIA = 3                      # un cargo del banco puede fecharse un par de días después
 OPERACION_POR_IMPUESTO = {
@@ -396,7 +397,14 @@ def revisar_vencimientos(hoy=None) -> dict:
                 _enviar_a_direccion(decl, aviso, linea=linea)
                 conteo['recordatorios'] += 1
             continue
-        if dias in DIAS_RECORDATORIO and _marcar_aviso(decl, f'{linea.pk}:d{dias}'):
+        recibida = timezone.localdate(linea.created_at)
+        if dias == DIA_ULTIMO_AVISO:
+            marca = f'{linea.pk}:d{dias}'
+        elif dias > DIA_ULTIMO_AVISO and (hoy - recibida).days >= DIAS_SEGUIMIENTO:
+            marca = f'{linea.pk}:seguimiento'
+        else:
+            continue
+        if _marcar_aviso(decl, marca):
             aviso = Aviso(titulo=f"Recordatorio: impuestos de {decl.periodo_texto} vencen {_cuando(dias)}",
                           categoria='Contabilidad', urgente=dias <= 2, lineas=_lineas_aviso(decl, linea, hoy),
                           cierre="Cuando la pagues, toca «Ya la pagué».", enlace=url_declaracion(decl))

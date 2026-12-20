@@ -306,7 +306,7 @@ salvo que queden obsoletas.
   valida línea e importe contra el código de barras/QR** (`zxing-cpp`, nueva dependencia; trae `LINEA(20) IMPORTE`), el RFC del
   negocio y la suma de conceptos; cualquier diferencia = «Por revisar» y nunca se manda la línea dudosa. Dos fechas: vencimiento
   de la obligación (recargos) y vigencia de la línea (el banco la rechaza). `revisar_declaraciones_impuestos` (09:20) recuerda a
-  5/2/0 días, avisa recargos y, con la línea vencida, pide al contador una nueva (correo + WhatsApp, una vez por línea). Pago: botón
+  a los 3 días de llegar y un día antes del vencimiento (más el último día de la línea), avisa recargos y, con la línea vencida, pide al contador una nueva (correo + WhatsApp, una vez por línea). Pago: botón
   `imp:<id>:ok` (solo Dirección activa), admin o el cargo del estado de cuenta (`asentar_pagos_desde_estado`, antes de las reglas:
   importe exacto + texto SAT en el concepto, una sola candidata). Póliza E origen `IMPUESTOS`: ISR RESICO → 114.01 Pagos
   provisionales (acreditable en la anual), IVA → 208.01, retenciones → 208.02/208.03, recargos → no deducible financiero; sin cuenta
