@@ -234,6 +234,8 @@ class MocksVisitas:
         Responsable.objects.create(rol='ENCARGADO', nombre='Encargado', telefono_wa=TEL_ENC)
         Responsable.objects.create(rol='DIRECCION', nombre='Dirección', telefono_wa=TEL_DIR)
         self.dia = _proximo(1)  # martes
+        # La migración 0023 siembra los horarios reales: cada prueba parte de los suyos.
+        HorarioVisita.objects.all().delete()
         HorarioVisita.objects.create(dia_semana=1, hora_inicio=time(16, 0), hora_fin=time(18, 0),
                                      duracion_minutos=60)
         self.conv = services_agente.recibir_mensaje(telefono=TEL_CLIENTE, nombre='Ana', texto='Hola', wamid='w1')
@@ -408,6 +410,15 @@ class RecordatorioVisitaTest(MocksVisitas, TestCase):
         self.assertIn('Recordatorio', self.visitas_enviar_whatsapp.call_args.kwargs['mensaje'])
         confirmada.refresh_from_db()
         self.assertIsNotNone(confirmada.recordatorio_en)
+
+
+class HorariosSembradosTest(TestCase):
+    def test_bloques_acordados_con_ventas(self):
+        activos = set(HorarioVisita.objects.filter(activo=True)
+                      .values_list('dia_semana', 'hora_inicio', 'hora_fin', 'duracion_minutos'))
+        esperados = {(d, ini, fin, 60) for d in range(7)
+                     for ini, fin in ((time(10, 0), time(13, 0)), (time(16, 0), time(20, 0)))}
+        self.assertEqual(activos, esperados)
 
 
 class AdminVisitasTest(TestCase):

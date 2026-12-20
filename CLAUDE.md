@@ -296,6 +296,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-20 — **Horarios de visita de Ventas cargados por migración** (pedido del propietario: no capturarlos a mano).
+  `comunicacion.0023` desactiva (no borra) todo horario activo distinto y deja los bloques acordados con la vendedora: todos
+  los días, 10:00–13:00 y 16:00–20:00, citas de 60 min (Kooxi ofrece 10, 11, 12, 16, 17, 18 y 19 h; los días con Evento,
+  Pasadía o bloqueo ya se excluyen solos). Idempotente. Los tests de visitas que arman sus propios horarios borran antes los
+  sembrados (`MocksVisitas.setUp`). Para cambiar días u horas después: Comunicación → Horarios.
+
 - 2026-12-20 — **Declaraciones de impuestos y líneas de captura** (pedido del propietario; **mueve contabilidad**, criterio
   contable decidido por Claude con aval del propietario y comunicado al contador; sin zonas restringidas —`contabilidad/services.py`
   no se tocó—; migración `contabilidad.0049`, aditiva: 4 tablas, choices y la cuenta 114.01). **Contabilidad → Declaraciones** y
