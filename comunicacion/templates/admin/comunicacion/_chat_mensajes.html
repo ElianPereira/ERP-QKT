@@ -1,0 +1,17 @@
+{% load i18n %}
+{% for m in mensajes %}
+  {% ifchanged m.local.date %}
+  <div class="qkt-chat__dia"><span>{{ m.local|date:"l j \d\e F" }}</span></div>
+  {% endifchanged %}
+  <div class="qkt-chat__burbuja qkt-chat__burbuja--{% if m.direccion == 'ENTRADA' %}cliente{% elif m.direccion == 'HUMANO' %}equipo{% else %}kooxi{% endif %}" data-id="{{ m.pk }}">
+    {% if m.direccion != 'ENTRADA' %}
+    <div class="qkt-chat__autor">
+      {% if m.direccion == 'HUMANO' %}<i class="fas fa-user" aria-hidden="true"></i> {% if m.enviado_por %}{{ m.enviado_por.get_full_name|default:m.enviado_por.username }}{% else %}Equipo{% endif %}{% elif m.automatico %}<i class="fas fa-bell" aria-hidden="true"></i> Aviso automático{% else %}<i class="fas fa-robot" aria-hidden="true"></i> Kooxi{% endif %}
+    </div>
+    {% endif %}
+    {% if m.texto %}<div class="qkt-chat__texto">{{ m.texto }}</div>{% elif m.media_id %}<div class="qkt-chat__texto qkt-chat__texto--archivo"><i class="fas fa-paperclip" aria-hidden="true"></i> Archivo adjunto</div>{% else %}<div class="qkt-chat__texto qkt-chat__texto--archivo">(mensaje sin texto)</div>{% endif %}
+    <div class="qkt-chat__hora">{{ m.local|time:"h:i a" }}</div>
+  </div>
+{% empty %}
+  <div class="qkt-chat__vacio">Todavía no hay mensajes.</div>
+{% endfor %}

@@ -1,9 +1,12 @@
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import OuterRef, Q, Subquery
+from django.http import Http404
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
-from django.urls import path
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -84,19 +87,6 @@ class MensajeWhatsAppInline(admin.TabularInline):
         return False
 
 
-class ConversacionWhatsAppForm(forms.ModelForm):
-    responder = forms.CharField(
-        label='Responder', required=False, max_length=4000,
-        widget=forms.Textarea(attrs={'rows': 3}),
-        help_text='Se manda por WhatsApp al guardar y pausa al agente en esta conversación. '
-                  'Solo funciona si el cliente escribió en las últimas 24 h.',
-    )
-
-    class Meta:
-        model = ConversacionWhatsApp
-        fields = '__all__'
-
-
 class FiltroOrigenAnuncio(admin.SimpleListFilter):
     """Conversaciones por el anuncio de Meta que las trajo (o sin anuncio)."""
     title = 'Origen'
@@ -121,19 +111,45 @@ class FiltroOrigenAnuncio(admin.SimpleListFilter):
         return queryset.filter(anuncio_id=valor) if valor else queryset
 
 
+# Bandeja de chats: cuántas conversaciones muestra la columna izquierda.
+CHATS_EN_BANDEJA = 80
+# Pestañas de la bandeja: clave -> (etiqueta, filtro).
+PESTANAS_BANDEJA = {
+    'todas': ('Todas', None),
+    'humano': ('Te esperan', 'humano'),
+    'pausa': ('Kooxi en pausa', 'pausa'),
+}
+
+
+def estado_chat(conv, ahora=None):
+    """(clave, texto, tono) del estado de Kooxi en la conversación, para la bandeja y el chat."""
+    ahora = ahora or timezone.now()
+    if conv.requiere_humano:
+        return 'humano', 'Te espera una persona', ui.ERROR
+    if conv.pausado_hasta and conv.pausado_hasta > ahora:
+        hora = date_format(timezone.localtime(conv.pausado_hasta), 'd M H:i')
+        return 'pausa', f'Kooxi en pausa hasta {hora}', ui.ALERTA
+    return 'kooxi', 'Kooxi contestando', ui.EXITO
+
+
 @admin.register(ConversacionWhatsApp)
 class ConversacionWhatsAppAdmin(admin.ModelAdmin):
     """Conversaciones del agente de WhatsApp (Issue #346). Nacen solas desde el
-    webhook; aquí se leen, se contesta como persona y se decide si el agente
-    sigue contestando."""
-    form = ConversacionWhatsAppForm
+    webhook; aquí se leen como en WhatsApp, se contesta como persona y se pausa
+    o reactiva a Kooxi con un botón.
+
+    La lista y el detalle son una bandeja de chats (`admin/comunicacion/chat.html`);
+    la tabla clásica sigue en `tabla/` y los datos del registro en `<id>/datos/`.
+    """
     list_display = ('ultimo_display', 'nombre', 'telefono', 'estado_badge', 'anuncio_display', 'cliente')
     list_filter = ('requiere_humano', FiltroOrigenAnuncio)
     search_fields = ('telefono', 'nombre', 'cliente__nombre', 'mensajes__texto')
-    fields = ('nombre', 'telefono', 'cliente', 'responder', 'requiere_humano', 'motivo_humano',
+    fields = ('nombre', 'telefono', 'cliente', 'requiere_humano', 'motivo_humano',
               'pausado_hasta', 'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
               'anuncio_titulo', 'anuncio_id', 'anuncio_url')
-    readonly_fields = ('nombre', 'telefono', 'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
+    # El estado de Kooxi se cambia con el botón del chat, no editando campos.
+    readonly_fields = ('nombre', 'telefono', 'requiere_humano', 'motivo_humano', 'pausado_hasta',
+                       'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
                        'anuncio_titulo', 'anuncio_id', 'anuncio_url')
     autocomplete_fields = ('cliente',)
     inlines = (MensajeWhatsAppInline,)
@@ -143,12 +159,18 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
         return False
 
     def get_urls(self):
+        vista = self.admin_site.admin_view
         return [
-            path('tablero/', self.admin_site.admin_view(self.tablero_view), name='comunicacion_tablero_agente'),
+            path('tablero/', vista(self.tablero_view), name='comunicacion_tablero_agente'),
+            path('tabla/', vista(self.tabla_view), name='comunicacion_conversacionwhatsapp_tabla'),
+            path('<int:object_id>/datos/', vista(self.datos_view), name='comunicacion_conversacionwhatsapp_datos'),
+            path('<int:object_id>/mensajes/', vista(self.mensajes_view),
+                 name='comunicacion_conversacionwhatsapp_mensajes'),
         ] + super().get_urls()
 
     def tablero_view(self, request):
-        if not self.has_view_permission(request):
+        # El tablero trae costos de la IA: la vendedora atiende chats, no lo ve.
+        if not self.has_view_permission(request) or es_vendedor(request.user):
             raise PermissionDenied
         try:
             dias = int(request.GET.get('dias', 30))
@@ -159,6 +181,132 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
             'title': 'Tablero de Kooxi',
             'm': services_tablero.metricas_agente(dias),
         })
+
+    # ─────────────── Bandeja tipo WhatsApp ───────────────
+
+    def tabla_view(self, request):
+        """La lista clásica del admin, con filtros por estado y por anuncio."""
+        return super().changelist_view(request)
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method == 'POST':
+            return super().changelist_view(request, extra_context)
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        return self._bandeja(request, None)
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        conv = self.get_object(request, object_id)
+        if conv is None:
+            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)
+        if request.method == 'POST':
+            return self._accion_chat(request, conv)
+        return self._bandeja(request, conv)
+
+    def datos_view(self, request, object_id):
+        """Formulario del registro (cliente ligado, anuncio, consentimiento)."""
+        return super().change_view(request, str(object_id))
+
+    def mensajes_view(self, request, object_id):
+        """Fragmento con los mensajes, para refrescar el chat sin recargar la página."""
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        conv = self.get_object(request, str(object_id))
+        if conv is None:
+            raise Http404
+        return TemplateResponse(request, 'admin/comunicacion/_chat_mensajes.html',
+                                {'mensajes': self._mensajes_con_dia(conv)})
+
+    def _bandeja(self, request, conv):
+        ahora = timezone.now()
+        pestana = request.GET.get('ver', 'todas')
+        if pestana not in PESTANAS_BANDEJA:
+            pestana = 'todas'
+        q = (request.GET.get('q') or '').strip()
+        chats = self._chats(request, pestana, q, ahora)
+        abierta = None
+        if conv is not None:
+            clave, texto, tono = estado_chat(conv, ahora)
+            abierta = {
+                'conv': conv,
+                'estado': clave, 'estado_texto': texto, 'estado_tono': tono,
+                'mensajes': self._mensajes_con_dia(conv),
+                'ventana_abierta': services_agente.ventana_abierta(conv, ahora),
+                'puede_escribir': self.has_change_permission(request, conv),
+                'url_datos': reverse('admin:comunicacion_conversacionwhatsapp_datos', args=[conv.pk]),
+                'url_mensajes': reverse('admin:comunicacion_conversacionwhatsapp_mensajes', args=[conv.pk]),
+                'limite': services_agente.LIMITE_WHATSAPP,
+                'horas_pausa': getattr(settings, 'ERP_KOOXI_PAUSA_HUMANO_HORAS', 12),
+            }
+        filtro_qs = request.GET.copy()
+        filtro_qs.pop('ver', None)
+        return TemplateResponse(request, 'admin/comunicacion/chat.html', {
+            **self.admin_site.each_context(request),
+            'opts': self.opts,
+            'title': conv.nombre or conv.telefono if conv else 'Conversaciones',
+            'chats': chats,
+            'abierta': abierta,
+            'pestana': pestana,
+            'pestanas': [(k, v[0]) for k, v in PESTANAS_BANDEJA.items()],
+            'esperan': ConversacionWhatsApp.objects.filter(requiere_humano=True).count(),
+            'q': q,
+            'url_lista': reverse('admin:comunicacion_conversacionwhatsapp_changelist'),
+            'url_tablero': None if es_vendedor(request.user) else reverse('admin:comunicacion_tablero_agente'),
+            'url_tabla': reverse('admin:comunicacion_conversacionwhatsapp_tabla'),
+        })
+
+    def _chats(self, request, pestana, q, ahora):
+        ultimo = MensajeWhatsApp.objects.filter(conversacion=OuterRef('pk')).order_by('-created_at', '-id')
+        qs = self.get_queryset(request).select_related('cliente').annotate(
+            ultimo_texto=Subquery(ultimo.values('texto')[:1]),
+            ultima_direccion=Subquery(ultimo.values('direccion')[:1]),
+        )
+        filtro = PESTANAS_BANDEJA[pestana][1]
+        if filtro == 'humano':
+            qs = qs.filter(requiere_humano=True)
+        elif filtro == 'pausa':
+            qs = qs.filter(requiere_humano=False, pausado_hasta__gt=ahora)
+        if q:
+            qs = qs.filter(Q(nombre__icontains=q) | Q(telefono__icontains=q) | Q(cliente__nombre__icontains=q)
+                           | Q(mensajes__texto__icontains=q)).distinct()
+        chats = []
+        for c in qs.order_by('-ultimo_mensaje')[:CHATS_EN_BANDEJA]:
+            clave, texto, _ = estado_chat(c, ahora)
+            chats.append({'conv': c, 'estado': clave, 'estado_texto': texto})
+        return chats
+
+    @staticmethod
+    def _mensajes_con_dia(conv):
+        """Mensajes en orden con la fecha local, para los separadores de día del chat."""
+        mensajes = list(conv.mensajes.select_related('enviado_por').order_by('created_at', 'id'))
+        for m in mensajes:
+            m.local = timezone.localtime(m.created_at)
+        return mensajes
+
+    def _accion_chat(self, request, conv):
+        if not self.has_change_permission(request, conv):
+            raise PermissionDenied
+        url = reverse('admin:comunicacion_conversacionwhatsapp_change', args=[conv.pk])
+        if request.GET.urlencode():
+            url = f'{url}?{request.GET.urlencode()}'
+        accion = request.POST.get('accion')
+        if accion == 'enviar':
+            try:
+                services_agente.responder_como_persona(conv, request.POST.get('texto', ''), request.user)
+            except (services_agente.VentanaCerrada, ValueError) as e:
+                self.message_user(request, f'No se envió el mensaje: {e}', level=messages.ERROR)
+        elif accion == 'pausar':
+            hasta = services_agente.pausar_agente(conv, request.user)
+            self.message_user(request, f"Kooxi en pausa hasta las {date_format(timezone.localtime(hasta), 'H:i')}. "
+                                       'Tú contestas este chat.')
+        elif accion == 'reactivar':
+            services_agente.reactivar_agente(conv, request.user)
+            self.message_user(request, 'Kooxi vuelve a contestar este chat.')
+        return redirect(url)
+
+    # ─────────────── Tabla clásica (`tabla/`) ───────────────
 
     @admin.display(description='Último mensaje', ordering='ultimo_mensaje')
     def ultimo_display(self, obj):
@@ -172,33 +320,15 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
 
     @admin.display(description='Agente')
     def estado_badge(self, obj):
-        if obj.requiere_humano:
-            return ui.badge('Requiere humano', ui.ERROR)
-        if obj.agente_en_pausa():
-            return ui.badge('En pausa', ui.ALERTA)
-        return ui.badge('Contestando', ui.EXITO)
-
-    def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
-        if change and 'requiere_humano' in form.changed_data and not obj.requiere_humano:
-            resolver_de_objeto(obj, request.user)
-        texto = form.cleaned_data.get('responder')
-        if not texto:
-            return
-        try:
-            services_agente.responder_como_persona(obj, texto, request.user)
-        except (services_agente.VentanaCerrada, ValueError) as e:
-            self.message_user(request, f'No se envió la respuesta: {e}', level=messages.ERROR)
-        else:
-            self.message_user(request, 'Respuesta enviada por WhatsApp; el agente queda en pausa.')
+        _, texto, tono = estado_chat(obj)
+        return ui.badge(texto, tono)
 
     @admin.action(description='Reactivar el agente en las seleccionadas')
     def reactivar_agente(self, request, queryset):
         convs = list(queryset)
-        n = queryset.update(requiere_humano=False, motivo_humano='', pausado_hasta=None)
         for conv in convs:
-            resolver_de_objeto(conv, request.user)
-        self.message_user(request, f'Agente reactivado en {n} conversación(es).')
+            services_agente.reactivar_agente(conv, request.user)
+        self.message_user(request, f'Agente reactivado en {len(convs)} conversación(es).')
 
 
 @admin.register(BajaWhatsApp)

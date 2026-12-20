@@ -90,7 +90,7 @@ class OrigenAnuncioTest(TestCase):
         services_agente.recibir_mensaje(telefono='525555550098', nombre='Eva', texto='Hola', wamid='w3')
         usuario = User.objects.create_superuser('dir2a', 'd@example.com', 'x')
         login_superuser_con_totp(self.client, usuario)
-        url = reverse('admin:comunicacion_conversacionwhatsapp_changelist')
+        url = reverse('admin:comunicacion_conversacionwhatsapp_tabla')
         for filtro, esperado in (('_con', 1), ('_sin', 1), ('120230001', 1), ('', 2)):
             resp = self.client.get(url, {'origen': filtro} if filtro else {})
             self.assertEqual(resp.status_code, 200)

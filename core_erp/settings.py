@@ -993,7 +993,9 @@ JAZZMIN_SETTINGS = {
             "name": "Kooxi",
             "url": "admin:comunicacion_tablero_agente",
             "icon": "fas fa-robot",
-            "permissions": ["comunicacion.view_conversacionwhatsapp"],
+            # view_mensajewhatsapp y no la de conversaciones: la vendedora atiende
+            # chats pero no ve el tablero (trae costos de la IA).
+            "permissions": ["comunicacion.view_mensajewhatsapp"],
         }],
         "contabilidad": [{
             "name": "Cobertura",

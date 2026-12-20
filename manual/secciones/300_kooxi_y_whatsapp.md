@@ -24,9 +24,14 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 
 Cuando el cliente lo pide, cuando hay una queja o cuando Kooxi no sabe qué contestar. El cliente recibe un aviso de espera y tú recibes un aviso por WhatsApp con su nombre, teléfono y motivo.
 
-1. Cuando te llegue el aviso, toca **Tomar** (si trae botones) o abre **Comunicación → Conversaciones** y busca el chat.
-2. Contesta desde el campo **Responder** de la conversación. Solo funciona dentro de las 24 horas desde el último mensaje del cliente.
-3. Mientras la conversación esté en *Requiere humano*, Kooxi no contesta.
+1. Cuando te llegue el aviso, toca **Tomar** (si trae botones) o abre **Comunicación → Conversaciones**. Se ve como WhatsApp: los chats a la izquierda y la conversación a la derecha. La pestaña **Te esperan** junta a los clientes que pidieron una persona (punto rojo).
+2. Abre el chat y escribe en la caja de abajo. **Enter** envía; **Shift + Enter** hace un salto de línea. Solo puedes escribir dentro de las 24 horas desde el último mensaje del cliente; fuera de ese plazo la caja se cierra y te lo dice.
+3. Al contestar, Kooxi se pausa sola en ese chat por unas horas para no encimarse contigo.
+4. Arriba del chat hay **un solo botón** para el estado de Kooxi:
+   - **Pausar a Kooxi y contestar yo** cuando quieras tomar el chat antes de escribir.
+   - **Que Kooxi vuelva a contestar** cuando termines. Quita la pausa y el aviso de *te espera una persona* de una vez.
+
+Las burbujas de la derecha son de Kooxi (azul) o del equipo (verde, con el nombre de quien contestó). El chat se actualiza solo cada pocos segundos.
 
 :::nota
 Si nadie le escribe al cliente en 24 horas, Kooxi retoma la conversación sola. No dejes pasar un aviso: el cliente ya esperó.
