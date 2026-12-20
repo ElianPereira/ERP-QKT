@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div class="qkt-pagina qkt-pagina--angosta">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-money-check-alt" aria-hidden="true"></i> {{ title }}</h1>
+        <p class="qkt-pagina__intro">
+            Marca la línea como pagada y genera la póliza del pago (ISR a pagos provisionales, IVA contra el
+            trasladado, recargos como no deducibles y la salida del banco).
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="qkt-panel">
+        <div class="qkt-panel__cuerpo">
+            {% csrf_token %}
+            {% if linea %}
+            <div class="qkt-datos">
+                <div class="qkt-dato"><span class="qkt-dato__label">Línea de captura</span><span class="qkt-dato__valor qkt-codigo">{{ linea.linea_legible }}</span></div>
+                <div class="qkt-dato"><span class="qkt-dato__label">Importe</span><span class="qkt-dato__valor">${{ linea.importe }}</span></div>
+                <div class="qkt-dato"><span class="qkt-dato__label">Vigente hasta</span><span class="qkt-dato__valor">{{ linea.vigencia|date:"d/m/Y"|default:"—" }}</span></div>
+            </div>
+            {% endif %}
+            {% if form.non_field_errors %}<div class="qkt-aviso qkt-aviso--error">{{ form.non_field_errors }}</div>{% endif %}
+            {% for campo in form %}
+            <div class="qkt-campo">
+                <label class="qkt-campo__label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% if campo.errors %}<div class="qkt-campo__error">{{ campo.errors|join:" " }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="qkt-botonera">
+                <button type="submit" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se registrará el pago y su póliza. ¿Continuar?"><i class="fas fa-check" aria-hidden="true"></i> Registrar pago</button>
+                <a href="{{ volver }}" class="qkt-btn qkt-btn--secundario">Cancelar</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div class="qkt-pagina qkt-pagina--angosta">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-upload" aria-hidden="true"></i> Subir acuse del SAT</h1>
+        <p class="qkt-pagina__intro">
+            El acuse de la declaración mensual (o la línea de captura nueva que manda el contador). Se lee solo:
+            periodo, conceptos, línea de captura, importe y vigencia; la línea y el importe se confirman con el
+            código de barras del acuse.
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="qkt-panel">
+        <div class="qkt-panel__cuerpo">
+            {% csrf_token %}
+            <div class="qkt-aviso qkt-aviso--info">
+                <span class="qkt-aviso__titulo">Lo normal es que llegue solo</span>
+                El contador manda el acuse a <b class="qkt-codigo">impuestos@quintakooxtanil.com</b> y se registra
+                sin pasar por aquí. Usa esta pantalla para uno que llegó a otro correo.
+            </div>
+
+            <label class="qkt-zona-carga" for="id_acuse">
+                <i class="fas fa-cloud-upload-alt qkt-zona-carga__icono" aria-hidden="true"></i>
+                <span class="qkt-zona-carga__titulo">Elige o arrastra aquí el PDF</span>
+                <span class="qkt-zona-carga__sub">Máximo 15 MB</span>
+                <span class="qkt-zona-carga__conteo" aria-live="polite"></span>
+                <input type="file" name="acuse" id="id_acuse" accept=".pdf,application/pdf" required>
+            </label>
+
+            <div class="qkt-botonera">
+                <button type="submit" class="qkt-btn qkt-btn--primario"><i class="fas fa-cogs" aria-hidden="true"></i> Registrar</button>
+                <a href="{{ volver }}" class="qkt-btn qkt-btn--secundario">Cancelar</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

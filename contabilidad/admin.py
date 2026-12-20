@@ -1325,5 +1325,6 @@ from . import (
     admin_abonos,  # noqa: E402,F401 -- abonos de clientes identificados por folio
     admin_caja,  # noqa: E402,F401 -- arqueos de caja
     admin_estados_correo,  # noqa: E402,F401 -- bitácora del estado de cuenta por correo
+    admin_impuestos,  # noqa: E402,F401 -- declaraciones de impuestos y líneas de captura
     admin_sat,  # noqa: E402,F401 -- registra los admins de la descarga masiva del SAT
 )

@@ -12,6 +12,9 @@
  *      verificación DKIM/DMARC de abajo; vuelve a quitarla en cuanto funcione).
  *   3. Email → Email Routing → Routes → estados@quintakooxtanil.com →
  *      acción «Send to a Worker» → este Worker.
+ *   4. Acuses de impuestos: otra ruta, impuestos@quintakooxtanil.com → «Send to a Worker» → este mismo
+ *      Worker. Aquí no se filtra por remitente (el ERP solo acepta al contador activo y a Dirección):
+ *      solo se exige DKIM/DMARC válido del dominio del From y se manda a la ruta de impuestos.
  *
  * Qué hace: si el From (el real del mensaje, no el del sobre de Gmail) no está en
  * BBVA_REMITENTES, o si el correo no pasó DKIM/DMARC alineado con el dominio de ese From,
@@ -20,6 +23,7 @@
  * el número de cuenta y que el archivo sea un estado de cuenta.
  */
 const RUTA = '/api/contabilidad/estados-cuenta/correo/';
+const RUTA_IMPUESTOS = '/api/contabilidad/impuestos/correo/';
 const MAX_BYTES = 15 * 1024 * 1024;
 
 // Gmail anota el resultado de su verificación del remitente original en Authentication-Results.
@@ -51,21 +55,28 @@ async function firmar(secreto, timestamp, cuerpo) {
 
 export default {
   async email(message, env) {
-    const permitidos = (env.BBVA_REMITENTES || '').split(',').map((r) => r.trim().toLowerCase()).filter(Boolean);
-    // Gmail reenvía con su propio sobre: el remitente de BBVA está en la cabecera From.
     const from = direccion(message.headers.get('from'));
-    if (!permitidos.length || !permitidos.includes(from)) {
-      return; // no es de BBVA: se descarta sin avisar
-    }
-    if ((env.BBVA_AUTENTICACION || '').toLowerCase() !== 'no' && !autenticado(message.headers, from)) {
-      return; // From de BBVA pero sin DKIM/DMARC válido: probable suplantación
+    const impuestos = (message.to || '').toLowerCase().startsWith('impuestos@');
+    if (impuestos) {
+      if (!autenticado(message.headers, from)) {
+        return; // sin DKIM/DMARC válido del dominio del From: probable suplantación
+      }
+    } else {
+      const permitidos = (env.BBVA_REMITENTES || '').split(',').map((r) => r.trim().toLowerCase()).filter(Boolean);
+      // Gmail reenvía con su propio sobre: el remitente de BBVA está en la cabecera From.
+      if (!permitidos.length || !permitidos.includes(from)) {
+        return; // no es de BBVA: se descarta sin avisar
+      }
+      if ((env.BBVA_AUTENTICACION || '').toLowerCase() !== 'no' && !autenticado(message.headers, from)) {
+        return; // From de BBVA pero sin DKIM/DMARC válido: probable suplantación
+      }
     }
     if (message.rawSize > MAX_BYTES) {
       throw new Error('Correo demasiado grande'); // Cloudflare rebota el mensaje
     }
     const cuerpo = new Uint8Array(await new Response(message.raw).arrayBuffer());
     const timestamp = Math.floor(Date.now() / 1000).toString();
-    const respuesta = await fetch(env.ERP_URL.replace(/\/$/, '') + RUTA, {
+    const respuesta = await fetch(env.ERP_URL.replace(/\/$/, '') + (impuestos ? RUTA_IMPUESTOS : RUTA), {
       method: 'POST',
       headers: {
         'Content-Type': 'message/rfc822',

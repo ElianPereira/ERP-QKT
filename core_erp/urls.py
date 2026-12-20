@@ -55,6 +55,7 @@ from comercial.views_portal import (
 )
 from comunicacion.views_whatsapp import whatsapp_webhook
 from contabilidad.views_estados_correo import estado_cuenta_correo_webhook
+from contabilidad.views_impuestos_correo import impuestos_correo_webhook
 from core_erp.descargas import descargar_archivo_privado
 from core_erp.ratelimit import _client_ip, login_bloqueado
 from core_erp.views_csp import csp_report
@@ -163,6 +164,7 @@ urlpatterns = [
     path('api/nomina/sync-jibble/', webhook_sync_jibble, name='webhook_sync_jibble'),
     path('api/whatsapp/webhook/', whatsapp_webhook, name='whatsapp_webhook'),
     path('api/contabilidad/estados-cuenta/correo/', estado_cuenta_correo_webhook, name='estado_cuenta_correo_webhook'),
+    path('api/contabilidad/impuestos/correo/', impuestos_correo_webhook, name='impuestos_correo_webhook'),
 
     #---- CXC VISUALIZACION---
     path('admin/cartera/', ver_cartera_cxc, name='cartera_cxc'),

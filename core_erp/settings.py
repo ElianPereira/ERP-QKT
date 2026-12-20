@@ -677,6 +677,8 @@ JAZZMIN_SETTINGS = {
         "contabilidad.abonoidentificado":   "fas fa-hand-holding-usd",
         "contabilidad.polizaeliminada":     "fas fa-trash-alt",
         "contabilidad.arqueocaja":          "fas fa-cash-register",
+        "contabilidad.declaracionimpuesto": "fas fa-landmark",
+        "contabilidad.correoimpuesto":      "fas fa-inbox",
 
         # LEGAL
         "legal":                            "fas fa-gavel",
@@ -847,6 +849,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.cuentacontable",
         "contabilidad.movimientocontable",
         "contabilidad.conciliacionbancaria",
+        "contabilidad.declaracionimpuesto",
         "contabilidad.cuentabancaria",
         "contabilidad.arqueocaja",
         "contabilidad.unidadnegocio",
@@ -855,6 +858,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.solicituddescargasat",
         "contabilidad.cfdisat",
         "contabilidad.correoestadocuenta",
+        "contabilidad.correoimpuesto",
         "contabilidad.abonoidentificado",
 
         # === NÓMINA ===

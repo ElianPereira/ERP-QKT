@@ -37,7 +37,7 @@ from django.utils.formats import date_format
 
 from comercial import services_cancelacion, services_ordenes_wa, services_terminal
 from comercial import services_consentimiento as consentimiento
-from contabilidad import services_abonos
+from contabilidad import services_abonos, services_impuestos
 from core_erp import contadores, segundo_plano
 from cumplimiento import services_renovacion
 from operaciones.services import es_listo, marcar_listo
@@ -663,6 +663,12 @@ def _atender_pendientes(conversacion_id: int) -> None:
         if respuesta:
             _enviar_automatico(conv, respuesta)
         pendientes.remove(m)
+    # Pago de impuestos (`imp:<id>:ok`, «Ya la pagué»): solo el teléfono activo de Dirección.
+    for m in [m for m in pendientes if services_impuestos.es_boton(m.texto)]:
+        respuesta = services_impuestos.atender_boton(conv.telefono, m.texto)
+        if respuesta:
+            _enviar_automatico(conv, respuesta)
+        pendientes.remove(m)
     # Cierre de trámites de cumplimiento: botón `vig:<id>:ok` y el documento nuevo de Dirección.
     for m in [m for m in pendientes if services_renovacion.es_boton(m.texto)]:
         respuesta = services_renovacion.atender_boton(conv.telefono, m.texto)
@@ -813,9 +819,12 @@ def _atender_direccion(conv, mensajes) -> None:
 
 
 def _atender_archivo(conv, mensaje) -> Optional[str]:
-    """Foto o PDF de un responsable del directorio. Nunca llega al agente: es el
-    documento nuevo de un trámite (Dirección) o evidencia de daños (inspección)."""
+    """Foto o PDF de un responsable del directorio. Nunca llega al agente: es el comprobante
+    del pago de impuestos, el documento nuevo de un trámite (Dirección) o evidencia de daños."""
     try:
+        atendido, respuesta = services_impuestos.recibir_comprobante(conv.telefono, mensaje.media_id, mensaje.texto)
+        if atendido:
+            return respuesta
         atendido, respuesta = services_renovacion.recibir_documento(conv.telefono, mensaje.media_id, mensaje.texto)
         if atendido:
             return respuesta

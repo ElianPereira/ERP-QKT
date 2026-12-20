@@ -43,3 +43,6 @@ lxml
 # Estado de cuenta BBVA por correo: ZIP con contraseña (AES) y firma DKIM del banco.
 pyzipper
 dkimpy
+
+# Acuse de impuestos del SAT: línea de captura e importe desde el código de barras.
+zxing-cpp

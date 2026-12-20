@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+    {% if perms.contabilidad.add_declaracionimpuesto %}
+    <a href="subir/" class="qkt-btn qkt-btn--secundario"><i class="fas fa-upload" aria-hidden="true"></i> Subir acuse</a>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}
