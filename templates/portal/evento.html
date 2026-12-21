@@ -585,6 +585,12 @@
                 <a href="{% url 'portal_descargar_cotizacion' portal.token %}" class="btn btn-green" target="_blank">
                     <i class="fas fa-file-pdf"></i> Cotización PDF
                 </a>
+                {% if cotizacion.tipo_servicio == 'EVENTO' or cotizacion.tipo_servicio == 'PASADIA' %}
+                {# noreferrer: la dirección del portal lleva el token. #}
+                <a href="{% if cotizacion.tipo_servicio == 'EVENTO' %}{% url 'catalogo' 'eventos' %}{% else %}{% url 'catalogo' 'pasadia' %}{% endif %}" class="btn btn-outline" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-book-open"></i> Catálogo de {% if cotizacion.tipo_servicio == 'EVENTO' %}Eventos{% else %}Pasadía{% endif %}
+                </a>
+                {% endif %}
                 {% if parcialidades %}
                 <a href="{% url 'portal_descargar_plan' portal.token %}" class="btn btn-outline" target="_blank">
                     <i class="fas fa-calendar-alt"></i> Plan de pagos PDF

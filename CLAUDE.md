@@ -296,6 +296,61 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **Catálogo público, Fase 4: enlaces** (Issue #563, PR #564; sin migración, sin zonas restringidas). «Catálogo» en el
+  menú (escritorio y celular) y el pie públicos (`templates/publico/_nav|_footer.html`, lleva a `/catalogo/eventos/`); el menú se
+  aprieta a ≤1180 y ≤1000 px para que el octavo enlace no choque con el botón de WhatsApp. Portal: botón «Catálogo de
+  Eventos/Pasadía» en *Documentos* según el servicio, con `rel="noreferrer"` (la URL del portal lleva el token). Kooxi:
+  `ver_opciones` de Evento y Pasadía trae `catalogo` (`pagina` y `pdf`, `herramientas_agente.URL_CATALOGO`) y el prompt pide
+  mandarlos cuando piden catálogo, lista de precios o PDF; evals `catalogo_evento` y `catalogo_pasadia_pdf` **sin correr contra el
+  modelo real** (el contenedor no tiene la llave). Manual: sección nueva `120_catalogo_publico.md` y una línea en la de Kooxi.
+  Las tarjetas de servicios de la landing siguen llevando al cotizador.
+
+- 2026-12-21 — **Catálogo público, Fase 3: PDF por servicio** (Issue #563, PR #564; sin zonas restringidas; migración
+  `comercial.0131`, aditiva: tabla `CatalogoPDF`, sin admin). `comercial/services_catalogo_pdf.publicar(servicio)` arma el PDF con
+  los mismos datos que la página (`armar_catalogo(..., foto=_Fotos())`) y la plantilla `templates/catalogo/catalogo_pdf.html`
+  (diseño C en A4: portada con la foto de la sección, pasos, cierre «Cotiza tu fecha»). **Nunca en una petición web**: lo corre
+  `generar_catalogo_pdf` cada 15 min en el programador y solo re-renderiza si cambia la huella (datos, nombres de fotos, fecha,
+  plantilla y `VERSION`); se publica en `default_storage` como `catalogo/QKT_Catalogo_<Servicio>_<huella12>.pdf` (otro nombre =
+  ninguna caché sirve uno viejo) y se borra el de hace dos versiones. `/catalogo/descargar/<servicio>/` (`require_safe`,
+  `rate_limit` 20/min) redirige solo a la ruta guardada en `CatalogoPDF`; sin PDF, a la página. El botón «Descargar PDF» de la barra
+  sale solo si ya existe. **`url_fetcher` restringido**: WeasyPrint solo lee `static/fonts|img` y las fotos que el servicio
+  registró (`qktimg:<n>`, por nombre en el storage con `core_erp.imagenes.nombre_variante`, nunca por URL); lo demás da
+  `ValueError`. **Las fotos van a JPEG** (1600 px, calidad 78) antes de incrustarse: con WebP el PDF de Eventos pesaba 10.6 MB y
+  así 0.9 MB. Fuentes nuevas en `static/fonts` (Cormorant 300/300i/400, Plex 300/500), recortadas al mismo juego de caracteres que
+  las existentes. Si cambia cómo se compone el PDF fuera de la plantilla, sube `VERSION` para que se regenere.
+
+- 2026-12-21 — **Catálogo público, Fase 2: páginas por servicio** (Issue #563, PR #564; sin migración, sin zonas
+  restringidas). `/catalogo/eventos/` y `/catalogo/pasadia/` (`comercial/views_catalogo.py`, `templates/catalogo/catalogo.html`,
+  `static/css/catalogo.css`, clases `cat-*`); `/catalogo/` lleva a Eventos y cualquier otro servicio (Hospedaje incluido) da 404.
+  **Fuente única**: `services_catalogo.armar_catalogo(servicio)` devuelve solo datos públicos (nombre, `descripcion_corta`, precio,
+  unidad, foto con `url_variante`), nunca el `Producto`; entra lo mismo que ofrece el cotizador (`visible_cotizador` + casilla del
+  servicio, sin `rol_cotizador`) y las líneas base por rol (renta + hora extra; Básico/Premium + persona extra). `precio_publico` =
+  `con_iva(sugerencia_precio())`, igual que el cotizador por producto. Un visible con precio $0.00 no sale y abre un pendiente
+  NORMAL a DIRECCION (`catalogo_sin_precio:<pk>`). El «qué incluye» de Básico/Premium vive en `reglas_eventos.DESCRIPCION_NIVEL_PASADIA`
+  y el cotizador ya lo lee de ahí (`json_script`), así los dos nunca dicen cosas distintas. Seguridad: `require_safe`, `rate_limit`
+  60/min, sin cookies ni CSRF (cacheable: `CACHE_PUBLICA` 300 s), CSP pública y Pixel (`_es_pagina_publica`/`_acepta_pixel` incluyen
+  `/catalogo`), todo autoescapado y la query string no se lee. Vista previa en el admin (`/admin/comercial/catalogo/`, menú
+  Comercial → «Catálogo», permiso `view_producto`): sin caché, `noindex` y lista de lo que no se publica y por qué. Sitemap con las dos
+  rutas. **Pendiente del propietario**: agregar `/catalogo/eventos/` y `/catalogo/pasadia/` a la *Cache Rule* de Cloudflare (sin eso el
+  origen responde igual, solo no se guarda en el borde).
+
+- 2026-12-21 — **Catálogo público, Fases 0 y 1** (Issue #563, PR #564; sin zonas restringidas; migración
+  `comercial.0130`, aditiva: campo `variantes` + validador en `ImagenLanding`, `EspacioLanding` y `Producto`).
+  Decisiones del propietario: un catálogo **por servicio** (Eventos y Pasadía; Hospedaje se retira del negocio, Issue
+  aparte), diseño C «Arma tu evento» (`docs/catalogo/boceto_c_*.html`), un solo interruptor (`visible_cotizador`).
+  **Base visual compartida**: `static/css/qkt_publico.css` + `templates/publico/_tokens|_nav|_footer|_wa_float.html`
+  (anclas con `{{ ancla_base }}`) y `static/css/landing.css`; la landing salió idéntica píxel por píxel a 390 y 1440 px
+  y con las mismas cabeceras (el HTML bajó de 68 a 44 KB). El cotizador conserva su CSS en línea.
+  **Imágenes públicas** (`core_erp/imagenes.py`): al subir solo JPEG/PNG/WebP (Pillow; nunca SVG), ≤10 MB, ≤8,000 px
+  por lado y ≤40 MP; se guardan sin EXIF/GPS (JPEG sin girar con `quality='keep'`: no engorda ni pierde) y, tras el
+  commit en el pool `general`, se escriben copias WebP 800/1600/2400 en `<carpeta>/variantes/`. En plantillas públicas
+  **nunca `imagen.url`**: `{{ registro|imagen_url:ANCHO }}` (`qkt_imagenes`); sin variantes devuelve el original.
+  Se retiró el filtro `cldn` (no-op desde la salida de Cloudinary). Las fotos anteriores las cubre
+  `generar_variantes_imagenes` (cada hora en el programador; sin pendientes no hace nada). Medido local con las fotos
+  reales: imágenes de la landing de 12.2 a 4.1 MB. Pruebas de variantes en `TestCase`: `captureOnCommitCallbacks`.
+  Hallazgos abiertos: la tarjeta de hospedaje del cotizador exhibe $962.66 sin ISH; precios con un centavo de más/menos
+  por guardar la base sin IVA a 2 decimales ($2,400.01); sin bitácora de precio anterior/nuevo de `Producto`.
+
 - 2026-12-21 — **CSP del portal activa y los referidos nunca se ganaban en producción.** Tras 3 días en Report-Only sin
   ninguna violación (1,208 visitas), `ERP_CSP_PORTAL_ACTIVO=True` en `web` (aprobado por el propietario); un pago real con
   3D Secure pasó sin reportes en `/csp-report/`. Ese pago destapó un bug: `referidos.ganar_por_cotizacion` hacía

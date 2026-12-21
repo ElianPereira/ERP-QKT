@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo de Eventos — Quinta Ko'ox Tanil</title><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"><style>:root{--verde:#2E7D32;--verde-d:#1B5E20;--amarillo:#F5C518;--amarillo-h:#E6B800;--oscuro:#2c2b28;--crema:#F7F7F4;--texto:#1A1A1A;--texto-s:#4A4A4A;--blanco:#fff;--borde:#e0e0d8;}*{margin:0;padding:0;box-sizing:border-box}body{font-family:"IBM Plex Sans",sans-serif;color:var(--texto);background:var(--blanco)}a{color:inherit}a:focus-visible{outline:2px solid var(--amarillo);outline-offset:2px}@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.bc{background:#7B1FA2;color:#fff;font-size:.7rem;text-align:center;padding:.3rem;position:relative;z-index:5}
+.hero{min-height:68vh;background-size:cover;background-position:center;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:0 6% 3.5rem;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(15,50,20,.95) 5%,rgba(27,94,32,.55) 55%,rgba(27,94,32,.25))}
+.hero>*{position:relative}
+.hnav{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:1.2rem 6%}
+.logo{font-family:"Cormorant Garamond",serif;color:var(--amarillo);font-size:1.3rem;text-decoration:none}.logo em{font-style:italic}
+.tabs{display:flex;gap:.4rem;background:rgba(255,255,255,.12);border-radius:40px;padding:.25rem;backdrop-filter:blur(8px)}
+.tabs a{color:#fff;text-decoration:none;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;padding:.55rem 1.1rem;border-radius:40px;min-height:40px;display:flex;align-items:center}
+.tabs a.on{background:var(--amarillo);color:var(--verde-d);font-weight:600}
+.hero small{font-size:.66rem;letter-spacing:.3em;text-transform:uppercase;color:var(--amarillo)}
+.hero h1{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:clamp(3rem,8vw,5.5rem);line-height:1;margin:.6rem 0}
+.hero p{font-weight:300;max-width:520px;color:rgba(255,255,255,.8)}
+.hero .vig{margin-top:1rem;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--amarillo)}
+.paso{padding:5rem 6%;max-width:1180px;margin:0 auto;display:grid;grid-template-columns:240px 1fr;gap:3rem}
+.paso+.paso{border-top:1px solid var(--borde)}
+.num{font-family:"Cormorant Garamond",serif;font-size:4.5rem;font-weight:300;color:var(--amarillo);line-height:1}
+.lado h2{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:2.1rem;color:var(--verde-d);line-height:1.1;margin:.4rem 0 .6rem}
+.lado p{font-size:.85rem;font-weight:300;color:var(--texto-s);line-height:1.7}
+.lado .ft{height:140px;border-radius:4px;background-size:cover;background-position:center;margin-top:1.2rem}
+.basecard{display:grid;grid-template-columns:1.1fr 1fr;border-radius:4px;overflow:hidden;background:var(--verde-d);color:#fff}
+.basecard .im{background-size:cover;background-position:center;min-height:260px}
+.basecard .tx{padding:2.2rem}
+.basecard h3{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:2rem}
+.basecard .pr{font-size:2rem;font-weight:600;color:var(--amarillo);font-variant-numeric:tabular-nums;margin:.6rem 0}.basecard .pr span{font-size:.85rem;font-weight:300;color:rgba(255,255,255,.75)}
+.basecard ul{list-style:none;font-weight:300;font-size:.85rem;line-height:2}.basecard li::before{content:"✓";color:var(--amarillo);margin-right:.6rem}
+.basecard .ex{font-size:.78rem;color:rgba(255,255,255,.7);margin-top:.8rem}
+.opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+.op{border:1px solid var(--borde);border-radius:4px;padding:1.3rem 1.3rem 1.1rem;display:flex;flex-direction:column;transition:border-color .2s,transform .2s;background:#fff}
+.op:hover{border-color:var(--verde);transform:translateY(-3px)}
+.op h3{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:1.3rem;color:var(--verde-d);line-height:1.15}
+.op p{font-size:.78rem;font-weight:300;color:var(--texto-s);margin:.4rem 0 1rem;flex:1}
+.op .pr{font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums}.op .u{font-size:.72rem;color:var(--texto-s)}
+.op .iva{font-size:.56rem;letter-spacing:.2em;text-transform:uppercase;color:var(--verde);margin-top:.3rem}
+.niveles{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.niv{border:1px solid var(--borde);border-radius:4px;padding:2rem;background:#fff}
+.niv.dest{background:var(--verde-d);color:#fff;border-color:var(--verde-d)}
+.niv small{font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--verde)}.niv.dest small{color:var(--amarillo)}
+.niv h3{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:2.2rem}
+.niv .pr{font-size:1.8rem;font-weight:600;font-variant-numeric:tabular-nums}.niv.dest .pr{color:var(--amarillo)}
+.niv .pr span{font-size:.8rem;font-weight:300;opacity:.75}
+.niv ul{list-style:none;font-size:.85rem;font-weight:300;line-height:2;margin-top:1rem}.niv li::before{content:"✓";color:var(--amarillo);margin-right:.6rem}
+.barra{position:sticky;bottom:0;background:rgba(27,94,32,.97);backdrop-filter:blur(10px);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 6%;z-index:10}
+.barra span{font-size:.78rem;font-weight:300;color:rgba(255,255,255,.8)}
+.barra .acc{display:flex;gap:.6rem}
+.btn{background:var(--amarillo);color:var(--verde-d);border-radius:40px;padding:.8rem 1.6rem;font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.btn2{border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:40px;padding:.8rem 1.4rem;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+footer{background:var(--oscuro);color:rgba(255,255,255,.55);text-align:center;font-size:.68rem;padding:2rem}
+@media(max-width:820px){.paso{grid-template-columns:1fr;gap:1.4rem;padding:3.2rem 6%}.lado .ft{display:none}.basecard,.niveles{grid-template-columns:1fr}.basecard .im{min-height:180px}.num{font-size:3rem}.barra span{display:none}.barra .acc{width:100%}.barra .btn{flex:1;text-align:center}.hnav{flex-direction:column;gap:.8rem}}
+</style></head><body>
+<div class="bc">BOCETO C «Arma tu evento» · Issue #563 · precios reales del ERP (21/12/2026) · fotos de relleno</div>
+<header class="hero" style="background-image:url(https://media.quintakooxtanil.com/landing/20241222_014958276_iOS.jpg)"><div class="hnav"><a class="logo" href="#">Quinta <em>Ko'ox Tanil</em></a><nav class="tabs" aria-label="Catálogos"><a href="#" class="on" aria-current=page>Eventos</a><a href="#" class="" >Pasadía</a></nav></div>
+<small>Catálogo</small><h1>Eventos</h1><p>Bodas, XV años, cumpleaños y eventos sociales. Hasta 150 personas.</p><div class="vig">Precios con IVA incluido · vigentes al 21/12/2026</div></header>
+<section class="paso" id="p1"><div class="lado"><div class="num">01</div><h2>La base</h2><p>Todo evento parte de la renta de la Quinta.</p>
+</div><div><div class="basecard"><div class="im" style="background-image:url(https://media.quintakooxtanil.com/landing/20241006_180635921_iOS.jpg)"></div><div class="tx"><h3>Renta de la Quinta</h3>
+<div class="pr">$4,000.00 <span>por evento</span></div><ul><li>6 horas de evento</li><li>Hasta 150 personas</li><li>Jardín, salón y estacionamiento</li></ul>
+<div class="ex">Hora adicional: $550.01 por hora</div></div></div></div></section><section class="paso" id="p2"><div class="lado"><div class="num">02</div><h2>Mobiliario</h2><p>Elige el estilo de tus mesas. El precio es por cada 10 invitados.</p>
+<div class="ft" style="background-image:url(https://media.quintakooxtanil.com/landing/20241222_022105859_iOS.jpg)"></div></div><div><div class="opciones"><article class="op"><h3>Paquete Esencial de Mobiliario</h3><p>Mesa y sillas para 10 invitados.</p><div><span class="pr">$300.00</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Paquete Básico de Mobiliario</h3><p>Mesa, sillas y mantelería para 10 invitados.</p><div><span class="pr">$1,500.00</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Paquete Tiffany de Mobiliario</h3><p>Mesa con sillas Tiffany para 10 invitados.</p><div><span class="pr">$1,800.00</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Paquete Crossback de Mobiliario</h3><p>Mesa de madera con sillas Crossback para 10 invitados.</p><div><span class="pr">$2,400.01</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Brincolín tipo castillo 4×4 m</h3><p>Inflable infantil rojo y azul.</p><div><span class="pr">$500.00</span> <span class="u">por evento</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Set de estimulación temprana</h3><p>Área de juego para los más pequeños.</p><div><span class="pr">$800.01</span> <span class="u">por evento</span></div><div class="iva">IVA incluido</div></article></div></div></section><section class="paso" id="p3"><div class="lado"><div class="num">03</div><h2>Alimentos</h2><p>Calculado por invitado.</p>
+<div class="ft" style="background-image:url(https://media.quintakooxtanil.com/landing/20240907_232239151_iOS_-_copia.jpg)"></div></div><div><div class="opciones"><article class="op"><h3>Taquiza y botanas</h3><p>Taquiza y botanas para 10 invitados.</p><div><span class="pr">$1,500.00</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article></div></div></section><section class="paso" id="p4"><div class="lado"><div class="num">04</div><h2>Bebidas</h2><p>Barra calculada por invitado y por la duración de tu evento.</p>
+<div class="ft" style="background-image:url(https://media.quintakooxtanil.com/landing/20241214_031206946_iOS.jpg)"></div></div><div><div class="opciones"><article class="op"><h3>Cerveza nacional</h3><p>Para 10 invitados.</p><div><span class="pr">$650.00</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Refrescos y mezcladores</h3><p>Para 10 invitados.</p><div><span class="pr">$900.00</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Licores nacionales</h3><p>Para 10 invitados.</p><div><span class="pr">$1,100.01</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Licores premium</h3><p>Para 10 invitados.</p><div><span class="pr">$2,000.01</span> <span class="u">por cada 10 personas</span></div><div class="iva">IVA incluido</div></article></div></div></section><section class="paso" id="p5"><div class="lado"><div class="num">05</div><h2>Servicios y extras</h2><p>Los detalles que completan tu celebración.</p>
+<div class="ft" style="background-image:url(https://media.quintakooxtanil.com/landing/20260405_211803824_iOS.jpg)"></div></div><div><div class="opciones"><article class="op"><h3>Servicio de mesero</h3><p>Personal de servicio para tu evento.</p><div><span class="pr">$700.01</span> <span class="u">por cada 20 personas</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Carrito de bolis</h3><p>Bolis de sabores surtidos.</p><div><span class="pr">$1,000.01</span> <span class="u">por evento</span></div><div class="iva">IVA incluido</div></article><article class="op"><h3>Set de mamparas doradas</h3><p>Para decorar (sin decoración incluida).</p><div><span class="pr">$500.00</span> <span class="u">por evento</span></div><div class="iva">IVA incluido</div></article></div></div></section>
+<div class="barra"><span>El total exacto depende de tus invitados, horario y fecha.</span><div class="acc"><a class="btn2" href="#">PDF</a><a class="btn" href="https://quintakooxtanil.com/cotizar/?servicio=EVENTO">Cotiza tu fecha</a></div></div>
+<footer>Quinta Ko'ox Tanil · Umán, Yucatán · WhatsApp 999 169 9191</footer></body></html>

@@ -997,6 +997,12 @@ JAZZMIN_SETTINGS = {
             # chats pero no ve el tablero (trae costos de la IA).
             "permissions": ["comunicacion.view_mensajewhatsapp"],
         }],
+        "comercial": [{
+            "name": "Catálogo",
+            "url": "catalogo_vista_previa",
+            "icon": "fas fa-book",
+            "permissions": ["comercial.view_producto"],
+        }],
         "contabilidad": [{
             "name": "Cobertura",
             "url": "contabilidad:panel_cobertura",

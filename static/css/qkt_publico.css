@@ -1,0 +1,102 @@
+/* Sistema visual público de Quinta Ko'ox Tanil (landing, catálogo). Inventario: docs/marca_publica.md.
+   Reglas extraídas tal cual del <style> de la landing (Issue #563, Fase 1); el cotizador conserva su copia. */
+:root{
+  --verde:#2E7D32;--verde-d:#1B5E20;--verde-h:#388E3C;
+  --amarillo:#F5C518;--amarillo-h:#E6B800;
+  --oscuro:#2c2b28;--crema:#F7F7F4;
+  --texto:#1A1A1A;--texto-s:#4A4A4A;--blanco:#FFFFFF;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:"IBM Plex Sans",sans-serif;color:var(--texto);background:var(--blanco);overflow-x:hidden;}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.2rem 5%;background:rgba(27,94,32,.94);backdrop-filter:blur(12px);transition:all .3s;}
+nav.scrolled{padding:.8rem 5%;background:rgba(27,94,32,.99);}
+.nav-logo{font-family:"Cormorant Garamond",serif;color:var(--amarillo);font-size:1.35rem;font-weight:400;letter-spacing:.04em;text-decoration:none;}
+.nav-logo em{font-style:italic;}
+.nav-links{display:flex;gap:2rem;list-style:none;}
+.nav-links a{color:rgba(255,255,255,.85);text-decoration:none;font-size:.75rem;font-weight:400;letter-spacing:.12em;text-transform:uppercase;transition:color .2s;}
+.nav-links a:hover{color:var(--amarillo);}
+.nav-wa{background:var(--amarillo);color:var(--verde-d);padding:.5rem 1.2rem;border-radius:40px;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:.4rem;transition:all .2s;}
+.nav-wa:hover{background:var(--amarillo-h);transform:translateY(-1px);}
+.menu-btn{display:none;background:none;border:none;cursor:pointer;padding:4px;}
+.menu-btn span{display:block;width:22px;height:1.5px;background:var(--amarillo);margin:5px 0;}
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%;position:relative;overflow:hidden;background-size:cover;background-position:center;}
+.hero-grad{position:absolute;inset:0;background:linear-gradient(160deg,rgba(27,94,32,.93) 0%,rgba(15,50,20,.82) 50%,rgba(27,94,32,.95) 100%);}
+.hero-orn{position:absolute;width:540px;height:540px;border:1px solid rgba(245,197,24,.07);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);animation:pulseOrn 8s ease-in-out infinite;z-index:1;}
+.hero-orn::before{content:"";position:absolute;inset:40px;border:1px solid rgba(245,197,24,.04);border-radius:50%;}
+@keyframes pulseOrn{0%,100%{opacity:.4;transform:translate(-50%,-50%) scale(1);}50%{opacity:.7;transform:translate(-50%,-50%) scale(1.03);}}
+.hero-c{position:relative;z-index:2;max-width:680px;}
+.hero-tag{display:inline-block;color:var(--amarillo);font-size:.68rem;font-weight:400;letter-spacing:.3em;text-transform:uppercase;margin-bottom:1.5rem;padding-bottom:.5rem;border-bottom:1px solid rgba(245,197,24,.3);}
+.hero h1{font-family:"Cormorant Garamond",serif;color:var(--blanco);font-size:clamp(3rem,8vw,6rem);font-weight:300;line-height:1.05;margin-bottom:.3rem;animation:fadeUp 1s ease both;}
+.hero h1 em{font-style:italic;color:var(--amarillo);}
+.hero-sub{font-family:"Cormorant Garamond",serif;color:rgba(255,255,255,.52);font-size:clamp(.85rem,2vw,1rem);font-weight:300;letter-spacing:.25em;text-transform:uppercase;margin-bottom:1.8rem;animation:fadeUp 1s .2s ease both;}
+.hero-desc{color:rgba(255,255,255,.7);font-size:.95rem;font-weight:300;line-height:1.85;max-width:460px;margin:0 auto 2.5rem;animation:fadeUp 1s .35s ease both;}
+.hero-ctas{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;animation:fadeUp 1s .5s ease both;}
+.btn-am{background:var(--amarillo);color:var(--verde-d);padding:.9rem 2.2rem;border-radius:40px;font-size:.76rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transition:all .25s;}
+.btn-am:hover{background:var(--amarillo-h);transform:translateY(-2px);box-shadow:0 8px 25px rgba(245,197,24,.28);}
+.btn-out{border:1px solid rgba(255,255,255,.38);color:var(--blanco);padding:.9rem 2.2rem;border-radius:40px;font-size:.76rem;font-weight:400;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transition:all .25s;}
+.btn-out:hover{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.07);}
+.hero-scroll{position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;animation:fadeUp 1s .8s ease both;color:rgba(255,255,255,.32);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;z-index:2;}
+.hero-sl{width:1px;height:38px;background:linear-gradient(to bottom,rgba(245,197,24,.55),transparent);animation:sl 2s ease-in-out infinite;}
+@keyframes sl{0%,100%{transform:scaleY(1);opacity:.55;}50%{transform:scaleY(1.3);opacity:1;}}
+section{padding:6rem 5%;}
+.stag{display:block;color:var(--verde);font-size:.64rem;font-weight:500;letter-spacing:.28em;text-transform:uppercase;margin-bottom:1rem;}
+.stitle{font-family:"Cormorant Garamond",serif;font-size:clamp(1.9rem,4vw,2.85rem);font-weight:300;line-height:1.2;color:var(--verde-d);margin-bottom:1.5rem;}
+.stitle em{font-style:italic;color:var(--verde);}
+.divider{width:46px;height:2px;background:linear-gradient(to right,var(--amarillo),transparent);margin:1.5rem 0;}
+.srv-hdr{text-align:center;max-width:520px;margin:0 auto 4rem;}
+.srv-hdr .divider{margin:1.5rem auto;}
+.srv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;max-width:1080px;margin:0 auto;}
+.srv-card{position:relative;border-radius:4px;overflow:hidden;cursor:pointer;transition:transform .3s ease;text-decoration:none;color:inherit;}
+.srv-card:hover{transform:translateY(-6px);}
+.srv-card:hover .srv-ov{opacity:1;}
+.srv-card:hover .srv-img{transform:scale(1.04);}
+.srv-wrap{height:420px;overflow:hidden;}
+.srv-img{width:100%;height:100%;transition:transform .5s ease;display:flex;align-items:flex-end;position:relative;background-size:cover;background-position:center;}
+.srv-img-grad{position:absolute;inset:0;background:linear-gradient(to top,rgba(27,94,32,.93) 0%,rgba(27,94,32,.35) 50%,transparent 100%);}
+.srv-pat{position:absolute;inset:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='17' fill='none' stroke='%23F5C518' stroke-width='0.7'/%3E%3C/svg%3E");}
+.srv-body{position:absolute;bottom:0;left:0;right:0;padding:2rem 1.8rem 1.8rem;z-index:2;}
+.srv-num{font-size:.64rem;font-weight:400;color:var(--amarillo);letter-spacing:.2em;display:block;margin-bottom:.4rem;}
+.srv-body h3{font-family:"Cormorant Garamond",serif;font-size:1.72rem;font-weight:300;color:var(--blanco);line-height:1.2;margin-bottom:.6rem;}
+.srv-body p{font-size:.79rem;font-weight:300;color:rgba(255,255,255,.73);line-height:1.65;margin-bottom:1.2rem;}
+.srv-lnk{display:inline-flex;align-items:center;gap:.5rem;color:var(--amarillo);font-size:.67rem;font-weight:500;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;transition:gap .2s;}
+.srv-lnk:hover{gap:.85rem;}
+.srv-ov{position:absolute;inset:0;border:2px solid rgba(245,197,24,.42);border-radius:4px;opacity:0;transition:opacity .3s;pointer-events:none;}
+.cta{background:var(--crema);text-align:center;padding:6rem 5%;position:relative;overflow:hidden;}
+.cta::before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border:1px solid rgba(46,125,50,.06);border-radius:50%;pointer-events:none;}
+.cta .stag{margin-bottom:1rem;}
+.cta .stitle{margin:0 auto 1rem;max-width:460px;}
+.cta-p{color:var(--texto-s);font-size:.95rem;font-weight:300;max-width:400px;margin:0 auto 2.5rem;line-height:1.8;}
+.cta-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+.btn-wa{background:#25D366;color:white;padding:1rem 2.2rem;border-radius:40px;font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;transition:all .25s;}
+.btn-wa:hover{background:#20bd5a;transform:translateY(-2px);box-shadow:0 8px 25px rgba(37,211,102,.28);}
+.btn-vd{background:var(--verde-d);color:var(--blanco);padding:1rem 2.2rem;border-radius:40px;font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:all .25s;}
+.btn-vd:hover{background:var(--verde);transform:translateY(-2px);}
+footer{background:var(--oscuro);color:rgba(255,255,255,.52);padding:3rem 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1.5rem;}
+.ft-logo{font-family:"Cormorant Garamond",serif;color:var(--amarillo);font-size:1.18rem;font-weight:300;}
+.ft-logo span{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:.57rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-top:.25rem;}
+.ft-links{display:flex;gap:1.5rem;flex-wrap:wrap;}
+.ft-links a{color:rgba(255,255,255,.42);text-decoration:none;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;transition:color .2s;}
+.ft-links a:hover{color:var(--amarillo);}
+.ft-soc{display:flex;gap:.7rem;}
+.soc-btn{width:33px;height:33px;border:1px solid rgba(255,255,255,.1);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s;text-decoration:none;}
+.soc-btn:hover{border-color:var(--amarillo);background:rgba(245,197,24,.1);}
+.soc-btn svg{width:13px;height:13px;fill:rgba(255,255,255,.48);}
+.ft-copy{width:100%;padding-top:1.5rem;border-top:1px solid rgba(255,255,255,.05);text-align:center;font-size:.63rem;letter-spacing:.05em;}
+.wa-float{position:fixed;bottom:2rem;right:2rem;z-index:200;width:54px;height:54px;background:#25D366;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(37,211,102,.38);text-decoration:none;transition:all .25s;animation:pwa 3s ease-in-out infinite;}
+.wa-float:hover{transform:scale(1.1);animation:none;}
+.wa-float svg{width:26px;height:26px;fill:white;}
+@keyframes pwa{0%,100%{box-shadow:0 4px 18px rgba(37,211,102,.38);}50%{box-shadow:0 4px 28px rgba(37,211,102,.6),0 0 0 7px rgba(37,211,102,.07);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+.mobile-nav{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:var(--verde-d);z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:2.5rem;}
+.mobile-nav.open{display:flex;}
+.mobile-nav a{font-family:"Cormorant Garamond",serif;font-size:1.9rem;font-weight:300;color:var(--blanco);text-decoration:none;transition:color .2s;}
+.mobile-nav a:hover{color:var(--amarillo);}
+.mn-close{position:absolute;top:1.5rem;right:5%;background:none;border:none;cursor:pointer;color:var(--amarillo);font-size:1.8rem;line-height:1;}
+@media (max-width:1180px){.nav-links{gap:1.1rem;}.nav-links a{letter-spacing:.06em;}}
+@media (max-width:1000px){.nav-links{gap:.8rem;}.nav-links a{font-size:.68rem;letter-spacing:.04em;}}
+@media (max-width:900px){.nav-links,.nav-wa{display:none;}.menu-btn{display:block;}.srv-grid{grid-template-columns:1fr;}.srv-wrap{height:300px;}.cta-wrap{flex-direction:column;}section{padding:4rem 5%;}footer{flex-direction:column;align-items:flex-start;}}
+@media (max-width:600px){.hero h1{font-size:2.6rem;}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--amarillo);outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}}

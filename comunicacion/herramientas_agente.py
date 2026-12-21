@@ -43,6 +43,14 @@ from comercial.views_cotizador import (
 logger = logging.getLogger(__name__)
 
 URL_COTIZADOR = 'https://quintakooxtanil.com/cotizar/'
+# Catálogo público por servicio (Issue #563): página en vivo y su PDF. Hospedaje no tiene.
+URL_CATALOGO = 'https://quintakooxtanil.com/catalogo/'
+SLUG_CATALOGO = {'EVENTO': 'eventos', 'PASADIA': 'pasadia'}
+
+
+def _catalogo(servicio):
+    slug = SLUG_CATALOGO[servicio]
+    return {'pagina': f'{URL_CATALOGO}{slug}/', 'pdf': f'{URL_CATALOGO}descargar/{slug}/'}
 # Entrada al portal con código + 4 dígitos: la salida de un enlace vencido.
 URL_PORTAL_ACCESO = 'https://quintakooxtanil.com/mi-evento/'
 SERVICIOS = ('EVENTO', 'PASADIA', 'HOSPEDAJE')
@@ -74,7 +82,8 @@ HERRAMIENTAS = [
             'Lista lo que se puede contratar de un servicio, con precio total IVA incluido '
             'y lo que incluye cada opción, tal como lo ofrece la Quinta: paquetes de '
             'evento y la renta del lugar sola, niveles de pasadía (Básico/Premium) o '
-            'habitaciones de hospedaje.'
+            'habitaciones de hospedaje. En Evento y Pasadía trae también el enlace a su '
+            'catálogo («catalogo»: página y PDF).'
         ),
         'input_schema': {
             'type': 'object',
@@ -475,6 +484,7 @@ def ver_opciones(servicio=None, personas=None):
                 f'{MIN_PERSONAS_PERSONALIZADO_EVENTO} personas; con menos, solo paquetes.'
             ),
             'cotizador_web': f'{URL_COTIZADOR}?servicio=EVENTO',
+            'catalogo': _catalogo('EVENTO'),
         }
 
     if servicio == 'PASADIA':
@@ -502,6 +512,7 @@ def ver_opciones(servicio=None, personas=None):
                 'una segunda); su precio se ve en el cotizador web.'
             ),
             'cotizador_web': f'{URL_COTIZADOR}?servicio=PASADIA',
+            'catalogo': _catalogo('PASADIA'),
         }
 
     if servicio == 'HOSPEDAJE':

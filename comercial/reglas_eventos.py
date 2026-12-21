@@ -25,3 +25,17 @@ MIN_PERSONAS_PERSONALIZADO_EVENTO = 31
 # (PERSONA_EXTRA_HOSPEDAJE), pero como máximo estas por habitación — 4 + 6 =
 # 10 por habitación, decisión del propietario, 2026-09-23.
 MAX_PERSONAS_EXTRA_POR_HABITACION = 6
+
+
+# Qué incluye cada nivel de Pasadía, copy del propietario. Lo muestran el
+# toggle Básico/Premium del cotizador y el catálogo público: un solo texto
+# para que nunca digan cosas distintas.
+DESCRIPCION_NIVEL_PASADIA = {
+    'BASICO': ('Uso de las instalaciones y la alberca de 11:00 a.m. a 7:00 p.m., mesas y sillas para '
+               '20 personas. De 21 a 30 personas se cobra un cargo por persona que incluye su mobiliario. '
+               'No incluye quedarse a dormir.'),
+    'PREMIUM': ('Todo lo de la Pasadía Básica más uso de día de una habitación, un brincolín y un '
+                'carrito de bolis con 25 piezas de sabores surtidos. Horario de 11:00 a.m. a 7:00 p.m., '
+                'mesas y sillas para 20 personas; de 21 a 30 personas se cobra un cargo por persona que '
+                'incluye su mobiliario. No incluye quedarse a dormir.'),
+}

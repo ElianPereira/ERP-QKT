@@ -12,6 +12,7 @@ from django.utils.timezone import now
 from comercial.choices import ModoDescuento, PosicionLanding
 from contabilidad.categorias_gasto import CATEGORIAS_GASTO
 from core_erp import impuestos
+from core_erp.imagenes import limpiar_subida, validar_imagen_publica
 from core_erp.storages_qkt import storage_privado, storage_privado_con_respaldo
 from facturacion.choices import RegimenFiscal, UsoCFDI
 
@@ -304,7 +305,30 @@ class RecetaSubProducto(models.Model):
     def subtotal_costo(self): return self.insumo.costo_unitario * self.cantidad
     def __str__(self): return f"{self.subproducto.nombre} <- {self.insumo.nombre}"
 
-class Producto(models.Model):
+
+class ImagenPublicaMixin(models.Model):
+    """Imagen que se sirve al público: se guarda sin metadatos y con versiones WebP ligeras
+    (`core_erp/imagenes.py`, Issue #563). `CAMPO_IMAGEN_PUBLICA` nombra el campo."""
+    CAMPO_IMAGEN_PUBLICA = 'imagen'
+    variantes = models.JSONField(default=dict, blank=True, editable=False, verbose_name='Versiones ligeras')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        campo = self.CAMPO_IMAGEN_PUBLICA
+        nueva = limpiar_subida(self, campo)
+        viejas = list((self.variantes or {}).values())
+        if nueva or not getattr(self, campo):
+            self.variantes = {}
+        super().save(*args, **kwargs)
+        if nueva:
+            from comercial.services_imagenes import programar_variantes
+            programar_variantes(self, campo, viejas)
+
+
+class Producto(ImagenPublicaMixin, models.Model):
+    CAMPO_IMAGEN_PUBLICA = 'imagen_promocional'
     ROL_COTIZADOR_CHOICES = [
         ('BASE_EVENTO', 'Base — Evento (se agrega solo)'),
         ('BASE_PASADIA', 'Base — Pasadía (obsoleto, ver Básico/Premium)'),
@@ -347,7 +371,8 @@ class Producto(models.Model):
         "Se guarda con 4 decimales (aunque el admin captura el precio con IVA a centavos) para que el round-trip "
         "con_iva(precio_venta_fijo) reproduzca exacto el importe capturado — ver core_erp/impuestos.py::sin_iva_preciso.",
     )
-    imagen_promocional = models.ImageField(upload_to='productos/', blank=True, null=True)
+    imagen_promocional = models.ImageField(upload_to='productos/', blank=True, null=True,
+                                           validators=[validar_imagen_publica])
     capacidad_base_hospedaje = models.PositiveIntegerField(
         default=4, verbose_name="Capacidad base (Hospedaje)",
         help_text=(
@@ -2511,7 +2536,7 @@ def _exigir_autorizacion_medios(obj, *alcances):
                           '. Regístrala en Marketing → Autorizaciones o deja el contenido inactivo.'})
 
 
-class ImagenLanding(models.Model):
+class ImagenLanding(ImagenPublicaMixin, models.Model):
     SECCION_CHOICES = [
         ('HERO', 'Banner principal'),
         ('NOSOTROS', 'Quiénes Somos'),
@@ -2533,7 +2558,7 @@ class ImagenLanding(models.Model):
         ('GENERAL', 'General'),
     ]
     seccion = models.CharField(max_length=20, choices=SECCION_CHOICES, verbose_name="Sección")
-    imagen = models.ImageField(upload_to='landing/', verbose_name="Imagen")
+    imagen = models.ImageField(upload_to='landing/', verbose_name="Imagen", validators=[validar_imagen_publica])
     posicion_vertical = models.CharField(
         max_length=10, choices=PosicionLanding.choices, default=PosicionLanding.CENTER,
         verbose_name="Enfoque vertical",
@@ -2601,9 +2626,9 @@ class TestimonioLanding(models.Model):
         return f"{self.nombre} — {self.evento}"
 
 
-class EspacioLanding(models.Model):
+class EspacioLanding(ImagenPublicaMixin, models.Model):
     nombre = models.CharField(max_length=100, verbose_name="Nombre del espacio")
-    imagen = models.ImageField(upload_to='landing/', verbose_name="Imagen")
+    imagen = models.ImageField(upload_to='landing/', verbose_name="Imagen", validators=[validar_imagen_publica])
     capacidad = models.CharField(max_length=80, verbose_name="Capacidad",
                                  help_text="Ej: Hasta 200 invitados")
     descripcion = models.CharField(max_length=200, blank=True, verbose_name="Descripción corta")
@@ -3331,3 +3356,28 @@ class SolicitudCancelacion(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} de COT-{self.cotizacion_id:03d}'
+
+
+class CatalogoPDF(models.Model):
+    """El PDF vigente del catálogo de un servicio (Issue #563, Fase 3).
+
+    Lo escribe solo `generar_catalogo_pdf` (programador, fuera de toda petición
+    web); `/catalogo/descargar/<servicio>/` redirige a `archivo`, una ruta que
+    guarda el servidor, nunca una que mande el visitante. `huella` resume los
+    datos y el diseño: si no cambian, no se vuelve a generar.
+    """
+    SERVICIOS = [('EVENTO', 'Eventos'), ('PASADIA', 'Pasadía')]
+
+    servicio = models.CharField(max_length=10, choices=SERVICIOS, unique=True, verbose_name='Servicio')
+    archivo = models.CharField(max_length=255, verbose_name='Archivo')
+    anterior = models.CharField(max_length=255, blank=True, verbose_name='Archivo anterior')
+    huella = models.CharField(max_length=64, verbose_name='Huella')
+    tamano = models.PositiveIntegerField(default=0, verbose_name='Tamaño (bytes)')
+    generado_en = models.DateTimeField(verbose_name='Generado el')
+
+    class Meta:
+        verbose_name = 'PDF del catálogo'
+        verbose_name_plural = 'Catálogos'
+
+    def __str__(self):
+        return f'Catálogo {self.get_servicio_display()} ({self.generado_en:%d/%m/%Y %H:%M})'

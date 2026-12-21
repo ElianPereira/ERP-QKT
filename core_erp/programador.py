@@ -159,6 +159,8 @@ TAREAS = (
           ('--comisiones',)),
     Tarea('sincronizar_resenas_google', 'sincronizar_resenas_google', diario('09:00'), 6 * HORA),
     Tarea('purgar_contadores', 'purgar_contadores', cada(60), 3 * HORA),
+    Tarea('generar_variantes_imagenes', 'generar_variantes_imagenes', cada(60), 3 * HORA),
+    Tarea('generar_catalogo_pdf', 'generar_catalogo_pdf', cada(15), 45 * MIN),
     Tarea('purgar_ejecuciones_cron', 'purgar_ejecuciones_cron', diario('03:30'), 12 * HORA),
     Tarea('purgar_sesiones', 'clearsessions', diario('03:40'), 12 * HORA),
 )
