@@ -13,7 +13,9 @@ from django.views.decorators.http import require_safe
 
 from core_erp.ratelimit import rate_limit
 
+from .models import CatalogoPDF
 from .services_catalogo import SERVICIOS, armar_catalogo
+from .services_catalogo_pdf import url_vigente
 
 DOMINIO_PUBLICO = 'https://quintakooxtanil.com'
 
@@ -27,6 +29,8 @@ def _contexto(servicio, **extra):
         'url_canonica': f"{DOMINIO_PUBLICO}{reverse('catalogo', args=[catalogo['slug']])}",
         # Anclas del menú y el pie apuntan a las secciones de la landing.
         'ancla_base': '/',
+        # El botón del PDF solo sale cuando el programador ya lo publicó.
+        'pdf': CatalogoPDF.objects.filter(servicio=catalogo['servicio']).first(),
     }
 
 
@@ -53,3 +57,17 @@ def catalogo_vista_previa(request):
     contexto = _contexto(clave, avisar=False)
     contexto['vista_previa'] = True
     return render(request, 'catalogo/catalogo.html', contexto)
+
+
+@require_safe
+@rate_limit(key='catalogo_descargar', limit=20, window=60)
+def catalogo_descargar(request, servicio):
+    """Lleva al PDF vigente. La dirección sale de `CatalogoPDF` (la escribe el
+    programador), nunca de algo que mande el visitante; sin PDF, a la página."""
+    clave = SERVICIOS.get(servicio)
+    if clave is None:
+        raise Http404
+    url = url_vigente(clave)
+    if not url:
+        return redirect('catalogo', servicio=servicio)
+    return redirect(url)

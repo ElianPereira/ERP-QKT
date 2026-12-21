@@ -120,14 +120,27 @@ def generar_variantes(modelo, pk, campo, viejas=()):
     return variantes
 
 
-def url_variante(obj, ancho, campo='imagen'):
-    """URL de la variante más chica que cubre `ancho`; sin variantes, la del original."""
+def nombre_variante(obj, ancho, campo='imagen'):
+    """`(storage, nombre)` de la variante más chica que cubre `ancho`; sin variantes, el original.
+
+    `None` si el registro no tiene imagen. El PDF del catálogo lo usa para leer
+    el archivo del storage sin pasar por una URL.
+    """
     archivo = getattr(obj, campo, None)
     if not archivo:
-        return ''
+        return None
     variantes = {int(k): v for k, v in (getattr(obj, 'variantes', None) or {}).items()}
     if not variantes:
-        return archivo.url
+        return archivo.storage, archivo.name
     cubren = [a for a in variantes if a >= int(ancho)]
     elegido = min(cubren) if cubren else max(variantes)
-    return archivo.storage.url(variantes[elegido])
+    return archivo.storage, variantes[elegido]
+
+
+def url_variante(obj, ancho, campo='imagen'):
+    """URL de la variante más chica que cubre `ancho`; sin variantes, la del original."""
+    ref = nombre_variante(obj, ancho, campo)
+    if ref is None:
+        return ''
+    storage, nombre = ref
+    return storage.url(nombre)

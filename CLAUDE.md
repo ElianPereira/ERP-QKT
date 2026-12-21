@@ -296,6 +296,20 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **Catálogo público, Fase 3: PDF por servicio** (Issue #563, PR #564; sin zonas restringidas; migración
+  `comercial.0131`, aditiva: tabla `CatalogoPDF`, sin admin). `comercial/services_catalogo_pdf.publicar(servicio)` arma el PDF con
+  los mismos datos que la página (`armar_catalogo(..., foto=_Fotos())`) y la plantilla `templates/catalogo/catalogo_pdf.html`
+  (diseño C en A4: portada con la foto de la sección, pasos, cierre «Cotiza tu fecha»). **Nunca en una petición web**: lo corre
+  `generar_catalogo_pdf` cada 15 min en el programador y solo re-renderiza si cambia la huella (datos, nombres de fotos, fecha,
+  plantilla y `VERSION`); se publica en `default_storage` como `catalogo/QKT_Catalogo_<Servicio>_<huella12>.pdf` (otro nombre =
+  ninguna caché sirve uno viejo) y se borra el de hace dos versiones. `/catalogo/descargar/<servicio>/` (`require_safe`,
+  `rate_limit` 20/min) redirige solo a la ruta guardada en `CatalogoPDF`; sin PDF, a la página. El botón «Descargar PDF» de la barra
+  sale solo si ya existe. **`url_fetcher` restringido**: WeasyPrint solo lee `static/fonts|img` y las fotos que el servicio
+  registró (`qktimg:<n>`, por nombre en el storage con `core_erp.imagenes.nombre_variante`, nunca por URL); lo demás da
+  `ValueError`. **Las fotos van a JPEG** (1600 px, calidad 78) antes de incrustarse: con WebP el PDF de Eventos pesaba 10.6 MB y
+  así 0.9 MB. Fuentes nuevas en `static/fonts` (Cormorant 300/300i/400, Plex 300/500), recortadas al mismo juego de caracteres que
+  las existentes. Si cambia cómo se compone el PDF fuera de la plantilla, sube `VERSION` para que se regenere.
+
 - 2026-12-21 — **Catálogo público, Fase 2: páginas por servicio** (Issue #563, PR #564; sin migración, sin zonas
   restringidas). `/catalogo/eventos/` y `/catalogo/pasadia/` (`comercial/views_catalogo.py`, `templates/catalogo/catalogo.html`,
   `static/css/catalogo.css`, clases `cat-*`); `/catalogo/` lleva a Eventos y cualquier otro servicio (Hospedaje incluido) da 404.

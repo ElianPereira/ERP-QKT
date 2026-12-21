@@ -20,7 +20,7 @@ from comercial.views import (
     vista_previa_contrato_propio,
 )
 from comercial.views_calendario import calendario_unificado, calendario_unificado_eventos
-from comercial.views_catalogo import catalogo_indice, catalogo_publico, catalogo_vista_previa
+from comercial.views_catalogo import catalogo_descargar, catalogo_indice, catalogo_publico, catalogo_vista_previa
 from comercial.views_cotizador import (
     api_csrf_cotizador,
     api_disponibilidad_fecha,
@@ -224,6 +224,7 @@ urlpatterns = [
 
     path('catalogo/', catalogo_indice, name='catalogo_indice'),
     path('catalogo/<slug:servicio>/', catalogo_publico, name='catalogo'),
+    path('catalogo/descargar/<slug:servicio>/', catalogo_descargar, name='catalogo_descargar'),
     path('cotizar/', cotizador_publico, name='cotizador_publico'),
     path('cotizar/enviar/', cotizador_enviar, name='cotizador_enviar'),
     path('api/cotizador/csrf/', api_csrf_cotizador, name='api_csrf_cotizador'),

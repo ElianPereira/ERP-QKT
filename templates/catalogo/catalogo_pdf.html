@@ -1,0 +1,176 @@
+{% load qkt_documentos %}<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<title>Catálogo de {{ catalogo.nombre }} — Quinta Ko'ox Tanil</title>
+<meta name="author" content="Quinta Ko'ox Tanil">
+<style>
+{# PDF del catálogo (Issue #563, Fase 3): diseño C de la página, compuesto para A4. #}
+@font-face{font-family:"Cormorant Garamond";font-weight:300;src:url("{{ fuentes }}/CormorantGaramond-300.woff");}
+@font-face{font-family:"Cormorant Garamond";font-weight:300;font-style:italic;src:url("{{ fuentes }}/CormorantGaramond-300-italic.woff");}
+@font-face{font-family:"Cormorant Garamond";font-weight:400;src:url("{{ fuentes }}/CormorantGaramond-400.woff");}
+@font-face{font-family:"Cormorant Garamond";font-weight:600;src:url("{{ fuentes }}/CormorantGaramond-600.woff");}
+@font-face{font-family:"IBM Plex Sans";font-weight:300;src:url("{{ fuentes }}/IBMPlexSans-300.woff");}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;src:url("{{ fuentes }}/IBMPlexSans-400.woff");}
+@font-face{font-family:"IBM Plex Sans";font-weight:500;src:url("{{ fuentes }}/IBMPlexSans-500.woff");}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;src:url("{{ fuentes }}/IBMPlexSans-600.woff");}
+
+@page{size:A4;margin:16mm 14mm 18mm;
+  @bottom-left{content:"Quinta Ko'ox Tanil · Catálogo de {{ catalogo.nombre }} · Precios con IVA incluido, vigentes al {{ catalogo.vigencia|date:'d/m/Y' }}";font:300 7pt "IBM Plex Sans";color:#4A4A4A;}
+  @bottom-right{content:counter(page) " / " counter(pages);font:300 7pt "IBM Plex Sans";color:#4A4A4A;}}
+@page portada{margin:0;@bottom-left{content:none;}@bottom-right{content:none;}}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"IBM Plex Sans",sans-serif;color:#1A1A1A;font-size:9pt;}
+a{color:inherit;text-decoration:none;}
+/* Nombre propio para todo lo que sigue a la portada: si no, hereda su página sin márgenes. */
+main{page:cuerpo;}
+.monto{font-weight:600;}
+.unidad{font-size:7.5pt;font-weight:300;color:#4A4A4A;}
+.iva{font-size:6pt;letter-spacing:.2em;text-transform:uppercase;color:#2E7D32;margin-top:1mm;}
+
+/* Portada */
+.portada{page:portada;height:297mm;position:relative;background-color:#1B5E20;color:#fff;background-size:cover;background-position:center;}
+.portada .velo{position:absolute;inset:0;background:linear-gradient(to top,rgba(15,50,20,.96) 8%,rgba(27,94,32,.55) 55%,rgba(27,94,32,.25));}
+.portada .marca{position:absolute;top:18mm;left:16mm;font-family:"Cormorant Garamond",serif;font-size:16pt;color:#F5C518;letter-spacing:.04em;}
+.portada .tx{position:absolute;left:16mm;right:16mm;bottom:24mm;}
+.portada small{font-size:7pt;letter-spacing:.3em;text-transform:uppercase;color:#F5C518;}
+.portada h1{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:58pt;line-height:1;margin:3mm 0;}
+.portada p{font-weight:300;font-size:11pt;line-height:1.6;color:rgba(255,255,255,.86);max-width:130mm;}
+.portada .vig{margin-top:6mm;font-size:6.5pt;letter-spacing:.24em;text-transform:uppercase;color:#F5C518;}
+.portada .contacto{margin-top:10mm;font-size:8.5pt;font-weight:300;color:rgba(255,255,255,.86);line-height:1.8;}
+
+/* Pasos */
+.paso{display:grid;grid-template-columns:38mm 1fr;gap:7mm;padding:7mm 0;border-top:.3mm solid #e0e0d8;}
+.paso:first-of-type{border-top:none;}
+.lado{break-inside:avoid;}
+.num{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:34pt;color:#F5C518;line-height:1;}
+.lado h2{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:18pt;color:#1B5E20;line-height:1.1;margin:1.5mm 0 2mm;}
+.lado p{font-size:8pt;font-weight:300;color:#4A4A4A;line-height:1.6;}
+
+.base{display:grid;grid-template-columns:1fr 1fr;background:#1B5E20;color:#fff;border-radius:1.2mm;overflow:hidden;break-inside:avoid;}
+.base.sin-foto{grid-template-columns:1fr;}
+.base img{width:100%;height:62mm;object-fit:cover;display:block;}
+.base .tx{padding:6mm;}
+.base h3{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:18pt;line-height:1.1;}
+.base .monto{display:block;font-size:17pt;color:#F5C518;margin:2mm 0;}
+.base .unidad,.base .ex,.base .desc{color:rgba(255,255,255,.8);}
+.base .iva{color:#F5C518;}
+.base ul{list-style:none;font-weight:300;line-height:1.9;margin-top:1mm;}
+.base li::before{content:"✓";color:#F5C518;margin-right:2mm;}
+.base .ex{font-size:8pt;margin-top:2mm;}
+.base .desc{font-weight:300;margin-bottom:1mm;}
+
+.niveles{display:grid;grid-template-columns:1fr 1fr;gap:4mm;}
+.nivel{border:.3mm solid #e0e0d8;border-radius:1.2mm;padding:6mm;break-inside:avoid;}
+.nivel h3{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:20pt;line-height:1.1;}
+.nivel .monto{display:block;font-size:15pt;margin-top:1.5mm;}
+.nivel p{font-weight:300;line-height:1.7;color:#4A4A4A;margin-top:3mm;}
+.nivel.dest{background:#1B5E20;color:#fff;border-color:#1B5E20;}
+.nivel.dest .monto,.nivel.dest .iva{color:#F5C518;}
+.nivel.dest .unidad,.nivel.dest p{color:rgba(255,255,255,.82);}
+.nota{font-size:8.5pt;color:#4A4A4A;margin-top:3mm;}
+
+.opciones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3.5mm;list-style:none;}
+.op{border:.3mm solid #e0e0d8;border-radius:1.2mm;overflow:hidden;break-inside:avoid;display:flex;flex-direction:column;}
+.op img{width:100%;height:32mm;object-fit:cover;display:block;}
+.op .cuerpo{padding:3.5mm;}
+.op h3{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:12pt;color:#1B5E20;line-height:1.15;}
+.op p{font-size:7.5pt;font-weight:300;color:#4A4A4A;line-height:1.5;margin-top:1mm;}
+.op .precio{margin-top:2.5mm;}
+.op .monto{font-size:10.5pt;}
+.op .unidad{display:block;}
+.op .aparte{font-size:7pt;color:#4A4A4A;margin-top:1mm;}
+
+.vacio{padding:20mm 0;text-align:center;color:#4A4A4A;}
+
+/* Cierre */
+.cierre{margin-top:6mm;background:#1B5E20;color:#fff;border-radius:1.2mm;padding:8mm;display:flex;justify-content:space-between;align-items:center;gap:6mm;break-inside:avoid;}
+.cierre h2{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:20pt;line-height:1.1;}
+.cierre p{font-weight:300;color:rgba(255,255,255,.85);margin-top:1.5mm;line-height:1.6;}
+.cierre .boton{background:#F5C518;color:#1B5E20;font-weight:600;font-size:8pt;letter-spacing:.06em;text-transform:uppercase;padding:3mm 6mm;border-radius:10mm;white-space:nowrap;}
+.legal{font-size:7pt;font-weight:300;color:#4A4A4A;margin-top:4mm;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<section class="portada"{% if catalogo.hero.url %} style="background-image:url('{{ catalogo.hero.url }}');background-position:center {{ catalogo.hero.posicion }};"{% endif %}>
+  <div class="velo"></div>
+  <div class="marca">Quinta Ko'ox Tanil</div>
+  <div class="tx">
+    <small>Catálogo</small>
+    <h1>{{ catalogo.nombre }}</h1>
+    <p>{{ catalogo.subtitulo }}</p>
+    <div class="vig">Precios con IVA incluido · vigentes al {{ catalogo.vigencia|date:"d/m/Y" }}</div>
+    <div class="contacto">WhatsApp {{ whatsapp }} · {{ email }}<br>{{ domicilio }}<br><a href="{{ url_pagina }}">{{ url_pagina }}</a></div>
+  </div>
+</section>
+
+<main>
+{% for paso in catalogo.pasos %}
+<section class="paso">
+  <div class="lado">
+    <div class="num">{{ paso.numero }}</div>
+    <h2>{{ paso.titulo }}</h2>
+    {% if paso.intro %}<p>{{ paso.intro }}</p>{% endif %}
+  </div>
+  <div>
+  {% if paso.tipo == 'base' %}{% with b=paso.base %}
+    <div class="base{% if not b.foto %} sin-foto{% endif %}">
+      {% if b.foto %}<img src="{{ b.foto }}" alt="">{% endif %}
+      <div class="tx">
+        <h3>{{ b.nombre }}</h3>
+        <span class="monto">{{ b.precio|moneda }} <span class="unidad">{{ b.unidad }}</span></span>
+        {% if b.descripcion %}<p class="desc">{{ b.descripcion }}</p>{% endif %}
+        <ul>{% for punto in b.puntos %}<li>{{ punto }}</li>{% endfor %}</ul>
+        {% if b.adicional %}<div class="ex">{{ b.adicional.nombre }}: {{ b.adicional.precio|moneda }} {{ b.adicional.unidad }}</div>{% endif %}
+        <div class="iva">IVA incluido</div>
+      </div>
+    </div>
+  {% endwith %}{% elif paso.tipo == 'niveles' %}
+    <div class="niveles">
+      {% for n in paso.niveles %}
+      <div class="nivel{% if n.destacado %} dest{% endif %}">
+        <h3>{{ n.nivel }}</h3>
+        <span class="monto">{{ n.precio|moneda }} <span class="unidad">{{ n.unidad }}</span></span>
+        <div class="iva">IVA incluido</div>
+        <p>{{ n.incluye }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% if paso.persona_extra %}<p class="nota">{{ paso.persona_extra.texto }}: <strong class="monto">{{ paso.persona_extra.precio|moneda }}</strong> {{ paso.persona_extra.unidad }}.</p>{% endif %}
+  {% else %}
+    <ul class="opciones">
+      {% for op in paso.productos %}
+      <li class="op">
+        {% if op.foto %}<img src="{{ op.foto }}" alt="">{% endif %}
+        <div class="cuerpo">
+          <h3>{{ op.nombre }}</h3>
+          {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% endif %}
+          <div class="precio">
+            <span class="monto">{{ op.precio|moneda }}</span> <span class="unidad">{{ op.unidad }}</span>
+            {% for a in op.aparte %}<div class="aparte">Más {{ a.nombre }}: {{ a.precio|moneda }} una vez por evento</div>{% endfor %}
+            <div class="iva">IVA incluido</div>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  </div>
+</section>
+{% empty %}
+<p class="vacio">Estamos actualizando este catálogo. Escríbenos por WhatsApp al {{ whatsapp }} y te compartimos los precios.</p>
+{% endfor %}
+
+<div class="cierre">
+  <div>
+    <h2>Cotiza tu fecha</h2>
+    <p>El total exacto depende de tus invitados, horario y fecha.<br>WhatsApp {{ whatsapp }}</p>
+  </div>
+  <a class="boton" href="{{ url_cotizar }}">Cotizar en línea</a>
+</div>
+<p class="legal">Precios en pesos mexicanos con IVA incluido, vigentes al {{ catalogo.vigencia|date:"d/m/Y" }}; pueden cambiar sin previo aviso. La versión más reciente siempre está en {{ url_pagina }}. Consulta el Aviso de Privacidad, los Términos y Condiciones y la Política de Cancelación en quintakooxtanil.com.</p>
+</main>
+</body>
+</html>

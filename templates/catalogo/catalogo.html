@@ -39,6 +39,7 @@
   {% if catalogo.omitidos %}<br>No se publica:
   <ul>{% for o in catalogo.omitidos %}<li>{{ o.nombre }} — {{ o.motivo }}</li>{% endfor %}</ul>
   {% else %}<br>Todo lo marcado para el cotizador web se está publicando.{% endif %}
+  <br>{% if pdf %}PDF publicado el {{ pdf.generado_en|date:"d/m/Y H:i" }}; se actualiza solo hasta 15 minutos después de un cambio.{% else %}El PDF todavía no se ha generado: el programador lo publica en los próximos 15 minutos.{% endif %}
 </div>
 {% endif %}
 
@@ -102,7 +103,10 @@
 
 <div class="cat-barra">
   <span>El total exacto depende de tus invitados, horario y fecha.</span>
-  <a class="btn-am" href="{% url 'cotizador_publico' %}?servicio={{ catalogo.servicio }}">Cotiza tu fecha</a>
+  <div class="cat-acciones">
+    {% if pdf %}<a class="cat-pdf" href="{% url 'catalogo_descargar' catalogo.slug %}" download>Descargar PDF</a>{% endif %}
+    <a class="btn-am" href="{% url 'cotizador_publico' %}?servicio={{ catalogo.servicio }}">Cotiza tu fecha</a>
+  </div>
 </div>
 
 {% include "publico/_footer.html" %}

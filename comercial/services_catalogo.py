@@ -1,7 +1,7 @@
 """Catálogo público por servicio, armado en vivo desde los productos del ERP (Issue #563).
 
 `armar_catalogo(servicio)` es la única fuente de lo que el cliente ve en
-`/catalogo/eventos/` y `/catalogo/pasadia/` (y en su PDF, Fase 3): devuelve
+`/catalogo/eventos/` y `/catalogo/pasadia/` y en su PDF: devuelve
 diccionarios con datos públicos (nombre, descripción corta, precio con IVA,
 unidad, foto), nunca el `Producto` completo, para que ninguna plantilla pueda
 llegar a costos, márgenes o notas internas.
@@ -75,10 +75,10 @@ def unidad(producto, servicio):
     return 'por día' if servicio == 'PASADIA' else 'por evento'
 
 
-def _foto(producto, ancho=ANCHO_FOTO_TARJETA):
+def _foto(foto, producto, ancho=ANCHO_FOTO_TARJETA):
     if not producto.imagen_promocional:
         return ''
-    return url_variante(producto, ancho, 'imagen_promocional')
+    return foto(producto, ancho, 'imagen_promocional')
 
 
 def _avisar_sin_precio(producto, servicio):
@@ -94,9 +94,10 @@ def _avisar_sin_precio(producto, servicio):
 
 
 class _Armado:
-    def __init__(self, servicio, avisar):
+    def __init__(self, servicio, avisar, foto):
         self.servicio = servicio
         self.avisar = avisar
+        self.foto = foto
         self.omitidos = []
 
     def tarjeta(self, producto):
@@ -113,7 +114,7 @@ class _Armado:
             'descripcion': producto.descripcion_corta,
             'precio': precio,
             'unidad': unidad(producto, self.servicio),
-            'foto': _foto(producto),
+            'foto': _foto(self.foto, producto),
         }
 
     def por_rol(self, rol):
@@ -164,31 +165,33 @@ class _Armado:
         return resultado
 
 
-def _hero(servicio):
+def _hero(servicio, foto):
     imagen = (ImagenLanding.objects.filter(seccion=servicio, activo=True)
               .order_by('orden', 'id').first())
     if not imagen:
         return {'url': '', 'alt': '', 'posicion': 'center'}
     return {
-        'url': url_variante(imagen, ANCHO_FOTO_HERO),
+        'url': foto(imagen, ANCHO_FOTO_HERO, 'imagen'),
         'alt': imagen.alt_text,
         'posicion': imagen.posicion_vertical or 'center',
     }
 
 
-def armar_catalogo(servicio, *, avisar=True):
+def armar_catalogo(servicio, *, avisar=True, foto=url_variante):
     """Catálogo de `servicio` ('EVENTO' o 'PASADIA') como datos públicos.
 
     `pasos` sigue el diseño «Arma tu evento / tu día»: cada paso trae su
     `tipo` (base, niveles, paquetes, opciones) y lo que muestra.
     `omitidos` solo lo lee la vista previa del admin: qué no salió y por qué.
     `avisar=False` no abre pendientes (pruebas, vista previa repetida).
+    `foto(obj, ancho, campo)` decide cómo se refiere cada imagen: URL pública
+    para la página; el PDF pasa uno que la lee del storage.
     """
     if servicio not in FILTRO_SERVICIO:
         raise ValueError(f'Servicio sin catálogo: {servicio!r}')
-    armado = _Armado(servicio, avisar)
+    armado = _Armado(servicio, avisar, foto)
     pasos = []
-    hero = _hero(servicio)
+    hero = _hero(servicio, foto)
     horario_pasadia = f'{formato_hora_ampm(HORA_INICIO_PASADIA)} a {formato_hora_ampm(HORA_FIN_PASADIA)}'
 
     if servicio == 'EVENTO':

@@ -3356,3 +3356,28 @@ class SolicitudCancelacion(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} de COT-{self.cotizacion_id:03d}'
+
+
+class CatalogoPDF(models.Model):
+    """El PDF vigente del catálogo de un servicio (Issue #563, Fase 3).
+
+    Lo escribe solo `generar_catalogo_pdf` (programador, fuera de toda petición
+    web); `/catalogo/descargar/<servicio>/` redirige a `archivo`, una ruta que
+    guarda el servidor, nunca una que mande el visitante. `huella` resume los
+    datos y el diseño: si no cambian, no se vuelve a generar.
+    """
+    SERVICIOS = [('EVENTO', 'Eventos'), ('PASADIA', 'Pasadía')]
+
+    servicio = models.CharField(max_length=10, choices=SERVICIOS, unique=True, verbose_name='Servicio')
+    archivo = models.CharField(max_length=255, verbose_name='Archivo')
+    anterior = models.CharField(max_length=255, blank=True, verbose_name='Archivo anterior')
+    huella = models.CharField(max_length=64, verbose_name='Huella')
+    tamano = models.PositiveIntegerField(default=0, verbose_name='Tamaño (bytes)')
+    generado_en = models.DateTimeField(verbose_name='Generado el')
+
+    class Meta:
+        verbose_name = 'PDF del catálogo'
+        verbose_name_plural = 'Catálogos'
+
+    def __str__(self):
+        return f'Catálogo {self.get_servicio_display()} ({self.generado_en:%d/%m/%Y %H:%M})'
