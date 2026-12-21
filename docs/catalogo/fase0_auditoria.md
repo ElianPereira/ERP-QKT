@@ -100,3 +100,39 @@ IVA e ISH incluidos**, y la función compartida de precio de la Fase 2 debe corr
 1. ¿Visto bueno al boceto (página y PDF)?
 2. Imágenes: ¿encender Image Transformations de Cloudflare, o derivados con Pillow?
 3. ¿El cotizador también corrige su tarjeta de hospedaje a precio con ISH ($1,000.00) en la Fase 2?
+
+## 7. Ronda 2 (21/12/2026): un catálogo por servicio y dos direcciones nuevas
+
+Decisiones del propietario: **un catálogo por servicio** (Eventos y Pasadía, cada uno con su página y su PDF);
+**Hospedaje se retira del negocio** (no entra al catálogo; su retiro del ERP, landing, cotizador y documentos es un
+Issue aparte); imágenes ligeras en la Fase 1 con derivados de Pillow; el primer boceto «no encanta».
+
+**¿Se puede separar por servicio con la lógica actual del cotizador? Sí.** Cada producto ya tiene sus casillas
+«Disponible para Evento / Pasadía» y `api_productos_cotizador?servicio=` filtra por ellas. En producción no hay
+ningún extra marcado en los dos: Evento tiene 14 y Pasadía 1 («Uso de día de una habitación»). Las bases salen por
+rol: Evento = «Renta de la Quinta» (`BASE_EVENTO`, $4,000.00, 6 h; hora extra $550.01); Pasadía = niveles Básico y
+Premium. Rutas propuestas: `/catalogo/eventos/` y `/catalogo/pasadia/` (más sus PDF). Un producto marcado en los dos
+saldría en los dos catálogos, que es lo correcto.
+
+**Precios reales**: salen del endpoint público del total del cotizador (misma función que cobra), con IVA:
+Mobiliario por cada 10 personas — Esencial $300.00, Básico $1,500.00, Tiffany $1,800.00, Crossback $2,400.01;
+Brincolín $500.00 y Set de estimulación temprana $800.01 por evento; Taquiza y botanas $1,500.00; Cerveza $650.00,
+Refrescos y mezcladores $900.00, Licores nacionales $1,100.01, Licores premium $2,000.01 (por cada 10 personas);
+Mesero $700.01 por cada 20 personas; Carrito de bolis $1,000.01; Mamparas doradas $500.00; Uso de día de una
+habitación $499.99.
+
+**Hallazgo: precios con un centavo de más o de menos** ($2,400.01, $1,100.01, $499.99, $550.01…). El ERP guarda la
+base sin IVA con 2 decimales y le suma el IVA: muchos precios redondos con IVA no tienen base exacta
+($2,400 / 1.16 = 2,068.9655…). Además, en cantidades grandes el IVA se aplica una vez a la suma, así que 100 personas
+de Taquiza dan $14,999.96 y no $15,000.00. El catálogo debe mostrar lo que el ERP cobra, así que hoy saldrían esos
+centavos. Corregirlo toca la lógica de precios (guardar el precio con IVA como dato maestro, o la base con más
+decimales): requiere aprobación y va en un Issue aparte.
+
+**Bocetos nuevos** (además del A, `boceto.html`):
+- **B «La carta»** (`boceto_b_evento.html`, `boceto_b_pasadia.html`): hoja de papel con marco fino, como el menú de un
+  restaurante o la lista de precios de un salón; tipografía protagonista, artículos con línea punteada hasta el
+  precio y franjas de foto entre categorías. Pesa poco y se imprime casi igual.
+- **C «Arma tu evento / tu día»** (`boceto_c_evento.html`, `boceto_c_pasadia.html`): hero a pantalla, pestañas
+  Eventos/Pasadía y pasos numerados (01 la base, 02 mobiliario, 03 alimentos…) que cuentan cómo se arma la
+  cotización; barra fija abajo con «Cotiza tu fecha». En Pasadía, comparativo Básico vs. Premium.
+- Capturas: `capturas/boceto_{b,c}_{evento,pasadia}_{390,1440}.jpg`.
