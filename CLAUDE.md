@@ -296,6 +296,16 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **CSP del portal activa y los referidos nunca se ganaban en producción.** Tras 3 días en Report-Only sin
+  ninguna violación (1,208 visitas), `ERP_CSP_PORTAL_ACTIVO=True` en `web` (aprobado por el propietario); un pago real con
+  3D Secure pasó sin reportes en `/csp-report/`. Ese pago destapó un bug: `referidos.ganar_por_cotizacion` hacía
+  `select_for_update()` sobre un queryset con OR por `recomendado_lead` (FK nula = LEFT OUTER JOIN) y PostgreSQL lo rechaza
+  («FOR UPDATE cannot be applied to the nullable side of an outer join»); la señal lo atrapaba, así que el pago siguió pero
+  **ningún referido pasaba a GANADO**. Ahora `select_for_update(of=('self',))`. CI corre con SQLite, que ignora `FOR UPDATE`:
+  todo `select_for_update` con OR/`select_related` sobre una FK nula necesita `of=('self',)` y probarse contra Postgres
+  (`test_fase7` daba 5 errores ahí antes del fix). Los referidos REGISTRADO de ventas ya confirmadas los recoge el barrido
+  diario `mantener_referidos` tras el deploy.
+
 - 2026-12-20 — **Horarios de visita de Ventas cargados por migración** (pedido del propietario: no capturarlos a mano).
   `comunicacion.0023` desactiva (no borra) todo horario activo distinto y deja los bloques acordados con la vendedora: todos
   los días, 10:00–13:00 y 16:00–20:00, citas de 60 min (Kooxi ofrece 10, 11, 12, 16, 17, 18 y 19 h; los días con Evento,
