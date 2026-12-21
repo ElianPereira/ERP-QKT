@@ -3,6 +3,7 @@
   <ul class="nav-links">
     <li><a href="{{ ancla_base }}#nosotros">Nosotros</a></li>
     <li><a href="{{ ancla_base }}#servicios">Servicios</a></li>
+    <li><a href="{% url 'catalogo' 'eventos' %}">Catálogo</a></li>
     <li><a href="{{ ancla_base }}#espacios">Espacios</a></li>
     <li><a href="{{ ancla_base }}#galeria">Galería</a></li>
     <li><a href="{{ ancla_base }}#ubicacion">Ubicación</a></li>
@@ -19,6 +20,7 @@
   <button class="mn-close" id="mc" aria-label="Cerrar menú">&#10005;</button>
   <a href="{{ ancla_base }}#nosotros">Nosotros</a>
   <a href="{{ ancla_base }}#servicios">Servicios</a>
+  <a href="{% url 'catalogo' 'eventos' %}">Catálogo</a>
   <a href="{{ ancla_base }}#espacios">Espacios</a>
   <a href="{{ ancla_base }}#galeria">Galería</a>
   <a href="{{ ancla_base }}#ubicacion">Ubicación</a>

@@ -296,6 +296,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **Catálogo público, Fase 4: enlaces** (Issue #563, PR #564; sin migración, sin zonas restringidas). «Catálogo» en el
+  menú (escritorio y celular) y el pie públicos (`templates/publico/_nav|_footer.html`, lleva a `/catalogo/eventos/`); el menú se
+  aprieta a ≤1180 y ≤1000 px para que el octavo enlace no choque con el botón de WhatsApp. Portal: botón «Catálogo de
+  Eventos/Pasadía» en *Documentos* según el servicio, con `rel="noreferrer"` (la URL del portal lleva el token). Kooxi:
+  `ver_opciones` de Evento y Pasadía trae `catalogo` (`pagina` y `pdf`, `herramientas_agente.URL_CATALOGO`) y el prompt pide
+  mandarlos cuando piden catálogo, lista de precios o PDF; evals `catalogo_evento` y `catalogo_pasadia_pdf` **sin correr contra el
+  modelo real** (el contenedor no tiene la llave). Manual: sección nueva `120_catalogo_publico.md` y una línea en la de Kooxi.
+  Las tarjetas de servicios de la landing siguen llevando al cotizador.
+
 - 2026-12-21 — **Catálogo público, Fase 3: PDF por servicio** (Issue #563, PR #564; sin zonas restringidas; migración
   `comercial.0131`, aditiva: tabla `CatalogoPDF`, sin admin). `comercial/services_catalogo_pdf.publicar(servicio)` arma el PDF con
   los mismos datos que la página (`armar_catalogo(..., foto=_Fotos())`) y la plantilla `templates/catalogo/catalogo_pdf.html`

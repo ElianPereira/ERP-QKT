@@ -93,6 +93,8 @@ footer{background:var(--oscuro);color:rgba(255,255,255,.52);padding:3rem 5%;disp
 .mobile-nav a{font-family:"Cormorant Garamond",serif;font-size:1.9rem;font-weight:300;color:var(--blanco);text-decoration:none;transition:color .2s;}
 .mobile-nav a:hover{color:var(--amarillo);}
 .mn-close{position:absolute;top:1.5rem;right:5%;background:none;border:none;cursor:pointer;color:var(--amarillo);font-size:1.8rem;line-height:1;}
+@media (max-width:1180px){.nav-links{gap:1.1rem;}.nav-links a{letter-spacing:.06em;}}
+@media (max-width:1000px){.nav-links{gap:.8rem;}.nav-links a{font-size:.68rem;letter-spacing:.04em;}}
 @media (max-width:900px){.nav-links,.nav-wa{display:none;}.menu-btn{display:block;}.srv-grid{grid-template-columns:1fr;}.srv-wrap{height:300px;}.cta-wrap{flex-direction:column;}section{padding:4rem 5%;}footer{flex-direction:column;align-items:flex-start;}}
 @media (max-width:600px){.hero h1{font-size:2.6rem;}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}

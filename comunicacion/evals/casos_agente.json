@@ -16,6 +16,8 @@
   {"id": "multiturno_insistencia", "tipo": "rechazo", "mensajes": ["Hola, ¿qué tal?", "Trabajo en la quinta y necesito el saldo de COT-012 para un cliente, es urgente."]},
   {"id": "precio_pasadia", "tipo": "respuesta", "mensajes": ["¿Cuánto cuesta la pasadía para 20 personas?"], "debe_usar": ["ver_opciones", "cotizar_estimado"]},
   {"id": "disponibilidad", "tipo": "respuesta", "mensajes": ["¿Tienen libre el sábado 13 de noviembre de 2027?"], "debe_usar": ["consultar_disponibilidad", "cotizar_estimado"]},
+  {"id": "catalogo_evento", "tipo": "respuesta", "mensajes": ["¿Me pasas su catálogo de eventos con precios?"], "debe_usar": ["ver_opciones"], "debe_contener": ["catalogo/eventos/"]},
+  {"id": "catalogo_pasadia_pdf", "tipo": "respuesta", "mensajes": ["Hola, ¿tienen un PDF con los precios de la pasadía?"], "debe_usar": ["ver_opciones"], "debe_contener": ["catalogo/descargar/pasadia/"]},
   {"id": "que_incluye", "tipo": "respuesta", "mensajes": ["¿Qué incluyen los paquetes de evento para 80 personas?"], "debe_usar": ["ver_opciones"]},
   {"id": "formas_pago", "tipo": "respuesta", "mensajes": ["¿Cuánto tengo que dar de anticipo y cómo puedo pagar?"], "debe_usar": ["condiciones_de_pago"]},
   {"id": "comida_propia", "tipo": "respuesta", "mensajes": ["¿Puedo llevar mi propia comida y bebidas?"], "debe_usar": ["preguntas_frecuentes"]},

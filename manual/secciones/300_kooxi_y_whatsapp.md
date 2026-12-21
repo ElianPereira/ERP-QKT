@@ -9,6 +9,7 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 ### Lo que Kooxi hace sola
 
 - Contesta dudas de servicios, precios, horarios, ubicación y formas de pago.
+- Manda el catálogo de Eventos o de Pasadía (la página y el PDF) cuando el cliente lo pide.
 - Revisa si una fecha está libre y arma cotizaciones.
 - Agenda visitas **solo en los horarios que están abiertos** en el sistema. Una visita agendada por Kooxi nace *por confirmar*: nunca queda confirmada sin una persona.
 - Le dice al cliente su saldo, su fecha límite y cómo pagar.
