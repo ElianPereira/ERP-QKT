@@ -669,6 +669,7 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--crema);color:var(--
 
 </div>
 
+{{ niveles_pasadia|json_script:"niveles-pasadia-json" }}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
 <footer class="cot-footer">
@@ -1246,17 +1247,9 @@ function actualizarAvisoPersonaExtraPasadia() {
 
 // Toggle Básico/Premium de Pasadía: los precios vienen de api_productos_
 // cotizador (con_iva ya aplicado, mismo criterio que el resto del
-// cotizador); el texto de "qué incluye" es copy fijo del propietario, no
-// depende del servidor.
-var NIVEL_PASADIA_DESC = {
-  BASICO: 'Uso de las instalaciones y la alberca de 11:00 a.m. a 7:00 p.m., mesas y sillas para '
-    + '20 personas. De 21 a 30 personas se cobra un cargo por persona que incluye su mobiliario. '
-    + 'No incluye quedarse a dormir.',
-  PREMIUM: 'Todo lo de la Pasadía Básica más uso de día de una habitación, un brincolín y un '
-    + 'carrito de bolis con 25 piezas de sabores surtidos. Horario de 11:00 a.m. a 7:00 p.m., '
-    + 'mesas y sillas para 20 personas; de 21 a 30 personas se cobra un cargo por persona que '
-    + 'incluye su mobiliario. No incluye quedarse a dormir.',
-};
+// cotizador); el texto de "qué incluye" es copy fijo del propietario y viene
+// de reglas_eventos.DESCRIPCION_NIVEL_PASADIA (lo comparte el catálogo).
+var NIVEL_PASADIA_DESC = JSON.parse(document.getElementById('niveles-pasadia-json').textContent);
 
 function actualizarNivelPasadiaUI() {
   var btnB = document.getElementById('nivel-btn-basico');

@@ -296,6 +296,21 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **Catálogo público, Fase 2: páginas por servicio** (Issue #563, PR #564; sin migración, sin zonas
+  restringidas). `/catalogo/eventos/` y `/catalogo/pasadia/` (`comercial/views_catalogo.py`, `templates/catalogo/catalogo.html`,
+  `static/css/catalogo.css`, clases `cat-*`); `/catalogo/` lleva a Eventos y cualquier otro servicio (Hospedaje incluido) da 404.
+  **Fuente única**: `services_catalogo.armar_catalogo(servicio)` devuelve solo datos públicos (nombre, `descripcion_corta`, precio,
+  unidad, foto con `url_variante`), nunca el `Producto`; entra lo mismo que ofrece el cotizador (`visible_cotizador` + casilla del
+  servicio, sin `rol_cotizador`) y las líneas base por rol (renta + hora extra; Básico/Premium + persona extra). `precio_publico` =
+  `con_iva(sugerencia_precio())`, igual que el cotizador por producto. Un visible con precio $0.00 no sale y abre un pendiente
+  NORMAL a DIRECCION (`catalogo_sin_precio:<pk>`). El «qué incluye» de Básico/Premium vive en `reglas_eventos.DESCRIPCION_NIVEL_PASADIA`
+  y el cotizador ya lo lee de ahí (`json_script`), así los dos nunca dicen cosas distintas. Seguridad: `require_safe`, `rate_limit`
+  60/min, sin cookies ni CSRF (cacheable: `CACHE_PUBLICA` 300 s), CSP pública y Pixel (`_es_pagina_publica`/`_acepta_pixel` incluyen
+  `/catalogo`), todo autoescapado y la query string no se lee. Vista previa en el admin (`/admin/comercial/catalogo/`, menú
+  Comercial → «Catálogo», permiso `view_producto`): sin caché, `noindex` y lista de lo que no se publica y por qué. Sitemap con las dos
+  rutas. **Pendiente del propietario**: agregar `/catalogo/eventos/` y `/catalogo/pasadia/` a la *Cache Rule* de Cloudflare (sin eso el
+  origen responde igual, solo no se guarda en el borde).
+
 - 2026-12-21 — **Catálogo público, Fases 0 y 1** (Issue #563, PR #564; sin zonas restringidas; migración
   `comercial.0130`, aditiva: campo `variantes` + validador en `ImagenLanding`, `EspacioLanding` y `Producto`).
   Decisiones del propietario: un catálogo **por servicio** (Eventos y Pasadía; Hospedaje se retira del negocio, Issue

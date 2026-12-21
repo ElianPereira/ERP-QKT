@@ -48,6 +48,7 @@ from .models import (
     TipoEvento,
 )
 from .reglas_eventos import (
+    DESCRIPCION_NIVEL_PASADIA,
     MAX_PERSONAS_EVENTO,
     MAX_PERSONAS_EXTRA_POR_HABITACION,
     MAX_PERSONAS_PASADIA,
@@ -169,7 +170,7 @@ def _redondear_personas(n, servicio=''):
 def cotizador_publico(request):
     # Sin {% csrf_token %} en la página: así no pone cookie y Cloudflare puede
     # guardarla (Issue #543). El token se pide con api_csrf_cotizador al enviar.
-    return render(request, 'cotizador/index.html')
+    return render(request, 'cotizador/index.html', {'niveles_pasadia': DESCRIPCION_NIVEL_PASADIA})
 
 
 @rate_limit(key='api_csrf_cotizador', limit=60, window=60)

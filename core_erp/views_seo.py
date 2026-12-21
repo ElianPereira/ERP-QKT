@@ -6,7 +6,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
 DOMINIO_PUBLICO = 'https://quintakooxtanil.com'
-RUTAS_SITEMAP = ('/', '/cotizar/', '/aviso-de-privacidad/', '/terminos-y-condiciones/',
+RUTAS_SITEMAP = ('/', '/catalogo/eventos/', '/catalogo/pasadia/', '/cotizar/', '/aviso-de-privacidad/', '/terminos-y-condiciones/',
                  '/politica-de-cancelacion/', '/reglamento/')
 LOGO = settings.BASE_DIR / 'static' / 'img' / 'logo.png'
 

@@ -173,8 +173,8 @@ ADMIN_CSP_REPORT_ONLY_POLICY = (
 
 
 def _acepta_pixel(path):
-    """El Pixel de Meta (con su banner de cookies) vive solo en la landing y el cotizador."""
-    return path == '/' or path.startswith('/cotizar')
+    """El Pixel de Meta (con su banner de cookies) vive solo en la landing, el cotizador y el catálogo."""
+    return path == '/' or path.startswith(('/cotizar', '/catalogo'))
 
 
 def politica_publica(path):
@@ -192,7 +192,7 @@ def politica_publica(path):
 
 
 def _es_pagina_publica(path):
-    return path == '/' or path.startswith('/cotizar') or path.startswith('/api/')
+    return path == '/' or path.startswith(('/cotizar', '/catalogo', '/api/'))
 
 
 def _tiene_csp(response):
@@ -320,6 +320,8 @@ class AuthorizationAuditMiddleware:
 CACHE_PUBLICA = {
     '/': 300,
     '/cotizar/': 300,
+    '/catalogo/eventos/': 300,
+    '/catalogo/pasadia/': 300,
     '/aviso-de-privacidad/': 300,
     '/terminos-y-condiciones/': 300,
     '/politica-de-cancelacion/': 300,

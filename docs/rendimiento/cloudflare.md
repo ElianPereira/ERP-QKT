@@ -90,6 +90,7 @@ Caching → Cache Rules. *Cache Rule* «Páginas públicas (Issue #543)»:
   "/api/fechas-ocupadas/"})`
 - Acción: *Eligible for cache*; Edge TTL y Browser TTL: **usar la cabecera del origen**.
 - Lista blanca en las dos partes (app y regla): una ruta nueva no se cachea hasta agregarla en ambas.
+- Pendiente (Issue #563, Fase 2): `/catalogo/eventos/` y `/catalogo/pasadia/` ya están en `CACHE_PUBLICA`; falta agregarlas a la regla.
 - `erp.` queda fuera (la expresión pide el host del apex).
 
 Efecto conocido: tras publicar una versión de un documento legal o editar la landing, Cloudflare puede

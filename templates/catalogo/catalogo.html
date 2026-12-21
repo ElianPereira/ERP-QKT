@@ -1,0 +1,113 @@
+{% load static qkt_documentos %}<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo de {{ catalogo.nombre }} — Quinta Ko'ox Tanil</title>
+<meta name="description" content="Catálogo de {{ catalogo.nombre|lower }} en Quinta Ko'ox Tanil, Umán, Yucatán. {{ catalogo.subtitulo }} Precios con IVA incluido.">
+{% if vista_previa %}<meta name="robots" content="noindex">{% else %}<link rel="canonical" href="{{ url_canonica }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Quinta Ko'ox Tanil">
+<meta property="og:title" content="Catálogo de {{ catalogo.nombre }} — Quinta Ko'ox Tanil">
+<meta property="og:description" content="{{ catalogo.subtitulo }} Precios con IVA incluido.">
+<meta property="og:url" content="{{ url_canonica }}">
+{% if catalogo.hero.url %}<meta property="og:image" content="{{ catalogo.hero.url }}">{% endif %}
+<link rel="icon" type="image/png" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+{% include "publico/_tokens.html" %}
+<link rel="stylesheet" href="{% static 'css/catalogo.css' %}{{ static_v }}">
+</head>
+<body class="cat-con-barra">
+
+{% include "publico/_nav.html" %}
+
+<main id="contenido">
+<header class="cat-hero"{% if catalogo.hero.url %} style="background-image:url('{{ catalogo.hero.url }}');background-position:center {{ catalogo.hero.posicion }};"{% endif %}>
+  <div class="cat-tabs" role="navigation" aria-label="Catálogos">
+    {% for p in pestanas %}<a href="{% if vista_previa %}?servicio={{ p.slug }}{% else %}{% url 'catalogo' p.slug %}{% endif %}"{% if p.actual %} aria-current="page"{% endif %}>{{ p.nombre }}</a>{% endfor %}
+  </div>
+  <small>Catálogo</small>
+  <h1>{{ catalogo.nombre }}</h1>
+  <p>{{ catalogo.subtitulo }}</p>
+  <div class="cat-vig">Precios con IVA incluido · vigentes al {{ catalogo.vigencia|date:"d/m/Y" }}</div>
+</header>
+
+{% if vista_previa %}
+<div class="cat-previa" role="status">
+  <strong>Vista previa del catálogo.</strong> Así lo ve el cliente en {{ url_canonica }} (la página pública tarda hasta 5 minutos en reflejar un cambio).
+  {% if catalogo.omitidos %}<br>No se publica:
+  <ul>{% for o in catalogo.omitidos %}<li>{{ o.nombre }} — {{ o.motivo }}</li>{% endfor %}</ul>
+  {% else %}<br>Todo lo marcado para el cotizador web se está publicando.{% endif %}
+</div>
+{% endif %}
+
+{% for paso in catalogo.pasos %}
+<section class="cat-paso" id="paso-{{ paso.numero }}" aria-labelledby="titulo-{{ paso.numero }}">
+  <div class="cat-lado">
+    <div class="cat-num" aria-hidden="true">{{ paso.numero }}</div>
+    <h2 id="titulo-{{ paso.numero }}">{{ paso.titulo }}</h2>
+    {% if paso.intro %}<p>{{ paso.intro }}</p>{% endif %}
+    {% if paso.foto %}<img src="{{ paso.foto }}" alt="" loading="lazy">{% endif %}
+  </div>
+  <div>
+  {% if paso.tipo == 'base' %}{% with b=paso.base %}
+    <div class="cat-base{% if not b.foto %} cat-base--sin-foto{% endif %}">
+      {% if b.foto %}<img src="{{ b.foto }}" alt="" loading="lazy">{% endif %}
+      <div class="cat-tx">
+        <h3>{{ b.nombre }}</h3>
+        <span class="cat-monto">{{ b.precio|moneda }} <span class="cat-unidad">{{ b.unidad }}</span></span>
+        {% if b.descripcion %}<p class="cat-desc">{{ b.descripcion }}</p>{% endif %}
+        <ul>{% for punto in b.puntos %}<li>{{ punto }}</li>{% endfor %}</ul>
+        {% if b.adicional %}<div class="cat-ex">{{ b.adicional.nombre }}: {{ b.adicional.precio|moneda }} {{ b.adicional.unidad }}</div>{% endif %}
+        <div class="cat-iva">IVA incluido</div>
+      </div>
+    </div>
+  {% endwith %}{% elif paso.tipo == 'niveles' %}
+    <div class="cat-niveles">
+      {% for n in paso.niveles %}
+      <article class="cat-nivel{% if n.destacado %} cat-nivel--dest{% endif %}">
+        <h3>{{ n.nivel }}</h3>
+        <span class="cat-monto">{{ n.precio|moneda }} <span class="cat-unidad">{{ n.unidad }}</span></span>
+        <div class="cat-iva">IVA incluido</div>
+        <p>{{ n.incluye }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% if paso.persona_extra %}<p class="cat-nota">{{ paso.persona_extra.texto }}: <strong class="cat-monto">{{ paso.persona_extra.precio|moneda }}</strong> {{ paso.persona_extra.unidad }}.</p>{% endif %}
+  {% else %}
+    <ul class="cat-opciones">
+      {% for op in paso.productos %}
+      <li class="cat-op">
+        {% if op.foto %}<img src="{{ op.foto }}" alt="" loading="lazy">{% endif %}
+        <div class="cat-cuerpo">
+          <h3>{{ op.nombre }}</h3>
+          {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% endif %}
+          <div class="cat-precio">
+            <span class="cat-monto">{{ op.precio|moneda }}</span> <span class="cat-unidad">{{ op.unidad }}</span>
+            {% for a in op.aparte %}<div class="cat-aparte">Más {{ a.nombre }}: {{ a.precio|moneda }} una vez por evento</div>{% endfor %}
+            <div class="cat-iva">IVA incluido</div>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  </div>
+</section>
+{% empty %}
+<p class="cat-vacio">Estamos actualizando este catálogo. Escríbenos por WhatsApp y te compartimos los precios.</p>
+{% endfor %}
+</main>
+
+<div class="cat-barra">
+  <span>El total exacto depende de tus invitados, horario y fecha.</span>
+  <a class="btn-am" href="{% url 'cotizador_publico' %}?servicio={{ catalogo.servicio }}">Cotiza tu fecha</a>
+</div>
+
+{% include "publico/_footer.html" %}
+{% include "publico/_wa_float.html" %}
+<script src="{% static 'js/qkt_publico.js' %}{{ static_v }}" defer></script>
+{% if not vista_previa %}{% load pixel_meta %}{% captura_google %}{% pixel_meta %}{% endif %}
+</body>
+</html>

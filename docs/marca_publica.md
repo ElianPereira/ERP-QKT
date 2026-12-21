@@ -74,7 +74,22 @@ transiciones. Foco: `outline: 2px solid var(--amarillo); outline-offset: 2px`.
 
 Contraste: el amarillo solo va sobre verde u oscuro (sobre blanco no pasa AA).
 
-## Derivados del catálogo (boceto de la Fase 0)
+## Componentes del catálogo (Fase 2, diseño C)
+
+Viven en `static/css/catalogo.css` con prefijo `cat-`; los del boceto A (`cat-idx`, `cat-card`, `btn-sec`) no se usaron.
+
+| Clase | Deriva de | Uso |
+|---|---|---|
+| `.cat-hero` | `.hero` | 68vh, texto abajo, misma foto (sección EVENTO/PASADIA de Imágenes) y degradado verde. |
+| `.cat-tabs` | — | Pestañas Eventos/Pasadía sobre el hero, objetivos de 44 px; la actual en amarillo. |
+| `.cat-paso` / `.cat-num` | `.stitle` | Paso numerado: número Cormorant en amarillo y título a la izquierda, opciones a la derecha. |
+| `.cat-base` | `.srv-card` | La renta de la Quinta en verde oscuro con foto. |
+| `.cat-op` | `.srv-card` | Tarjeta de producto, foto 4:3 opcional, precio abajo. |
+| `.cat-nivel` (`--dest`) | — | Niveles de Pasadía; Premium en verde oscuro. |
+| `.cat-monto` / `.cat-iva` | `.stag` | Precio IBM Plex 600 `tabular-nums` y «IVA incluido». |
+| `.cat-barra` | `.btn-am` | Barra fija abajo con «Cotiza tu fecha»; el botón de WhatsApp sube para no taparla. |
+
+## Derivados del catálogo (boceto A de la Fase 0, no adoptado)
 
 Componentes nuevos, todos construidos con los tokens y medidas de arriba (`docs/catalogo/boceto.html`):
 
