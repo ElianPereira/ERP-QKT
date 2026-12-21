@@ -296,6 +296,23 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **Catálogo público, Fases 0 y 1** (Issue #563, PR #564; sin zonas restringidas; migración
+  `comercial.0130`, aditiva: campo `variantes` + validador en `ImagenLanding`, `EspacioLanding` y `Producto`).
+  Decisiones del propietario: un catálogo **por servicio** (Eventos y Pasadía; Hospedaje se retira del negocio, Issue
+  aparte), diseño C «Arma tu evento» (`docs/catalogo/boceto_c_*.html`), un solo interruptor (`visible_cotizador`).
+  **Base visual compartida**: `static/css/qkt_publico.css` + `templates/publico/_tokens|_nav|_footer|_wa_float.html`
+  (anclas con `{{ ancla_base }}`) y `static/css/landing.css`; la landing salió idéntica píxel por píxel a 390 y 1440 px
+  y con las mismas cabeceras (el HTML bajó de 68 a 44 KB). El cotizador conserva su CSS en línea.
+  **Imágenes públicas** (`core_erp/imagenes.py`): al subir solo JPEG/PNG/WebP (Pillow; nunca SVG), ≤10 MB, ≤8,000 px
+  por lado y ≤40 MP; se guardan sin EXIF/GPS (JPEG sin girar con `quality='keep'`: no engorda ni pierde) y, tras el
+  commit en el pool `general`, se escriben copias WebP 800/1600/2400 en `<carpeta>/variantes/`. En plantillas públicas
+  **nunca `imagen.url`**: `{{ registro|imagen_url:ANCHO }}` (`qkt_imagenes`); sin variantes devuelve el original.
+  Se retiró el filtro `cldn` (no-op desde la salida de Cloudinary). Las fotos anteriores las cubre
+  `generar_variantes_imagenes` (cada hora en el programador; sin pendientes no hace nada). Medido local con las fotos
+  reales: imágenes de la landing de 12.2 a 4.1 MB. Pruebas de variantes en `TestCase`: `captureOnCommitCallbacks`.
+  Hallazgos abiertos: la tarjeta de hospedaje del cotizador exhibe $962.66 sin ISH; precios con un centavo de más/menos
+  por guardar la base sin IVA a 2 decimales ($2,400.01); sin bitácora de precio anterior/nuevo de `Producto`.
+
 - 2026-12-21 — **CSP del portal activa y los referidos nunca se ganaban en producción.** Tras 3 días en Report-Only sin
   ninguna violación (1,208 visitas), `ERP_CSP_PORTAL_ACTIVO=True` en `web` (aprobado por el propietario); un pago real con
   3D Secure pasó sin reportes en `/csp-report/`. Ese pago destapó un bug: `referidos.ganar_por_cotizacion` hacía

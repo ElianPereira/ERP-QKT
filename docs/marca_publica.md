@@ -1,10 +1,16 @@
 # Marca pública: landing, cotizador y catálogo
 
-Inventario de la identidad visual de las páginas que ve el cliente (Issue #563, Fase 0). Fuente: el `<style>`
-en línea de `templates/landing/index.html` y `comercial/templates/cotizador/index.html` al 21/12/2026. Hoy los
-dos archivos copian los mismos tokens; la Fase 1 los mueve a parciales compartidos (`templates/publico/`) y a
-`static/css/qkt_publico.css`. Todo componente nuevo de una página pública sale de aquí o se deriva de aquí y se
-anota en la última sección.
+Inventario de la identidad visual de las páginas que ve el cliente (Issue #563).
+
+**Dónde vive (desde la Fase 1)**: `static/css/qkt_publico.css` (tokens y componentes compartidos),
+`templates/publico/_tokens.html` (fuentes + esa hoja), `_nav.html`, `_footer.html` y `_wa_float.html`. Las anclas del
+nav y del footer llevan `{{ ancla_base }}` delante: vacío en la landing, `/` en cualquier otra página. Lo propio de la
+landing está en `static/css/landing.css`. El cotizador **conserva su copia en línea** (2,000 líneas, no se migró): sus
+tokens coinciden con los de aquí y suma `--borde`, `--error`, `--morado` y `--morado-bg`. Todo componente nuevo de una
+página pública sale de aquí o se deriva de aquí y se anota en la última sección.
+
+**Imágenes**: nunca `imagen.url` directo en una página pública; usar `{{ registro|imagen_url:ANCHO }}`
+(`comercial/templatetags/qkt_imagenes.py`), que sirve la versión WebP ligera (800/1600/2400 px, `core_erp/imagenes.py`).
 
 ## Tokens (`:root`)
 
