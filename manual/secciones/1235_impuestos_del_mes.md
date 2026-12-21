@@ -7,6 +7,16 @@ roles: [CONTADOR, DIRECCION]
 El contador presenta cada mes la declaración de IVA e ISR en el SAT y manda el **acuse** con la línea de captura. El sistema lo lee solo, avisa a la Dirección por WhatsApp cuánto pagar y hasta cuándo, y registra el pago.
 
 :::rol CONTADOR
+### Qué mandar cada mes
+
+A **impuestos@quintakooxtanil.com**, en uno o varios correos:
+
+1. **Acuse** de la declaración mensual con su línea de captura (PDF).
+2. **Facturas de ingreso** del mes en un ZIP sin contraseña, con el **XML** de cada una (el PDF es opcional). El sistema liga cada factura con su solicitud.
+3. **Factura de tus honorarios**: XML y PDF. Se registra como gasto.
+
+Sin el XML, una factura no se puede registrar. No importa si el sistema ya la había bajado del SAT: no se duplica.
+
 ### Cómo mandar el acuse
 
 1. Al presentar la declaración, manda el PDF del acuse a **impuestos@quintakooxtanil.com** desde el correo registrado como contador en el sistema. Puedes copiar a la Dirección como siempre.
@@ -25,6 +35,7 @@ Un correo puede traer varios acuses (por ejemplo, una declaración complementari
 - Aviso al llegar la línea, recordatorio a los 3 días si sigue sin pagar y un último aviso un día antes del vencimiento.
 - Si vence la obligación sin pago: aviso urgente (ya corren actualización y recargos, pero la línea sigue sirviendo hasta su vigencia).
 - Si vence la línea: pendiente urgente; el sistema ya le pidió al contador una nueva.
+- Si algún adjunto del contador no se pudo usar (falta el XML, ZIP con contraseña): un pendiente con el detalle.
 
 ### Pagar
 

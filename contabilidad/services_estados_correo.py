@@ -233,14 +233,14 @@ def _formato(nombre, contenido):
     return None
 
 
-def _leer_zip(contenido, contrasenas):
+def _leer_zip(contenido, contrasenas, max_miembros=MAX_ZIP_MIEMBROS, formatos=('PDF', 'XML')):
     """Archivos PDF/XML del ZIP. Prueba sin contraseña y luego con cada una."""
     try:
         zf = pyzipper.AESZipFile(io.BytesIO(contenido))
         miembros = [i for i in zf.infolist() if not i.is_dir()]
     except (pyzipper.BadZipFile, NotImplementedError, EOFError) as e:
         raise ErrorCorreo("El ZIP adjunto no se pudo abrir.") from e
-    if len(miembros) > MAX_ZIP_MIEMBROS or sum(i.file_size for i in miembros) > MAX_BYTES_DESCOMPRIMIDOS:
+    if len(miembros) > max_miembros or sum(i.file_size for i in miembros) > MAX_BYTES_DESCOMPRIMIDOS:
         raise ErrorCorreo("El ZIP adjunto es demasiado grande.")
     cifrado = any(i.flag_bits & 0x1 for i in miembros)
     if cifrado and not contrasenas:
@@ -249,7 +249,7 @@ def _leer_zip(contenido, contrasenas):
     for clave in intentos:
         zf.setpassword(clave.encode() if clave else None)
         try:
-            return _leer_miembros(zf, miembros)
+            return _leer_miembros(zf, miembros, formatos)
         except RuntimeError:  # contraseña incorrecta (o archivo inválido)
             continue
         except (pyzipper.BadZipFile, NotImplementedError, EOFError, zlib.error) as e:
@@ -257,7 +257,7 @@ def _leer_zip(contenido, contrasenas):
     raise ErrorCorreo("Contraseña incorrecta del ZIP.")
 
 
-def _leer_miembros(zf, miembros):
+def _leer_miembros(zf, miembros, formatos):
     """PDF/XML del ZIP leyendo con tope: el tamaño declarado en el encabezado puede mentir."""
     restante, salida = MAX_BYTES_DESCOMPRIMIDOS, []
     for i in miembros:
@@ -266,7 +266,7 @@ def _leer_miembros(zf, miembros):
         restante -= len(contenido)
         if restante < 0:
             raise ErrorCorreo("El ZIP adjunto es demasiado grande.")
-        if _formato(i.filename, contenido) in ('PDF', 'XML'):
+        if _formato(i.filename, contenido) in formatos:
             salida.append((i.filename, contenido))
     return salida
 

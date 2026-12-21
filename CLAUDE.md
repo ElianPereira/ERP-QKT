@@ -296,6 +296,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-21 — **El buzón `impuestos@` recibe también las facturas del contador** (pedido del propietario: cada mes manda acuse, ZIP con
+  las facturas de ingreso y la factura de sus honorarios; sin zonas restringidas, sin migración). `services_impuestos_correo` abre los
+  ZIP y pasa cada XML a `services_sat.importar_cfdi_suelto`: mismas reglas y bitácora (`CfdiSAT`, por UUID) que la descarga del SAT, que
+  sigue siendo la vía principal. El PDF de una factura (mismo nombre que un XML o con su folio fiscal) no se lee como acuse ni gasta IA;
+  sin XML, se pide. Un adjunto malo no detiene los demás: deja un pendiente NORMAL a Dirección. El primer correo real del contador
+  (acuse de noviembre) entró ese día con 202.
+
 - 2026-12-21 — **CSP del portal activa y los referidos nunca se ganaban en producción.** Tras 3 días en Report-Only sin
   ninguna violación (1,208 visitas), `ERP_CSP_PORTAL_ACTIVO=True` en `web` (aprobado por el propietario); un pago real con
   3D Secure pasó sin reportes en `/csp-report/`. Ese pago destapó un bug: `referidos.ganar_por_cotizacion` hacía

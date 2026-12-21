@@ -426,6 +426,33 @@ def leer_cfdi(xml):
     }
 
 
+def importar_cfdi_suelto(xml, rfc_propio):
+    """Registra un CFDI que llegó fuera de la descarga del SAT (correo del contador) con las mismas reglas y
+    la misma bitácora por UUID. Devuelve (CfdiSAT | None, ya_estaba, motivo)."""
+    from types import SimpleNamespace
+
+    datos = leer_cfdi(xml)
+    if not datos:
+        return None, False, "no es un CFDI timbrado"
+    if datos['rfc_emisor'] == rfc_propio:
+        tipo = 'EMITIDAS'
+    elif datos['rfc_receptor'] == rfc_propio:
+        tipo = 'RECIBIDAS'
+    else:
+        return None, False, "ni el emisor ni el receptor son el RFC del negocio"
+    contadores = SimpleNamespace(
+        pk=None, tipo=tipo, credencial=SimpleNamespace(rfc=rfc_propio), importados=0, vinculados=0,
+        duplicados=0, omitidos=0, errores=0)
+    previo = CfdiSAT.objects.filter(uuid=datos['uuid']).first()
+    ya_estaba = previo is not None and previo.resultado not in ('SIN_VINCULAR', 'ERROR')
+    _importar_xml(contadores, xml)
+    return CfdiSAT.objects.get(uuid=datos['uuid']), ya_estaba, ''
+
+
+def _descarga(solicitud):
+    return solicitud if isinstance(solicitud, SolicitudDescargaSAT) else None
+
+
 def _importar_xml(solicitud, xml):
     """Un comprobante que truene no frena el resto del paquete ni se pierde: queda
     registrado con resultado ERROR (con su XML) y se reintenta en cada corrida."""
@@ -452,7 +479,7 @@ def _procesar_cfdi(solicitud, datos, xml):
         'tipo_comprobante': datos['tipo'], 'rfc_emisor': datos['rfc_emisor'],
         'rfc_receptor': datos['rfc_receptor'], 'total': datos['total'], 'fecha': datos['fecha'],
         'nombre_contraparte': (datos['nombre_emisor'] if recibida else datos['nombre_receptor'])[:300],
-        'descarga': solicitud,
+        'descarga': _descarga(solicitud),
     })
     if not registro.archivo_xml:
         registro.archivo_xml.save(f"{datos['uuid']}.xml", ContentFile(xml), save=False)
@@ -468,7 +495,7 @@ def _registrar_error(solicitud, datos, xml, error):
             registro, _ = CfdiSAT.objects.get_or_create(uuid=datos['uuid'], defaults={
                 'direccion': 'RECIBIDO' if recibida else 'EMITIDO', 'tipo_comprobante': datos['tipo'],
                 'rfc_emisor': datos['rfc_emisor'], 'rfc_receptor': datos['rfc_receptor'],
-                'total': datos['total'], 'fecha': datos['fecha'], 'descarga': solicitud,
+                'total': datos['total'], 'fecha': datos['fecha'], 'descarga': _descarga(solicitud),
                 'nombre_contraparte': (datos['nombre_emisor'] if recibida else datos['nombre_receptor'])[:300]})
             registro.resultado, registro.detalle = 'ERROR', f"{type(error).__name__}: {error}"[:300]
             if not registro.archivo_xml:

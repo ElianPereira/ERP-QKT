@@ -18,6 +18,10 @@ Registro de la declaración mensual que presenta el contador, su línea de captu
    - `validar()`: línea e importe contra el código de barras, RFC del negocio, suma de conceptos contra el
      total, vencimiento y vigencia. Cualquier diferencia → **Por revisar** (pendiente urgente, sin mandar la
      línea dudosa).
+   Las **facturas** (XML sueltos o dentro de un ZIP sin contraseña, hasta 500 archivos) entran con las reglas de la
+   descarga del SAT (`services_sat.importar_cfdi_suelto`, misma bitácora «Comprobantes» y sin duplicar por UUID):
+   las emitidas se ligan a su solicitud de factura y las recibidas (honorarios del contador) crean la compra. El PDF
+   de una factura no se lee como acuse. Un adjunto que no se pudo usar deja un pendiente NORMAL a Dirección.
 5. Aviso a Dirección por WhatsApp con la línea, el importe, el vencimiento de la obligación, la vigencia de
    la línea y el botón **Ya la pagué** (`imp:<id>:ok`, solo el teléfono activo de Dirección). Se compara con
    el reporte «Impuestos del mes» y las diferencias van en el aviso (tolerancia $10: el SAT redondea a pesos).

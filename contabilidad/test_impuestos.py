@@ -438,7 +438,7 @@ def _eml(remitente='contador@ejemplo.mx', adjuntos=(('acuse.pdf', None),), messa
 
 
 @override_settings(STORAGES=STORAGES, ERP_PORTAL_URL='https://erp.test', ERP_ESTADOS_CORREO_SECRET='secreto')
-class CorreoImpuestosTest(ImpuestosBase):
+class CorreoBase(ImpuestosBase):
     def setUp(self):
         super().setUp()
         ConfiguracionContador.objects.create(nombre='Contador', email='contador@ejemplo.mx', telefono_whatsapp='5299')
@@ -450,6 +450,8 @@ class CorreoImpuestosTest(ImpuestosBase):
         from . import services_impuestos_correo as correo
         return correo.procesar_correo(correo.registrar_correo(raw))
 
+
+class CorreoImpuestosTest(CorreoBase):
     def test_correo_del_contador_registra_la_declaracion(self):
         bitacora = self._procesar(_eml())
         self.assertEqual(bitacora.resultado, 'PROCESADO', bitacora.detalle)
@@ -497,3 +499,108 @@ class CorreoImpuestosTest(ImpuestosBase):
                                      HTTP_X_QKT_TIMESTAMP=ts, HTTP_X_QKT_FIRMA=firma)
         self.assertEqual(r.status_code, 202)
         lanzar.assert_called_once()
+
+
+@override_settings(STORAGES=STORAGES, ERP_PORTAL_URL='https://erp.test')
+class CorreoFacturasTest(CorreoBase):
+    """Paquete mensual del contador: acuse, ZIP de facturas de ingreso y factura de sus honorarios."""
+    U1 = 'AAAAAAAA-0000-4000-8000-000000000001'
+    U2 = 'AAAAAAAA-0000-4000-8000-000000000002'
+    CLIENTE = 'XAXX010101000'
+
+    def _zip(self, **archivos):
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as z:
+            for nombre, contenido in archivos.items():
+                z.writestr(nombre.replace('__', '.'), contenido)
+        return buf.getvalue()
+
+    def _solicitud(self):
+        from comercial.models import Cliente, Cotizacion
+        from facturacion.models import SolicitudFactura
+        cliente = Cliente.objects.create(nombre='Cliente')
+        cot = Cotizacion.objects.create(cliente=cliente, nombre_evento='Boda', fecha_evento=date(2027, 3, 1))
+        s = SolicitudFactura.objects.create(cliente=cliente, cotizacion=cot, monto=D('1160.00'), rfc=self.CLIENTE,
+                                            razon_social='PUBLICO EN GENERAL', concepto='Evento')
+        SolicitudFactura.objects.filter(pk=s.pk).update(
+            fecha_solicitud=timezone.make_aware(datetime(2026, 10, 5, 9)))
+        return s
+
+    def _cfdi_ingreso(self):
+        from .test_sat import cfdi
+        return cfdi(self.U1, RFC, self.CLIENTE)
+
+    def _cfdi_gasto(self):
+        from .test_sat import cfdi
+        return cfdi(self.U2, 'CON010101AB1', RFC, total='580.00')
+
+    def _correo(self, *adjuntos, message_id='<m1@ejemplo.mx>'):
+        return self._procesar(_eml(adjuntos=adjuntos, message_id=message_id))
+
+    def _avisos(self):
+        return Pendiente.objects.filter(clave_idempotencia__startswith='impuesto_correo')
+
+    def test_paquete_mensual_completo(self):
+        from comercial.models import Compra
+        solicitud = self._solicitud()
+        bitacora = self._correo(
+            ('acuse.pdf', None), ('ingresos.zip', self._zip(f1__xml=self._cfdi_ingreso(), f1__pdf=b'%PDF-1.4 x')),
+            ('honorarios.xml', self._cfdi_gasto()), ('honorarios.pdf', b'%PDF-1.4 x'))
+        self.assertEqual(bitacora.resultado, 'PROCESADO', bitacora.detalle)
+        self.assertEqual(bitacora.declaraciones.count(), 1)
+        solicitud.refresh_from_db()
+        self.assertEqual((solicitud.estado, solicitud.uuid_factura), ('FACTURADA', self.U1))
+        self.assertEqual(Compra.objects.filter(uuid=self.U2).count(), 1)
+        self.assertFalse(self._avisos().exists())
+
+    def test_solo_facturas_no_consulta_ia_ni_avisa(self):
+        with patch('contabilidad.services_impuestos_correo.registrar_documento') as leer:
+            bitacora = self._correo(('honorarios.xml', self._cfdi_gasto()), ('honorarios.pdf', b'%PDF-1.4 x'))
+        leer.assert_not_called()
+        self.assertEqual(bitacora.resultado, 'PROCESADO', bitacora.detalle)
+        self.assertFalse(self._avisos().exists())
+
+    def test_repetir_facturas_no_duplica(self):
+        from comercial.models import Compra
+        self._correo(('h.xml', self._cfdi_gasto()))
+        bitacora = self._correo(('h.xml', self._cfdi_gasto()), message_id='<m2@ejemplo.mx>')
+        self.assertEqual(bitacora.resultado, 'PROCESADO')
+        self.assertIn('ya estaban', bitacora.detalle)
+        self.assertEqual(Compra.objects.count(), 1)
+
+    def test_ingreso_sin_solicitud_queda_en_comprobantes(self):
+        from .models import CfdiSAT
+        bitacora = self._correo(('ingresos.zip', self._zip(f1__xml=self._cfdi_ingreso())))
+        self.assertEqual(bitacora.resultado, 'PROCESADO')
+        registro = CfdiSAT.objects.get()
+        self.assertEqual((registro.resultado, registro.descarga), ('SIN_VINCULAR', None))
+
+    def test_factura_en_pdf_sin_xml_pide_el_xml(self):
+        from weasyprint import HTML
+        pdf = HTML(string=f'<p>Folio fiscal</p><p>{self.U2}</p>').write_pdf()
+        bitacora = self._correo(('acuse.pdf', None), ('honorarios.pdf', pdf))
+        self.assertEqual(bitacora.resultado, 'PROCESADO')
+        self.assertIn('hace falta el XML', self._avisos().get().detalle)
+
+    def test_zip_malo_no_detiene_el_acuse(self):
+        bitacora = self._correo(('ingresos.zip', b'PK\x03\x04basura'), ('acuse.pdf', None))
+        self.assertEqual((bitacora.resultado, bitacora.declaraciones.count()), ('PROCESADO', 1))
+        self.assertEqual(self._avisos().get().severidad, 'NORMAL')
+
+    def test_zip_dentro_de_zip_se_avisa(self):
+        interno = self._zip(f1__xml=self._cfdi_ingreso())
+        bitacora = self._correo(('todo.zip', self._zip(ingresos__zip=interno, h__xml=self._cfdi_gasto())))
+        self.assertEqual(bitacora.resultado, 'PROCESADO')
+        self.assertIn('dentro de otro ZIP', self._avisos().get().detalle)
+
+    def test_factura_ajena_no_se_registra(self):
+        from .models import CfdiSAT
+        from .test_sat import cfdi
+        bitacora = self._correo(('x.xml', cfdi(self.U1, 'CON010101AB1', self.CLIENTE)))
+        self.assertEqual((bitacora.resultado, CfdiSAT.objects.count()), ('IGNORADO', 0))
+
+    def test_acuse_ilegible_se_reintenta_sin_perder_facturas(self):
+        from comercial.models import Compra
+        bitacora = self._correo(('h.xml', self._cfdi_gasto()), ('acuse.pdf', pdf_imagen()))
+        self.assertEqual((bitacora.resultado, Compra.objects.count()), ('ERROR', 1))
