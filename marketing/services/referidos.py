@@ -146,7 +146,9 @@ def ganar_por_cotizacion(cotizacion: Cotizacion, ahora=None) -> list:
     if cotizacion.es_historica or cotizacion.estado not in pipeline.ESTADOS_VENTA:
         return []
     ganados = []
-    for ref in _candidatos(cotizacion).select_for_update().select_related('recomendador'):
+    # of=('self',): el OR sobre recomendado_lead (FK nula) produce un LEFT OUTER JOIN y PostgreSQL no admite
+    # FOR UPDATE sobre el lado nulo de un outer join; solo hace falta bloquear el Referido.
+    for ref in _candidatos(cotizacion).select_for_update(of=('self',)).select_related('recomendador'):
         if cotizacion.cliente_id == ref.recomendador_id or _diez(cotizacion.cliente.telefono) == _diez(ref.recomendador.telefono):
             continue
         ref.estado = Referido.GANADO
