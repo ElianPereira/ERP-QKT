@@ -56,24 +56,30 @@
     <p style="color:var(--texto-s);font-weight:300;line-height:1.8;font-size:.95rem;">Cada espacio diseñado para hacer de tu visita una experiencia memorable.</p>
   </div>
   <div class="srv-grid">
-    <a href="{% url 'cotizador_publico' %}?servicio=EVENTO" class="srv-card">
-      <div class="srv-wrap"><div class="srv-img" {% if img.evento %}style="background-image:url('{{ img.evento|imagen_url:1000 }}');background-position:{{ img.evento|imagen_posicion }};"{% endif %}><div class="srv-img-grad"></div><div class="srv-pat"></div><div class="srv-body">
+    <div class="srv-card">
+      <div class="srv-wrap"><div class="srv-img" {% if img.evento %}style="background-image:url('{{ img.evento|imagen_url:1000 }}');background-position:{{ img.evento|imagen_posicion }};"{% endif %}><div class="srv-img-grad"></div><div class="srv-pat"></div><a href="{% url 'catalogo' 'eventos' %}" class="srv-cubre" tabindex="-1" aria-hidden="true"></a><div class="srv-body">
         <span class="srv-num">01 — Eventos</span>
         <h3>Eventos Sociales<br>& Bodas</h3>
         <p>Salón hasta 150 personas, jardín, pista de baile y área de bar. El escenario perfecto para tu boda, XV años o celebración especial.</p>
-        <span class="srv-lnk">Consultar paquetes <svg viewBox="0 0 16 16" width="11" height="11" stroke="currentColor" fill="none" stroke-width="2"><line x1="1" y1="8" x2="13" y2="8"/><polyline points="9,4 13,8 9,12"/></svg></span>
+        <div class="srv-acciones">
+          <a href="{% url 'catalogo' 'eventos' %}" class="srv-lnk">Ver catálogo de eventos <svg viewBox="0 0 16 16" width="11" height="11" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><line x1="1" y1="8" x2="13" y2="8"/><polyline points="9,4 13,8 9,12"/></svg></a>
+          <a href="{% url 'cotizador_publico' %}?servicio=EVENTO" class="srv-cot">Cotizar evento</a>
+        </div>
       </div></div></div>
       <div class="srv-ov"></div>
-    </a>
-    <a href="{% url 'cotizador_publico' %}?servicio=PASADIA" class="srv-card">
-      <div class="srv-wrap"><div class="srv-img" {% if img.pasadia %}style="background-image:url('{{ img.pasadia|imagen_url:1000 }}');background-position:{{ img.pasadia|imagen_posicion }};"{% endif %}><div class="srv-img-grad"></div><div class="srv-pat"></div><div class="srv-body">
+    </div>
+    <div class="srv-card">
+      <div class="srv-wrap"><div class="srv-img" {% if img.pasadia %}style="background-image:url('{{ img.pasadia|imagen_url:1000 }}');background-position:{{ img.pasadia|imagen_posicion }};"{% endif %}><div class="srv-img-grad"></div><div class="srv-pat"></div><a href="{% url 'catalogo' 'pasadia' %}" class="srv-cubre" tabindex="-1" aria-hidden="true"></a><div class="srv-body">
         <span class="srv-num">02 — Pasadía</span>
         <h3>Pasadía en<br>la Quinta</h3>
         <p>Disfruta un día completo con alberca, áreas verdes e instalaciones exclusivas. La escapada perfecta para toda la familia.</p>
-        <span class="srv-lnk">Consultar paquetes <svg viewBox="0 0 16 16" width="11" height="11" stroke="currentColor" fill="none" stroke-width="2"><line x1="1" y1="8" x2="13" y2="8"/><polyline points="9,4 13,8 9,12"/></svg></span>
+        <div class="srv-acciones">
+          <a href="{% url 'catalogo' 'pasadia' %}" class="srv-lnk">Ver catálogo de pasadía <svg viewBox="0 0 16 16" width="11" height="11" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><line x1="1" y1="8" x2="13" y2="8"/><polyline points="9,4 13,8 9,12"/></svg></a>
+          <a href="{% url 'cotizador_publico' %}?servicio=PASADIA" class="srv-cot">Cotizar pasadía</a>
+        </div>
       </div></div></div>
       <div class="srv-ov"></div>
-    </a>
+    </div>
     <a href="{% url 'cotizador_publico' %}?servicio=HOSPEDAJE" class="srv-card">
       <div class="srv-wrap"><div class="srv-img" {% if img.hospedaje %}style="background-image:url('{{ img.hospedaje|imagen_url:1000 }}');background-position:{{ img.hospedaje|imagen_posicion }};"{% endif %}><div class="srv-img-grad"></div><div class="srv-pat"></div><div class="srv-body">
         <span class="srv-num">03 — Hospedaje</span>

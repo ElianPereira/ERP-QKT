@@ -318,13 +318,10 @@ class ProductoAdminForm(forms.ModelForm):
     Lo único que cambia es qué número escribe quien captura: antes tenía que
     calcular a mano el sin-IVA (fuente de errores, ver Memoria 2026-09-04),
     ahora escribe el precio final que va a cobrar y este form hace la
-    conversión con `impuestos.sin_iva_preciso()` antes de guardar — 4
+    conversión con `impuestos.sin_iva_preciso()` antes de guardar — 6
     decimales, no 2, para que el redondeo de vuelta a con-IVA reproduzca
-    exacto lo capturado (ver Memoria: "Pongo 500 o 550 o 650 y me lo
-    redondea a .99"). `sugerencia_precio()` sigue cuantizando a 2
-    decimales para todo lo que cobra de verdad (cotizaciones, contabilidad),
-    así que esto no cambia ningún importe facturado, solo la precisión con
-    la que se guarda y se exhibe el precio fijo en el admin.
+    exacto lo capturado. Esa misma precisión llega al concepto de la
+    cotización: lo exhibido y lo cobrado es el precio que se tecleó.
     """
 
     precio_venta_fijo = forms.DecimalField(
@@ -446,15 +443,7 @@ class ProductoAdmin(admin.ModelAdmin):
                            ui.badge('Fijo' if fijo else 'Calc.', ui.INFO if fijo else ui.NEUTRO, categoria=True))
 
     def precio_iva_display(self, obj):
-        # Con precio fijo, con_iva() se calcula sobre precio_venta_fijo tal
-        # cual (4 decimales) en vez de sobre sugerencia_precio() (que ya lo
-        # cuantizó a 2) — así se exhibe el mismo importe que se capturó,
-        # no un redondeo-de-un-redondeo. Ver Memoria: "me lo redondea a .99".
-        if obj.precio_venta_fijo is not None and obj.precio_venta_fijo > 0:
-            precio = impuestos.con_iva(obj.precio_venta_fijo)
-        else:
-            precio = impuestos.con_iva(obj.sugerencia_precio())
-        return ui.monto(precio)
+        return ui.monto(impuestos.con_iva(obj.sugerencia_precio()))
     precio_iva_display.short_description = "Precio con IVA"
 
     def precio_con_iva_form(self, obj):
@@ -464,9 +453,9 @@ class ProductoAdmin(admin.ModelAdmin):
         return format_html(
             '<strong style="font-size:1.15em;color:#2E7D32;">${} MXN</strong> '
             '<span style="color:#8a8780;">— esto es lo que usan las cotizaciones y '
-            'contabilidad (precio de arriba ÷ 1.16, redondeado). Confírmalo tras '
+            'contabilidad (precio de arriba ÷ 1.16). Confírmalo tras '
             'guardar si capturaste un precio fijo nuevo.</span>',
-            f'{precio:,.2f}',
+            f'{impuestos.centavos(precio):,.2f}',
         )
     precio_con_iva_form.short_description = "Base sin IVA (uso interno/contable)"
 
@@ -673,12 +662,31 @@ class PlanPagoResumenInline(admin.StackedInline):
 # ==========================================
 # COTIZACIONES
 # ==========================================
+class ItemCotizacionForm(forms.ModelForm):
+    """Muestra 1,500.00 y no 1,500.000000 cuando el precio no usa los 6 decimales."""
+
+    class Meta:
+        model = ItemCotizacion
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        precio = self.initial.get('precio_unitario')
+        if isinstance(precio, Decimal) and precio == impuestos.centavos(precio):
+            self.initial['precio_unitario'] = impuestos.centavos(precio)
+
+
 class ItemCotizacionInline(admin.TabularInline):
     model = ItemCotizacion
+    form = ItemCotizacionForm
     extra = 1
     raw_id_fields = ['producto', 'insumo']
     fields = ('producto', 'insumo', 'descripcion', 'cantidad', 'precio_unitario', 'subtotal')
     readonly_fields = ('subtotal',)
+
+    @admin.display(description='Subtotal')
+    def subtotal(self, obj):
+        return ui.monto(obj.subtotal())
 
     def get_fields(self, request, obj=None):
         campos = super().get_fields(request, obj)
