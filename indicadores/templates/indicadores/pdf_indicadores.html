@@ -47,9 +47,9 @@
 {% with pl=d.plan.plan fila=d.plan.fila %}
 <p><b>{{ pl.frase }}.</b> {{ pl.supuestos }}</p>
 <table class="doc-tabla">
-  <thead><tr><th>Mes</th><th class="num">Eventos</th><th class="num">Pasadías</th><th class="num">Noches-hab.</th><th class="num">Ocupación</th><th class="num col-monto">Venta neta</th><th class="num col-monto">Contribución</th><th class="num col-monto">Costos fijos</th><th class="num col-monto">Utilidad</th></tr></thead>
+  <thead><tr><th>Mes</th><th class="num">Eventos</th><th class="num">Pasadías</th><th class="num">Ocupación</th><th class="num col-monto">Venta neta</th><th class="num col-monto">Contribución</th><th class="num col-monto">Costos fijos</th><th class="num col-monto">Utilidad</th></tr></thead>
   <tbody>
-    <tr class="total"><td>{{ fila.etiqueta }}</td><td class="num">{{ fila.eventos }}</td><td class="num">{{ fila.pasadias }}</td><td class="num">{{ fila.noches }}</td><td class="num">{{ fila.ocupacion }} %</td><td class="num">{{ fila.venta|moneda }}</td><td class="num">{{ fila.contribucion|moneda }}</td><td class="num">{{ fila.cf|moneda }}</td><td class="num">{{ fila.utilidad|moneda }}</td></tr>
+    <tr class="total"><td>{{ fila.etiqueta }}</td><td class="num">{{ fila.eventos }}</td><td class="num">{{ fila.pasadias }}</td><td class="num">{{ fila.ocupacion }} %</td><td class="num">{{ fila.venta|moneda }}</td><td class="num">{{ fila.contribucion|moneda }}</td><td class="num">{{ fila.cf|moneda }}</td><td class="num">{{ fila.utilidad|moneda }}</td></tr>
   </tbody>
 </table>
 <p>Año {{ pl.anio|stringformat:"d" }}: venta neta {{ pl.venta|moneda }}, utilidad {{ pl.utilidad|moneda }} ({{ pl.contribucion|moneda }} de contribución menos {{ pl.cf|moneda }} de costos fijos).</p>

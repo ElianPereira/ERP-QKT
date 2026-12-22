@@ -38,7 +38,7 @@ from django.utils import timezone
 from comercial.models import Pago
 from core_erp.impuestos import centavos
 from indicadores.models import ParametrosNegocio
-from indicadores.services.base import D0, ESTANCIA_DEFAULT, ETIQUETAS, TIPOS, dividir, q2, venta_neta, ventana_promedio
+from indicadores.services.base import D0, ETIQUETAS, TIPOS, TIPOS_VENTA, dividir, q2, venta_neta, ventana_promedio
 from indicadores.services.servicio import economia_servicio
 from indicadores.services.unitarios import EconomiaUnitariaService
 from ventas.services_tablero import costo_de_ventas
@@ -150,7 +150,7 @@ def calcular(desde: date, hasta: date, *, parametros: Optional[ParametroMarketin
     por_servicio = {}
     for tipo in (*TIPOS, SIN_SERVICIO):
         ids = {cid for cid, g in por_campana.items() if g['tipo_servicio'] == tipo}
-        if not ids and tipo == SIN_SERVICIO:
+        if not ids and tipo not in TIPOS_VENTA:   # Hospedaje solo sale si tuvo campañas (Issue #567)
             continue
         por_servicio[tipo] = _grupo(
             ETIQUETAS.get(tipo, 'Sin servicio asignado'), [f for f in filas if f['campana_id'] in ids],
@@ -179,8 +179,7 @@ def calcular(desde: date, hasta: date, *, parametros: Optional[ParametroMarketin
 def topes_cac(hoy: Optional[date] = None, parametros: Optional[ParametroMarketing] = None) -> Dict[str, dict]:
     """Margen de contribución de una venta y tope de CAC por servicio (solo lectura sobre Indicadores).
 
-    margen = `mc` de `economia_servicio` (precio neto − costo directo); en hospedaje la unidad es una
-    habitación-noche, así que se multiplica por las noches-habitación promedio de una reservación.
+    margen = `mc` de `economia_servicio` (precio neto − costo directo). Solo los servicios que hoy se venden.
     Tope = margen × reinversión / 100, salvo que el propietario haya capturado uno manual.
     """
     hoy = hoy or timezone.localdate()
@@ -190,13 +189,8 @@ def topes_cac(hoy: Optional[date] = None, parametros: Optional[ParametroMarketin
     historico = EconomiaUnitariaService.generar(desde, hasta, negocio)
     manual = p.cac_tope_manual or {}
     resultado = {}
-    for tipo in TIPOS:
-        fila = historico['tipos'][tipo]
-        eco = economia_servicio(tipo, fila, negocio)
-        margen = eco['mc']
-        if margen is not None and tipo == 'HOSPEDAJE':
-            noches = dividir(fila['noches_habitacion'], fila['ventas']) or ESTANCIA_DEFAULT
-            margen = q2(margen * noches)
+    for tipo in TIPOS_VENTA:
+        margen = economia_servicio(tipo, historico['tipos'][tipo], negocio)['mc']
         if margen is not None and margen <= 0:
             margen = None
         if manual.get(tipo) is not None:
@@ -269,7 +263,7 @@ def cohortes(hoy: Optional[date] = None, meses: int = 6, parametros: Optional[Pa
         inicio = _mes_atras(hoy, n)
         fin = date(inicio.year, inicio.month, monthrange(inicio.year, inicio.month)[1])
         datos = calcular(inicio, fin, parametros=p)
-        madura_por = {t: fin + timedelta(days=p.ciclo_de(t)) <= hoy for t in TIPOS}
+        madura_por = {t: fin + timedelta(days=p.ciclo_de(t)) <= hoy for t in TIPOS_VENTA}
         filas.append({'mes': inicio, 'etiqueta': f'{inicio:%m/%Y}', 'datos': datos, 'total': datos['total'],
                       'madura': all(madura_por.values()), 'madura_por_servicio': madura_por})
     return filas
@@ -282,8 +276,9 @@ def resumen(hoy: Optional[date] = None, parametros: Optional[ParametroMarketing]
     datos = calcular(hoy - timedelta(days=p.ventana_dias - 1), hoy, parametros=p)
     topes = topes_cac(hoy, p)
     for tipo, grupo in datos['por_servicio'].items():
-        t = topes.get(tipo, {'margen': None, 'tope': None, 'fuente': '', 'motivo': 'Sin servicio asignado'})
+        motivo = 'Servicio que ya no se vende' if tipo else 'Sin servicio asignado'
+        t = topes.get(tipo, {'margen': None, 'tope': None, 'fuente': '', 'motivo': motivo})
         grupo['cac_tope'], grupo['margen'], grupo['tope_motivo'] = t['tope'], t['margen'], t['motivo']
         grupo['semaforo'] = semaforo(grupo['cac'], t['tope'], grupo['roas_cobrado'])
     return {'hoy': hoy, 'parametros': p, 'ventana': datos, 'topes': topes, 'cohortes': cohortes(hoy, parametros=p),
-            'pronostico': pronostico_anticipos(p), 'ciclos': {t: p.ciclo_de(t) for t in TIPOS}}
+            'pronostico': pronostico_anticipos(p), 'ciclos': {t: p.ciclo_de(t) for t in TIPOS_VENTA}}

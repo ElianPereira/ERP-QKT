@@ -402,11 +402,13 @@ class ParametroMarketing(models.Model):
         return f'Supuestos de marketing desde {self.vigente_desde:%d/%m/%Y}'
 
     def clean(self):
+        from indicadores.services.base import TIPOS_VENTA
+
         errores = {}
         topes = self.cac_tope_manual
         if topes not in (None, {}):
-            if not isinstance(topes, dict) or any(k not in dict(SERVICIO_CHOICES) for k in topes):
-                errores['cac_tope_manual'] = 'Usa un objeto con claves EVENTO, PASADIA u HOSPEDAJE.'
+            if not isinstance(topes, dict) or any(k not in TIPOS_VENTA for k in topes):
+                errores['cac_tope_manual'] = 'Usa un objeto con claves EVENTO o PASADIA.'
             else:
                 try:
                     if any(Decimal(str(v)) <= 0 for v in topes.values()):
@@ -438,8 +440,7 @@ class ParametroMarketing(models.Model):
         return cls.objects.filter(activo=True).order_by('-vigente_desde', '-id').first() or cls()
 
     def ciclo_manual(self, tipo: str) -> int:
-        return {'EVENTO': self.ciclo_dias_evento, 'PASADIA': self.ciclo_dias_pasadia,
-                'HOSPEDAJE': self.ciclo_dias_hospedaje}[tipo]
+        return {'EVENTO': self.ciclo_dias_evento, 'PASADIA': self.ciclo_dias_pasadia}[tipo]
 
     def ciclo_de(self, tipo: str) -> int:
         """El ciclo que se usa: el del histórico si está activado y hay muestra; si no, el manual.

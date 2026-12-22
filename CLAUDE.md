@@ -298,6 +298,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-22 — **«2,026» en los años: corregido de raíz** (volvió a salir en Declaraciones; sin migración, sin zonas restringidas).
+  `USE_THOUSAND_SEPARATOR` pone comas a **todo** entero en plantillas y en las listas/fichas de solo lectura del admin, y el arreglo del
+  2026-08-17 solo cubrió pantallas sueltas. `core_erp/formatos.py` envuelve `formats.number_format` al arrancar (`QktAuthConfig.ready`):
+  un `int` sale sin comas; los montos (`Decimal`) no cambian. También evitaba una falla latente: con ids ≥ 1,000, `value="{{ obj.pk }}"`
+  salía «1,250» y rompía confirmaciones, selects y enlaces. Una cantidad entera que sí quiera comas usa `|intcomma`. Ya no hace falta
+  `|stringformat:"d"` en años. Lo vigila `core_erp/test_formatos.py`.
+
 - 2026-12-22 — **El comprobante de BBVA se compara con el pago de impuestos** (sin migración, sin zonas restringidas).
   `services_acuses.leer_comprobante` lee el PDF «Pago Referenciado SAT» (texto: línea, importe, fecha, cuenta de cargo de 10
   dígitos = `clabe[7:17]`). En «Registrar pago» llena el importe y cualquier diferencia detiene el registro; por WhatsApp
@@ -326,6 +333,15 @@ salvo que queden obsoletas.
   centavos. `0134` recupera el precio tecleado: una base a centavos cuyo total queda a un centavo de pesos cerrados toma esos
   pesos; lo demás conserva lo que mostraba el admin. Idempotente y no toca cotizaciones: las existentes guardan su precio de
   concepto y su total no cambia al reguardarlas.
+
+- 2026-12-22 — **Hospedaje, etapa 3: fuera de Indicadores y Marketing** (Issue #567; sin migración, sin zonas restringidas).
+  `indicadores.services.base`: `TIPOS` (con histórico) contra **`TIPOS_VENTA`** (Evento y Pasadía); todo lo que mire hacia adelante
+  usa el segundo: precio y margen (`economia_servicios`), capacidad, equilibrio, plan anual, metas, topes de CAC y ciclos. Las
+  estancias pasadas siguen en venta, ocupación, tendencia y embudo de su mes; **el equilibrio de un mes pasado sí cambia**, porque
+  su mezcla ya no pondera Hospedaje. Los campos de `ParametrosNegocio`, `MetaMensual.meta_noches` y `ciclo_dias_hospedaje` se
+  conservan sin mostrarse (no se borra lo capturado; `pct_costo_variable_hospedaje` lo lee el histórico). Marketing: una campaña de
+  Hospedaje sigue contando su gasto, sin tope, y nunca se propone subirle presupuesto (`decisiones.RETIRADOS`; bajar o pausar sí).
+  Referidos: ya no da beneficio sobre Hospedaje; uno ganado sirve igual para Evento o Pasadía.
 
 - 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
   extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0135`: datos + baja del proxy

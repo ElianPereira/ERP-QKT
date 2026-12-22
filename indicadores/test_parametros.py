@@ -65,9 +65,9 @@ class AdminSoloDireccionTest(TestCase):
         r = self.client.post(reverse('admin:indicadores_parametrosnegocio_add'), {
             'vigente_desde': '2026-10-01', 'activo': 'on', 'inicio_datos': '2026-07-01',
             'meses_promedio': 3, 'dias_evento': ['5', '6', '7'], 'dias_pasadia': list('1234567'),
-            'dias_hospedaje': list('1234567'), 'max_eventos_semana': 2, 'dias_preparacion_evento': 0,
+            'max_eventos_semana': 2, 'dias_preparacion_evento': 0,
             'pct_costo_variable_evento': '35', 'pct_costo_variable_pasadia': '15',
-            'pct_costo_variable_hospedaje': '10', 'utilidad_mensual_objetivo': '0',
+            'utilidad_mensual_objetivo': '0',
         })
         self.assertEqual(r.status_code, 302, getattr(r, 'context_data', None))
         p = ParametrosNegocio.objects.get()
@@ -97,14 +97,14 @@ class AdminSoloDireccionTest(TestCase):
         self.assertContains(r, 'Qué sale de esto')
         datos = {
             'vigente_desde': '2026-10-01', 'activo': 'on', 'inicio_datos': '2026-07-01', 'meses_promedio': 3,
-            'dias_evento': ['6', '5', '7'], 'dias_pasadia': ['1', '2'], 'dias_hospedaje': [],
+            'dias_evento': ['6', '5', '7'], 'dias_pasadia': ['1', '2'],
             'max_eventos_semana': 2, 'dias_preparacion_evento': 0, 'pct_costo_variable_evento': '35',
-            'pct_costo_variable_pasadia': '15', 'pct_costo_variable_hospedaje': '10',
+            'pct_costo_variable_pasadia': '15',
             'utilidad_mensual_objetivo': '0',
         }
         self.assertEqual(self.client.post(url, datos).status_code, 302)
         p.refresh_from_db()
-        self.assertEqual((p.dias_evento, p.dias_pasadia, p.dias_hospedaje), ('567', '12', ''))
+        self.assertEqual((p.dias_evento, p.dias_pasadia), ('567', '12'))
 
     def test_costo_directo_no_puede_igualar_el_precio_sin_iva(self):
         p = ParametrosNegocio(precio_venta_pasadia=Decimal('1500.00'), costo_directo_pasadia=Decimal('1293.10'))
@@ -125,9 +125,9 @@ class AdminSoloDireccionTest(TestCase):
     def datos(self, **extra):
         datos = {
             'vigente_desde': '2026-10-01', 'activo': 'on', 'inicio_datos': '2026-07-01', 'meses_promedio': 3,
-            'dias_evento': ['5', '6', '7'], 'dias_pasadia': list('1234567'), 'dias_hospedaje': list('1234567'),
+            'dias_evento': ['5', '6', '7'], 'dias_pasadia': list('1234567'),
             'max_eventos_semana': 2, 'dias_preparacion_evento': 0, 'pct_costo_variable_evento': '35',
-            'pct_costo_variable_pasadia': '15', 'pct_costo_variable_hospedaje': '10',
+            'pct_costo_variable_pasadia': '15',
             'utilidad_mensual_objetivo': '0',
         }
         datos.update(extra)
@@ -141,10 +141,10 @@ class AdminSoloDireccionTest(TestCase):
         for encabezado in ('Servicio', 'Precio con IVA', 'Costo directo sin IVA', 'Días de venta'):
             self.assertIn(encabezado, html)
         self.assertNotIn('Tope al mes', html)
-        for campo in ('precio_venta_evento', 'costo_directo_pasadia', 'costo_directo_hospedaje'):
+        for campo in ('precio_venta_evento', 'costo_directo_pasadia'):
             self.assertEqual(html.count(f'name="{campo}"'), 1, campo)           # cada campo, una sola vez
-        self.assertEqual(html.count('name="dias_hospedaje"'), 7)                # una casilla por día
-        self.assertIn('Habitación-noche', html)
+        self.assertEqual(html.count('name="dias_pasadia"'), 7)                  # una casilla por día
+        self.assertNotIn('ospedaje', html)
         self.assertIn('Avanzado', html)
         self.assertLess(html.index('Precio con IVA'), html.index('Costos fijos y utilidad'))
         self.assertLess(html.index('Costos fijos y utilidad'), html.index('Avanzado'))
@@ -189,7 +189,7 @@ class LlenarDesdeElPlanTest(TestCase):
         initial = r.context['adminform'].form.initial
         self.assertEqual((initial['anio'], initial['mes']), (2026, 4))
         self.assertEqual((initial['meta_eventos'], initial['meta_pasadias'], initial['meta_noches']),
-                         (self.fila['eventos'], self.fila['pasadias'], self.fila['noches']))
+                         (self.fila['eventos'], self.fila['pasadias'], 0))
         self.assertEqual(initial['meta_venta_neta'], self.fila['venta'])
         self.assertContains(r, f'value="{self.fila["venta"]}"')
         self.assertContains(r, 'Valores del plan de 04/2026')

@@ -6,8 +6,8 @@
 <div class="qkt-panel qkt-panel--info">
     <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-th-list" aria-hidden="true"></i> Servicios</h2></div>
     <p class="qkt-panel__cuerpo">
-        Una fila por servicio. El precio lleva IVA y el costo directo no. Hospedaje se captura por habitación-noche
-        (una habitación, una noche). Sin precio, el servicio solo entra al plan si tiene al menos 5 ventas típicas.
+        Una fila por servicio. El precio lleva IVA y el costo directo no. Sin precio, el servicio
+        solo entra al plan si tiene al menos 5 ventas típicas.
     </p>
     {% if f.non_field_errors %}<div class="qkt-aviso qkt-aviso--error">{{ f.non_field_errors }}</div>{% endif %}
     <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
@@ -22,10 +22,6 @@
                     <td>{{ f.precio_venta_pasadia.errors }}{{ f.precio_venta_pasadia }}</td>
                     <td>{{ f.costo_directo_pasadia.errors }}{{ f.costo_directo_pasadia }}</td>
                     <td>{{ f.dias_pasadia.errors }}{{ f.dias_pasadia }}</td></tr>
-                <tr><th>Hospedaje <span class="qkt-badge qkt-badge--neutro">Habitación-noche</span></th>
-                    <td>{{ f.precio_venta_hospedaje.errors }}{{ f.precio_venta_hospedaje }}</td>
-                    <td>{{ f.costo_directo_hospedaje.errors }}{{ f.costo_directo_hospedaje }}</td>
-                    <td>{{ f.dias_hospedaje.errors }}{{ f.dias_hospedaje }}</td></tr>
             </tbody>
         </table>
     </div>

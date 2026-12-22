@@ -1,10 +1,9 @@
 """
 Punto de equilibrio y ocupación objetivo (Issue #402)
 =====================================================
-- **MC % ponderado** con la mezcla real de la ventana de promedio (unidades vendidas: ventas de
-  evento y pasadía, habitaciones-noche de hospedaje): Σ(unidades × MC unitario) / Σ(unidades ×
-  ticket). El ticket y el MC unitario salen de `servicio.economia_servicio`. El ticket
-  ponderado de la cascada de metas, en cambio, es por venta (reservación), no por habitación-noche.
+- **MC % ponderado** con la mezcla real de la ventana de promedio, solo de los servicios que hoy se
+  venden (`TIPOS_VENTA`): Σ(ventas × MC unitario) / Σ(ventas × ticket). El ticket y el MC unitario
+  salen de `servicio.economia_servicio`.
 - **Equilibrio en pesos** = CF / MC %.
 - **Equilibrio en días ocupados** = CF / MC por día ponderado (Σ MC / Σ días);
   **ocupación de equilibrio** = esos días / días vendibles del mes.
@@ -18,7 +17,7 @@ from decimal import Decimal
 from typing import Dict, Optional
 
 from ..models import ParametrosNegocio
-from .base import D0, ETIQUETAS, TIPOS, corte, dividir, mes_rango, porcentaje, q2, q4, ventana_promedio
+from .base import D0, ETIQUETAS, TIPOS_VENTA, corte, dividir, mes_rango, porcentaje, q2, q4, ventana_promedio
 from .capacidad import CapacidadService
 from .costos_fijos import CostosFijosService
 from .servicio import economia_servicios
@@ -35,14 +34,13 @@ def _hacia_arriba(valor: Optional[Decimal]) -> Optional[int]:
 def punto_equilibrio(objetivo: Decimal, economia: dict, servicios: dict, dias_vendibles: int) -> Dict:
     """Cobertura de `objetivo` (CF o CF + utilidad) con el margen ponderado de la mezcla real de `economia`."""
     ventas = ingresos = mc_total = dias = D0
-    for tipo, e in economia['tipos'].items():
-        u = servicios[tipo]
+    for tipo, u in servicios.items():
+        e = economia['tipos'][tipo]
         if u['ticket'] is None or e['ventas'] == 0:
             continue
-        unidades = e['noches_habitacion'] if tipo == 'HOSPEDAJE' else e['ventas']
         ventas += e['ventas']
-        ingresos += unidades * u['ticket']
-        mc_total += unidades * u['mc']
+        ingresos += e['ventas'] * u['ticket']
+        mc_total += e['ventas'] * u['mc']
         dias += e['dias']
     mc_pct = dividir(mc_total, ingresos, cuantizar=q4)
     mc_dia = dividir(mc_total, dias)
@@ -89,7 +87,7 @@ class EquilibrioService:
             avisos.append('El equilibrio supera el 100% de ocupación: con el ticket actual no alcanza el mes.')
 
         solo = {}
-        for tipo in TIPOS:
+        for tipo in TIPOS_VENTA:
             u = servicios[tipo]
             mc = u['mc']
             unidades = dividir(cf, mc, cuantizar=lambda x: x) if mc is not None and mc > 0 else None

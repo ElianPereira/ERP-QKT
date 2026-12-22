@@ -15,7 +15,7 @@ from indicadores.services.base import HABITACIONES, dias_del_rango
 from indicadores.services.plan_anual import PREPARACION, PlanAnualService, calcular_plan, optimizar
 
 D = Decimal
-VALORES = {'EVENTO': D('7931.03'), 'PASADIA': D('1424.14'), 'HOSPEDAJE': D('1484.14')}
+VALORES = {'EVENTO': D('7931.03'), 'PASADIA': D('1424.14')}
 
 
 def parametros(**extra) -> ParametrosNegocio:
@@ -48,7 +48,7 @@ def valido(secuencia, dias, valores, p, bloqueados) -> bool:
 def fuerza_bruta(dias, valores, p, bloqueados) -> Decimal:
     """Mejor valor probando todas las asignaciones posibles (con la preparación truncada al fin del rango)."""
     mejor = D('0')
-    for combinacion in itertools.product((None, 'EVENTO', 'PASADIA', 'HOSPEDAJE'), repeat=len(dias)):
+    for combinacion in itertools.product((None, 'EVENTO', 'PASADIA'), repeat=len(dias)):
         secuencia, restantes = [], 0
         for tipo in combinacion:                          # los días de preparación se rellenan solos
             if restantes:
@@ -77,8 +77,7 @@ class ProgramacionDinamicaTest(TestCase):
             p = parametros(
                 max_eventos_semana=azar.choice([1, 2, 3]), dias_preparacion_evento=caso % 3,
                 dias_evento=''.join(sorted(azar.sample('1234567', azar.randrange(1, 6)))),
-                dias_pasadia=''.join(sorted(azar.sample('1234567', azar.randrange(1, 8)))),
-                dias_hospedaje=''.join(sorted(azar.sample('1234567', azar.randrange(1, 8)))))
+                dias_pasadia=''.join(sorted(azar.sample('1234567', azar.randrange(1, 8)))))
             valores = {t: v + D(azar.randrange(0, 4000)) for t, v in VALORES.items()}
             bloqueados = {d for d in dias if azar.random() < 0.15}
             asignacion = optimizar(dias, valores, p, bloqueados)
@@ -100,15 +99,14 @@ class ProgramacionDinamicaTest(TestCase):
 
     def test_un_servicio_sin_margen_positivo_no_se_asigna(self):
         dias = list(dias_del_rango(date(2027, 3, 1), date(2027, 3, 7)))
-        self.assertEqual(optimizar(dias, {'PASADIA': D('0'), 'HOSPEDAJE': D('-5')}, parametros()), {})
+        self.assertEqual(optimizar(dias, {'PASADIA': D('0'), 'EVENTO': D('-5')}, parametros()), {})
 
 
 class RestriccionesDelAnioTest(TestCase):
     """El año completo: calendario respetado, bloqueos fuera y desglose mensual que suma el anual."""
 
     SERVICIOS = {'EVENTO': {'neto': D('12931.03'), 'costo': D('5000')},
-                 'PASADIA': {'neto': D('1724.14'), 'costo': D('300')},
-                 'HOSPEDAJE': {'neto': D('862.07'), 'costo': D('120')}}
+                 'PASADIA': {'neto': D('1724.14'), 'costo': D('300')}}
 
     def plan(self, p=None, bloqueados=frozenset(), cf=D('600000')):
         return calcular_plan(2027, p or parametros(), self.SERVICIOS, cf, bloqueados=bloqueados)
@@ -130,7 +128,7 @@ class RestriccionesDelAnioTest(TestCase):
         plan = self.plan(bloqueados=bloqueados)
         self.assertFalse(bloqueados & set(plan['asignacion']))
         junio = plan['meses'][5]
-        self.assertEqual((junio['eventos'], junio['pasadias'], junio['noches'], junio['dias_disponibles']), (0, 0, 0, 0))
+        self.assertEqual((junio['eventos'], junio['pasadias'], junio['dias_disponibles']), (0, 0, 0))
         self.assertEqual(plan['dias_bloqueados'], 30)
 
     def test_los_bloqueos_del_calendario_se_leen_de_la_base(self):
@@ -149,7 +147,7 @@ class RestriccionesDelAnioTest(TestCase):
             self.assertEqual(sum(m[clave] for m in meses), {'venta': plan['venta'], 'contribucion': plan['contribucion'],
                                                             'cf': plan['cf'], 'utilidad': plan['utilidad']}[clave], clave)
         self.assertEqual(sum(m['eventos'] for m in meses), plan['unidades']['EVENTO'])
-        self.assertEqual(sum(m['noches'] for m in meses), plan['unidades']['HOSPEDAJE'])
+        self.assertEqual(sum(m['pasadias'] for m in meses), plan['unidades']['PASADIA'])
         self.assertEqual(sum(m['dias_ocupados'] for m in meses), plan['dias_ocupados'])
 
     def test_sin_precios_el_plan_esta_vacio_y_no_revienta(self):
@@ -162,65 +160,64 @@ class RestriccionesDelAnioTest(TestCase):
 
 class EjemploFijoTest(TestCase):
     """
-    2027 calculado a mano: evento $15,000 / pasadía $2,000 / hospedaje $1,000 (con IVA), costos variables
-    $5,000 / $300 / $120 (sin IVA) y costos fijos $600,000. Días de venta y tope por defecto.
+    2027 calculado a mano: evento $15,000 / pasadía $2,000 (con IVA), costos variables $5,000 / $300 (sin IVA) y costos fijos $600,000. Días de venta y tope por defecto.
 
-    Netos: 12,931.03 / 1,724.14 / 862.07. MC: evento 7,931.03; pasadía 1,424.14; noche 742.07, o sea 1,484.14
-    por día con las dos habitaciones, que le gana a la pasadía. El 1 de enero de 2027 es viernes y cae en la
+    Netos: 12,931.03 / 1,724.14. MC: evento 7,931.03; pasadía 1,424.14. El 1 de enero de 2027 es viernes y cae en la
     semana ISO 53 de 2026, así que esa semana (vie-dom) y cada una de las 51 completas dan 2 eventos, y el
-    viernes 31 de diciembre otro: 2 + 51 × 2 + 1 = 105. Los otros 260 días del año son hospedaje: 520
-    noches-habitación y ninguna pasadía.
+    viernes 31 de diciembre otro: 2 + 51 × 2 + 1 = 105. Los otros 260 días del año son pasadías.
     """
 
     def setUp(self):
         servicios = {'EVENTO': {'neto': D('12931.03'), 'costo': D('5000')},
-                     'PASADIA': {'neto': D('1724.14'), 'costo': D('300')},
-                     'HOSPEDAJE': {'neto': D('862.07'), 'costo': D('120')}}
+                     'PASADIA': {'neto': D('1724.14'), 'costo': D('300')}}
         self.plan = calcular_plan(2027, parametros(), servicios, D('600000'), bloqueados=frozenset(), con_umbrales=True)
 
     def test_la_combinacion_y_las_cifras_del_ano(self):
         plan = self.plan
-        self.assertEqual(plan['unidades'], {'EVENTO': 105, 'PASADIA': 0, 'HOSPEDAJE': 520})
-        self.assertEqual(plan['venta'], D('1806034.55'))               # 105 × 12,931.03 + 520 × 862.07
-        self.assertEqual(plan['costo_directo'], D('587400.00'))        # 105 × 5,000 + 520 × 120
-        self.assertEqual(plan['contribucion'], D('1218634.55'))
-        self.assertEqual(plan['utilidad'], D('618634.55'))
+        self.assertEqual(plan['unidades'], {'EVENTO': 105, 'PASADIA': 260})
+        self.assertEqual(plan['venta'], D('1806034.55'))               # 105 × 12,931.03 + 260 × 1,724.14
+        self.assertEqual(plan['costo_directo'], D('603000.00'))        # 105 × 5,000 + 260 × 300
+        self.assertEqual(plan['contribucion'], D('1203034.55'))
+        self.assertEqual(plan['utilidad'], D('603034.55'))
         self.assertEqual((plan['dias_ocupados'], plan['dias_disponibles']), (365, 365))
-        self.assertEqual(plan['frase'], 'En 2027 lo que más te conviene es: 105 eventos (vie-dom), 0 pasadías '
-                                        'y 520 noches-habitación entre semana')
+        self.assertEqual(plan['frase'], 'En 2027 lo que más te conviene es: 105 eventos (vie-dom) y '
+                                        '260 pasadías entre semana')
 
     def test_el_costo_fijo_se_reparte_entre_doce_meses(self):
         self.assertEqual({m['cf'] for m in self.plan['meses']}, {D('50000.00')})
         enero = self.plan['meses'][0]
         self.assertEqual(enero['eventos'], 10)                         # 1-3 ene (2) y las semanas del 4, 11, 18 y 25
-        self.assertEqual(enero['noches'], 2 * (31 - 10))
+        self.assertEqual(enero['pasadias'], 31 - 10)
 
     def test_si_no_lleno_todo(self):
         esc = {e['pct']: e for e in self.plan['escenarios']}
-        self.assertEqual(esc[100]['utilidad'], D('618634.55'))
-        self.assertEqual(esc[25]['contribucion'], D('304658.64'))
-        self.assertEqual(esc[25]['utilidad'], D('-295341.36'))
-        self.assertEqual(esc[50]['utilidad'], D('9317.28'))                # 609,317.28 − 600,000
+        self.assertEqual(esc[100]['utilidad'], D('603034.55'))
+        self.assertEqual(esc[25]['contribucion'], D('300758.64'))
+        self.assertEqual(esc[25]['utilidad'], D('-299241.36'))
+        self.assertEqual(esc[50]['utilidad'], D('1517.28'))                # 601,517.28 − 600,000
         eq = self.plan['equilibrio']
-        self.assertEqual((eq['dias'], eq['pct_plan'], eq['alcanza']), (180, D('49.24'), True))
+        self.assertEqual((eq['dias'], eq['pct_plan'], eq['alcanza']), (183, D('49.87'), True))
 
-    def test_precio_para_entrar_de_la_pasadia(self):
-        pasadia = self.plan['servicios']['PASADIA']
-        self.assertFalse(pasadia['entra'])
-        # Tiene que dejar más que los 1,484.14 que deja un día de hospedaje: neto > 1,784.14 → $2,070 con IVA
-        self.assertEqual(pasadia['umbral'], {'precio': D('2070'), 'mc_dia': D('1484.48')})
+    # Un evento de 6,000 netos deja 1,000: menos que la pasadía (1,424.14), así que no entra.
+    BARATO = {'EVENTO': {'neto': D('6000'), 'costo': D('5000')}, 'PASADIA': {'neto': D('1724.14'), 'costo': D('300')}}
+
+    def test_precio_para_entrar_del_evento(self):
+        plan = calcular_plan(2027, parametros(), self.BARATO, D('600000'), bloqueados=frozenset(), con_umbrales=True)
+        evento = plan['servicios']['EVENTO']
+        self.assertFalse(evento['entra'])
+        # Tiene que dejar más que los 1,424.14 de la pasadía: neto > 6,424.14 → $7,453 con IVA
+        self.assertEqual(evento['umbral'], {'precio': D('7453'), 'mc_dia': D('1425.00')})
 
     def test_el_precio_para_entrar_hace_que_el_servicio_efectivamente_entre(self):
-        umbral = self.plan['servicios']['PASADIA']['umbral']['precio']
-        for precio, debe_entrar in ((umbral, True), (umbral - 1, False)):
-            from core_erp.impuestos import sin_iva
-            servicios = {t: {'neto': s['neto'], 'costo': s['costo']} for t, s in self.plan['servicios'].items()}
-            servicios['PASADIA']['neto'] = sin_iva(precio)
+        from core_erp.impuestos import sin_iva
+
+        for precio, debe_entrar in ((D('7453'), True), (D('7452'), False)):
+            servicios = {**self.BARATO, 'EVENTO': {'neto': sin_iva(precio), 'costo': D('5000')}}
             plan = calcular_plan(2027, parametros(), servicios, D('600000'), bloqueados=frozenset())
-            self.assertEqual(plan['servicios']['PASADIA']['entra'], debe_entrar, precio)
+            self.assertEqual(plan['servicios']['EVENTO']['entra'], debe_entrar, precio)
 
     def test_un_servicio_que_ya_entra_no_lleva_umbral(self):
-        self.assertIsNone(self.plan['servicios']['HOSPEDAJE']['umbral'])
+        self.assertIsNone(self.plan['servicios']['PASADIA']['umbral'])
         self.assertTrue(self.plan['servicios']['EVENTO']['entra'])
 
     def test_sin_dias_libres_el_servicio_no_puede_entrar_a_ningun_precio(self):
@@ -246,8 +243,7 @@ class PaginaPlanTest(TestCase):
 
     def datos(self, accion, **extra):
         datos = {'anio': '2027', 'cf_anual': '600000.00', 'precio_EVENTO': '15000.00', 'costo_EVENTO': '5000.00',
-                 'precio_PASADIA': '2000.00', 'costo_PASADIA': '300.00', 'precio_HOSPEDAJE': '1000.00',
-                 'costo_HOSPEDAJE': '120.00', 'accion': accion}
+                 'precio_PASADIA': '2000.00', 'costo_PASADIA': '300.00', 'accion': accion}
         datos.update(extra)
         return datos
 
@@ -258,12 +254,17 @@ class PaginaPlanTest(TestCase):
         self.assertEqual((form['anio'].value(), form['precio_EVENTO'].value(), form['costo_PASADIA'].value()),
                          (2027, D('15000.00'), D('300.00')))
         self.assertEqual(form['cf_anual'].value(), D('600000.00'))      # 50,000 × 12
-        self.assertContains(r, 'En 2027 lo que más te conviene es: 105 eventos (vie-dom), 0 pasadías')
+        self.assertContains(r, 'En 2027 lo que más te conviene es: 105 eventos (vie-dom) y 260 pasadías')
         for seccion in ('Tus números', 'Qué vender', 'Mes por mes', 'Ajustes avanzados'):
             self.assertContains(r, seccion)
-        self.assertContains(r, 'Entra desde $2,070.00')
-        self.assertContains(r, 'Eventos solo vie, sáb y dom, máximo 2 por semana; 2 habitaciones; un servicio por día')
-        self.assertContains(r, '$618,634.55')
+        self.assertNotContains(r, 'ospedaje')                         # aunque los Parámetros guarden su precio
+        self.assertNotIn('precio_HOSPEDAJE', form.fields)
+        self.assertContains(r, 'Eventos solo vie, sáb y dom, máximo 2 por semana; un servicio por día')
+        self.assertContains(r, '$603,034.55')
+
+    def test_un_servicio_que_no_conviene_muestra_su_precio_para_entrar(self):
+        r = self.client.post(self.url, self.datos('calcular', precio_EVENTO='6960.00'))
+        self.assertContains(r, 'Entra desde $7,453.00')
 
     def test_por_defecto_el_ano_es_el_siguiente(self):
         from django.utils import timezone
@@ -333,6 +334,3 @@ class ValoresInicialesTest(TestCase):
         iniciales = PlanAnualService.valores_iniciales(p, date(2026, 10, 17))
         self.assertEqual(iniciales['cf_anual'], D('399999.96'))
         self.assertEqual(iniciales['fuente_cf'], 'presupuestado')
-
-    def test_el_hospedaje_vale_por_dos_habitaciones(self):
-        self.assertEqual(HABITACIONES, 2)

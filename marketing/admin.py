@@ -1,4 +1,6 @@
+from django import forms
 from django.contrib import admin, messages
+from django.contrib.humanize.templatetags.humanize import intcomma
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
@@ -7,9 +9,9 @@ from django.utils.safestring import mark_safe
 from core_erp import admin_ui as ui
 from core_erp.admin_filtros import filtro_periodo
 from core_erp.admin_utils import confirmar_accion_destructiva
+from indicadores.services.base import ETIQUETAS, TIPOS_VENTA
 
 from .models import (
-    SERVICIO_CHOICES,
     AccionAnuncio,
     Anuncio,
     AutorizacionMedios,
@@ -158,8 +160,21 @@ class SoloLecturaPlataformaMixin(SoloSuperusuarioMixin):
         super().save_model(request, obj, form, change)
 
 
+class CampanaForm(forms.ModelForm):
+    """Solo se eligen servicios que hoy se venden; una campaña que ya promovía Hospedaje conserva el suyo."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo = self.fields.get('tipo_servicio')
+        if campo:
+            validos = {'', *TIPOS_VENTA, self.instance.tipo_servicio}
+            campo.choices = [(clave, nombre) for clave, nombre in campo.choices if clave in validos]
+            campo.help_text = 'Con él se atribuye la pauta a cada servicio.'
+
+
 @admin.register(Campana)
 class CampanaAdmin(SoloLecturaPlataformaMixin, admin.ModelAdmin):
+    form = CampanaForm
     list_display = ('nombre', 'plataforma_badge', 'estado', 'objetivo', 'tipo_servicio', 'presupuesto')
     list_filter = ('plataforma', 'objetivo', 'tipo_servicio')
     search_fields = ('nombre', 'id_externo')
@@ -199,7 +214,7 @@ class AnuncioAdmin(SoloLecturaPlataformaMixin, admin.ModelAdmin):
 class GastoPublicitarioAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
     """Pauta diaria. Lo de la API de Meta es de solo lectura; solo se capturan a
     mano los gastos de fuente MANUAL (p. ej. un cargo que la API no reporta)."""
-    list_display = ('fecha', 'campana', 'anuncio', 'gasto', 'impresiones', 'clics', 'fuente_badge',
+    list_display = ('fecha', 'campana', 'anuncio', 'gasto', 'impresiones_display', 'clics_display', 'fuente_badge',
                     'conciliacion_badge')
     list_filter = ('fuente', 'estado_conciliacion', filtro_periodo('fecha', 'Fecha'), 'campana__plataforma')
     search_fields = ('campana__nombre', 'anuncio__nombre')
@@ -234,6 +249,14 @@ class GastoPublicitarioAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
     def gasto(self, obj):
         return ui.monto(obj.monto)
 
+    @admin.display(description='Impresiones', ordering='impresiones')
+    def impresiones_display(self, obj):
+        return intcomma(obj.impresiones)
+
+    @admin.display(description='Clics', ordering='clics')
+    def clics_display(self, obj):
+        return intcomma(obj.clics)
+
     @admin.display(description='Fuente', ordering='fuente')
     def fuente_badge(self, obj):
         return ui.badge(obj.get_fuente_display(), ui.NEUTRO, categoria=True)
@@ -253,8 +276,7 @@ class ParametroMarketingAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
     fieldsets = (
         ('Cuánto invertir', {'fields': ('pct_reinversion', 'cac_tope_manual')}),
         ('Cuándo confiar en una cifra', {'fields': ('muestra_minima_leads', 'ventana_dias', 'ciclo_automatico',
-                                                     'ciclo_calculado', 'ciclo_dias_evento', 'ciclo_dias_pasadia',
-                                                     'ciclo_dias_hospedaje')}),
+                                                     'ciclo_calculado', 'ciclo_dias_evento', 'ciclo_dias_pasadia')}),
         ('Prospectos y pronóstico', {'fields': ('dias_sin_respuesta', 'prob_etapa')}),
         ('Límites para las decisiones', {'fields': (
             'cpl_max', 'frecuencia_max', 'umbral_ocupacion_pausa', 'pausa_gasto_minimo', 'pausa_dias',
@@ -283,7 +305,8 @@ class ParametroMarketingAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
     @admin.display(description='Ciclo según tus ventas')
     def ciclo_calculado(self, obj):
         renglones = []
-        for tipo, etiqueta in SERVICIO_CHOICES:
+        for tipo in TIPOS_VENTA:
+            etiqueta = ETIQUETAS[tipo]
             r = ciclo_historico(tipo)
             if r['dias'] is None:
                 renglones.append(format_html('{}: muestra insuficiente ({} de {} ventas), usa el manual',

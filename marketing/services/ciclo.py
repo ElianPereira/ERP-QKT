@@ -22,7 +22,7 @@ PERCENTIL = 80
 
 
 def ciclo_historico(tipo: str) -> Dict[str, Optional[int]]:
-    """`{'dias': int|None, 'muestra': int}` del servicio `tipo` (EVENTO, PASADIA u HOSPEDAJE)."""
+    """`{'dias': int|None, 'muestra': int}` del servicio `tipo` (EVENTO o PASADIA)."""
     from comercial.models import Cotizacion
 
     filas = (Cotizacion.objects

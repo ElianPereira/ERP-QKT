@@ -2,7 +2,7 @@
 Plan óptimo anual (Issue #410)
 ==============================
 Pregunta: con los días del año, los costos fijos, y el precio y costo variable de cada servicio,
-¿qué combinación de eventos, pasadías y hospedaje deja más utilidad? Sin topes de demanda: las
+¿qué combinación de eventos y pasadías deja más utilidad? Sin topes de demanda: las
 únicas restricciones son las del calendario.
 
 **Restricciones.** Un servicio por día (la Quinta es un solo recurso); cada servicio solo en los
@@ -10,9 +10,8 @@ días de la semana de `ParametrosNegocio.dias_de`; máximo `max_eventos_semana` 
 ISO; un evento ocupa `1 + dias_preparacion_evento` días consecutivos; los días con `BloqueoFecha`
 no se venden.
 
-**Valor de un día.** Evento y pasadía = su margen de contribución (MC = precio neto − costo
-variable); hospedaje = `HABITACIONES × MC` de una noche (supone que las dos habitaciones se rentan
-la misma noche). El plan maximiza la suma de esos valores.
+**Valor de un día.** El margen de contribución del servicio (MC = precio neto − costo variable).
+El plan maximiza la suma de esos valores.
 
 **Algoritmo.** Programación dinámica exacta sobre los días del año. El estado es (eventos de la
 semana ISO ya usados, días de preparación pendientes); cada día se asigna a un servicio permitido
@@ -36,8 +35,7 @@ from ..models import DIAS_ISO, ParametrosNegocio
 from .base import (
     D0,
     ETIQUETAS,
-    HABITACIONES,
-    TIPOS,
+    TIPOS_VENTA,
     corte,
     dias_bloqueados,
     dias_del_rango,
@@ -58,10 +56,9 @@ PREPARACION = 'PREPARACION'
 def optimizar(dias: List[date], valores: Dict[str, Decimal], p: ParametrosNegocio,
               bloqueados=frozenset()) -> Dict[date, str]:
     """
-    Asignación óptima de `dias` (contiguos, ordenados): `{día: tipo}` con `tipo` en EVENTO, PASADIA,
-    HOSPEDAJE o PREPARACION; un día que no aparece queda vacío. `valores` es lo que deja una
-    asignación de cada servicio (evento: su MC; hospedaje: HABITACIONES × MC de la noche); un
-    servicio sin valor positivo no se asigna.
+    Asignación óptima de `dias` (contiguos, ordenados): `{día: tipo}` con `tipo` en EVENTO, PASADIA o
+    PREPARACION; un día que no aparece queda vacío. `valores` es lo que deja una asignación de cada
+    servicio (su MC); un servicio sin valor positivo no se asigna.
     """
     n = len(dias)
     preparacion = p.dias_preparacion_evento
@@ -87,9 +84,8 @@ def optimizar(dias: List[date], valores: Dict[str, Decimal], p: ParametrosNegoci
             en = siguiente(i, e)
             candidato = [(mejor[i + 1][(en, 0)], None, (en, 0))]
             if not bloqueado:
-                for tipo in ('HOSPEDAJE', 'PASADIA'):
-                    if tipo in valores and dia.isoweekday() in permitido[tipo]:
-                        candidato.append((valores[tipo] + mejor[i + 1][(en, 0)], tipo, (en, 0)))
+                if 'PASADIA' in valores and dia.isoweekday() in permitido['PASADIA']:
+                    candidato.append((valores['PASADIA'] + mejor[i + 1][(en, 0)], 'PASADIA', (en, 0)))
                 if 'EVENTO' in valores and e < max_eventos and dia.isoweekday() in permitido['EVENTO']:
                     destino = (siguiente(i, e + 1), preparacion)
                     candidato.append((valores['EVENTO'] + mejor[i + 1][destino], 'EVENTO', destino))
@@ -111,11 +107,7 @@ def optimizar(dias: List[date], valores: Dict[str, Decimal], p: ParametrosNegoci
 
 def _valores(servicios: Dict[str, dict]) -> Dict[str, Decimal]:
     """Lo que deja una asignación de cada servicio con margen positivo."""
-    resultado = {}
-    for tipo, s in servicios.items():
-        if s['mc'] > 0:
-            resultado[tipo] = s['mc'] * (HABITACIONES if tipo == 'HOSPEDAJE' else 1)
-    return resultado
+    return {tipo: s['mc'] for tipo, s in servicios.items() if s['mc'] > 0}
 
 
 # --- Texto ---------------------------------------------------------------------------------------
@@ -145,11 +137,10 @@ def _plural(n: int, singular: str, plural: str) -> str:
 
 
 def _frase(anio: int, servicios: Dict[str, dict], unidades: Dict[str, int], dias_usados: Dict[str, set]) -> str:
-    """«En 2027 lo que más te conviene es: 104 eventos (vie-dom), 0 pasadías y 520 noches-habitación entre semana»."""
-    nombres = {'EVENTO': ('evento', 'eventos'), 'PASADIA': ('pasadía', 'pasadías'),
-               'HOSPEDAJE': ('noche-habitación', 'noches-habitación')}
+    """«En 2027 lo que más te conviene es: 104 eventos (vie-dom) y 260 pasadías entre semana»."""
+    nombres = {'EVENTO': ('evento', 'eventos'), 'PASADIA': ('pasadía', 'pasadías')}
     partes = []
-    for tipo in TIPOS:
+    for tipo in TIPOS_VENTA:
         if tipo not in servicios:
             continue
         texto = _plural(unidades[tipo], *nombres[tipo])
@@ -168,13 +159,9 @@ def supuestos(p: ParametrosNegocio) -> str:
     eventos = f'Eventos solo {lista_dias(p.dias_de("EVENTO"))}, máximo {p.max_eventos_semana} por semana'
     if p.dias_preparacion_evento:
         eventos += f', con {_plural(p.dias_preparacion_evento, "día", "días")} de preparación'
-    otros = []
-    for tipo, nombre in (('PASADIA', 'pasadías'), ('HOSPEDAJE', 'hospedaje')):
-        if len(p.dias_de(tipo)) < 7:
-            otros.append(f'{nombre} solo {lista_dias(p.dias_de(tipo))}')
-    extra = (', ' + ' y '.join(otros)) if otros else ''
-    return (f'{eventos}{extra}; {HABITACIONES} habitaciones; un servicio por día; '
-            'se excluyen los días bloqueados en el calendario.')
+    if len(p.dias_de('PASADIA')) < 7:
+        eventos += f', pasadías solo {lista_dias(p.dias_de("PASADIA"))}'
+    return f'{eventos}; un servicio por día; se excluyen los días bloqueados en el calendario.'
 
 
 # --- Cálculo del plan ----------------------------------------------------------------------------
@@ -194,8 +181,8 @@ def dias_que_ocupa(tipo: str, p: ParametrosNegocio) -> int:
 
 
 def valor_por_dia(tipo: str, mc: Decimal, p: ParametrosNegocio) -> Decimal:
-    """Lo que deja por cada día de la Quinta ocupado (hospedaje: el MC de las dos habitaciones)."""
-    return mc * (HABITACIONES if tipo == 'HOSPEDAJE' else 1) / dias_que_ocupa(tipo, p)
+    """Lo que deja por cada día de la Quinta ocupado."""
+    return mc / dias_que_ocupa(tipo, p)
 
 
 def optimizar_tipos(dias, servicios, p, bloqueados) -> set:
@@ -239,18 +226,17 @@ def calcular_plan(anio: int, p: ParametrosNegocio, servicios_netos: Dict[str, di
     servicios = {tipo: _servicio(tipo, s['neto'], s['costo'], p) for tipo, s in servicios_netos.items()}
     asignacion = optimizar(dias, _valores(servicios), p, bloqueados)
 
-    unidades = dict.fromkeys(TIPOS, 0)
-    dias_usados = {t: set() for t in TIPOS}
+    unidades = dict.fromkeys(TIPOS_VENTA, 0)
+    dias_usados = {t: set() for t in TIPOS_VENTA}
     for dia, tipo in asignacion.items():
         if tipo == PREPARACION:
             continue
-        unidades[tipo] += HABITACIONES if tipo == 'HOSPEDAJE' else 1
+        unidades[tipo] += 1
         dias_usados[tipo].add(dia.isoweekday())
 
     for tipo, s in servicios.items():
         n = unidades[tipo]
-        asignaciones = n // HABITACIONES if tipo == 'HOSPEDAJE' else n
-        s.update(unidades=n, dias=asignaciones * dias_que_ocupa(tipo, p),
+        s.update(unidades=n, dias=n * dias_que_ocupa(tipo, p),
                  venta=_q2(n * s['neto']), contribucion=_q2(n * s['mc']), entra=n > 0, umbral=None)
 
     venta = _q2(sum((s['venta'] for s in servicios.values()), D0))
@@ -287,12 +273,12 @@ def calcular_plan(anio: int, p: ParametrosNegocio, servicios_netos: Dict[str, di
 def _meses(anio: int, servicios: Dict[str, dict], asignacion: Dict[date, str], cf_anual: Decimal,
            disponibles: List[date]) -> List[dict]:
     """Las 12 filas del año; el costo fijo se reparte entre 12 y el último mes absorbe el redondeo."""
-    por_mes = defaultdict(lambda: {'EVENTO': 0, 'PASADIA': 0, 'HOSPEDAJE': 0, 'ocupados': 0})
+    por_mes = defaultdict(lambda: {'EVENTO': 0, 'PASADIA': 0, 'ocupados': 0})
     for dia, tipo in asignacion.items():
         fila = por_mes[dia.month]
         fila['ocupados'] += 1
         if tipo != PREPARACION:
-            fila[tipo] += HABITACIONES if tipo == 'HOSPEDAJE' else 1
+            fila[tipo] += 1
     cf_mes = _q2(cf_anual / 12)
     filas, acumulado = [], D0
     for mes in range(1, 13):
@@ -304,7 +290,7 @@ def _meses(anio: int, servicios: Dict[str, dict], asignacion: Dict[date, str], c
         libres = sum(1 for d in disponibles if d.month == mes)
         filas.append({
             'mes': mes, 'etiqueta': f'{mes:02d}/{anio}', 'eventos': fila['EVENTO'], 'pasadias': fila['PASADIA'],
-            'noches': fila['HOSPEDAJE'], 'venta': venta, 'contribucion': contribucion, 'cf': cf,
+            'venta': venta, 'contribucion': contribucion, 'cf': cf,
             'utilidad': contribucion - cf, 'dias_ocupados': fila['ocupados'], 'dias_disponibles': libres,
             'ocupacion': _q2(Decimal(fila['ocupados']) * 100 / libres) if libres else D0,
         })

@@ -1,8 +1,7 @@
 """Referidos: quien recomienda gana un beneficio cuando su recomendado aparta fecha (Issue #468, fase 7).
 
 Reglas del propietario: lo gana QUIEN RECOMIENDA cuando la cotización del recomendado queda CONFIRMADA (anticipo
-pagado). Evento 20 % solo sobre la renta de la Quinta, Pasadía 10 % sobre el paquete Básico/Premium, Hospedaje 10 %
-sobre las noches de habitación; nunca extras. No acumulable: si la cotización ya tiene otra promoción, se aplica solo
+pagado). Evento 20 % solo sobre la renta de la Quinta, Pasadía 10 % sobre el paquete Básico/Premium; nunca extras. No acumulable: si la cotización ya tiene otra promoción, se aplica solo
 la que más ahorre al cliente y el beneficio se conserva si no es la mejor. Vigencia de 12 meses, un solo uso; se anula
 si la venta del recomendado se cae antes de usarse; ya usado, no se revoca.
 
@@ -44,7 +43,6 @@ ESTADOS_APLICABLES = ('BORRADOR', 'COTIZADA')
 BENEFICIOS = {
     'EVENTO': (Decimal('20'), 'Referido Evento', ('BASE_EVENTO',)),
     'PASADIA': (Decimal('10'), 'Referido Pasadía', ('BASE_PASADIA_BASICO', 'BASE_PASADIA_PREMIUM')),
-    'HOSPEDAJE': (Decimal('10'), 'Referido Hospedaje', ('HABITACION_HOSPEDAJE',)),
 }
 DESCRIPCION_REGLA = ('Regla reservada al módulo de Referidos (Marketing): se aplica solo desde ahí, una vez por '
                      'beneficio ganado. No la actives ni la apliques a mano.')
@@ -263,7 +261,7 @@ def _decidir(cotizacion, referido, *, escribir, usuario=None) -> Resultado:
         return Resultado(False, 'El cliente no tiene un beneficio de referido vigente.')
     descuento, ids = descuento_de(cotizacion.tipo_servicio)
     if not ids:
-        return Resultado(False, 'No hay productos de la renta/paquete/habitación configurados para este beneficio.', referido=ref)
+        return Resultado(False, 'No hay productos de la renta/paquete configurados para este beneficio.', referido=ref)
     monto = DescuentoService.monto_potencial(cotizacion, descuento)
     if monto <= 0:
         return Resultado(False, 'La cotización no incluye el concepto sobre el que aplica el beneficio.', referido=ref)
