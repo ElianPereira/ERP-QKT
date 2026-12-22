@@ -308,6 +308,11 @@ salvo que queden obsoletas.
   reescribe). Probado con las 13 fotos reales de la landing: elige bien, pero tiende al centro (es una red, no un
   editor). Guía de cómo tomar las fotos en la sección 120 del manual.
 
+- 2026-12-22 — **pip-audit ignora CVE-2026-137940 (Pillow 13.0.0)**: salió ese día sin versión corregida y bloqueaba todo
+  PR. Es una división entera en `ImageMath` con píxeles de una imagen modo «I» (TIFF); el ERP no usa `ImageMath` y solo
+  acepta JPEG/PNG/WebP verificados. Ignorado con `--ignore-vuln` y nota en `ci.yml` (la política que el propio workflow
+  documenta para avisos sin parche). **Quitar el ignore y subir Pillow en `requirements.lock` en cuanto salga el parche.**
+
 - 2026-12-21 — **Catálogo público, Fase 4: enlaces** (Issue #563, PR #564; sin migración, sin zonas restringidas). «Catálogo» en el
   menú (escritorio y celular) y el pie públicos (`templates/publico/_nav|_footer.html`, lleva a `/catalogo/eventos/`); el menú se
   aprieta a ≤1180 y ≤1000 px para que el octavo enlace no choque con el botón de WhatsApp. Portal: botón «Catálogo de
