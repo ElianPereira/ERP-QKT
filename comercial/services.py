@@ -432,7 +432,7 @@ def actualizar_item_cotizacion(cotizacion):
 
     if datos:
         # Redondeo a 2 decimales: precio_venta_sugerido_total puede traer más
-        # dígitos y ItemCotizacion.precio_unitario (DecimalField 2dp) rechaza
+        # dígitos y ItemCotizacion.precio_unitario (DecimalField 6dp) rechaza
         # el guardado con ValidationError si no se cuantiza.
         precio = Decimal(str(datos['precio_venta_sugerido_total'])).quantize(
             Decimal('0.01'), rounding=ROUND_HALF_UP
