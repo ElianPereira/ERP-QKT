@@ -296,6 +296,17 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-22 — **Importe equivocado en Declaraciones** (la complementaria de noviembre, $43, se registró y se «pagó» por $426;
+  sin migración, sin zonas restringidas; **mueve contabilidad**). Dos fallas: (1) en el acuse real con texto la línea queda entre
+  «Importe total» y el monto («Importe total / 0426 9628 … $43») y la expresión tomaba «0426» → $426; ahora se quita la línea, se exige
+  `$` y, si hay código de barras, **el importe registrado es siempre el del código**. (2) El importe vive en la declaración y en
+  `LineaCaptura`; corregir solo el primero dejaba el pago por el segundo. Ahora la ficha copia el cambio al otro y
+  `services_impuestos.incongruencias()` (línea = declaración = conceptos = código de barras) bloquea confirmar y pagar por cualquier vía;
+  una línea nueva con su propio documento queda exenta (puede traer recargos). «Registrar pago» pide teclear el importe. Acciones
+  «Regresar a revisión» y «Corregir importe pagado con el código de barras» (cancela y reemite la póliza). Los recargos dentro de un
+  concepto (`a_pagar − a_cargo`) van a no deducible, no a 114.01. Los PDF sintéticos de prueba no reproducían el acomodo real del
+  texto: `TEXTO_REAL` en `test_impuestos.py` sale del acuse verdadero.
+
 - 2026-12-22 — **Precio con IVA exacto ($2,400.01 → $2,400.00)** (precios e IVA; sin zonas restringidas; migraciones
   `comercial.0133`, más decimales, y `0134`, datos). El admin ya capturaba con IVA y guardaba 4 decimales, pero
   `sugerencia_precio()` y `ItemCotizacion.precio_unitario` recortaban la base a centavos **antes** del IVA. Ahora la base sin

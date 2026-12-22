@@ -60,10 +60,24 @@ class LineaInline(admin.TabularInline):
 
 
 class PagoForm(forms.Form):
+    importe = forms.DecimalField(label="Importe que pagaste, según tu comprobante", max_digits=14, decimal_places=2,
+                                 widget=forms.NumberInput(attrs={'step': '0.01', 'min': '0'}))
     fecha = forms.DateField(label="Fecha del pago", widget=forms.DateInput(attrs={'type': 'date'}))
     cuenta_bancaria = forms.ModelChoiceField(
         label="Pagada desde", queryset=CuentaBancaria.objects.filter(activa=True, cuenta_contable__isnull=False))
     comprobante = forms.FileField(label="Comprobante de BBVA (opcional)", required=False)
+
+    def __init__(self, *args, linea=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.linea = linea
+
+    def clean_importe(self):
+        importe = self.cleaned_data['importe']
+        if self.linea is not None and importe != self.linea.importe:
+            raise forms.ValidationError(
+                f"La línea está registrada por {servicio.dinero(self.linea.importe)}. No se registró el pago: revisa "
+                "el comprobante; si la línea está mal, usa la acción «Regresar a revisión» en la lista y corrígela.")
+        return importe
 
     def clean_fecha(self):
         fecha = self.cleaned_data['fecha']
@@ -84,7 +98,7 @@ class DeclaracionImpuestoAdmin(admin.ModelAdmin):
                    ('tipo', con_titulo('Tipo'))]
     search_fields = ['numero_operacion', 'lineas__linea', 'rfc']
     search_help_text = 'Número de operación, línea de captura o RFC'
-    actions = ['confirmar_revision', 'cancelar']
+    actions = ['confirmar_revision', 'regresar_a_revision', 'corregir_importe_pagado', 'cancelar']
     EDITABLES_EN_REVISION = ['rfc', 'ejercicio', 'mes', 'tipo', 'numero_operacion', 'fecha_presentacion',
                              'vencimiento', 'importe_a_pagar']
     fieldsets = [
@@ -113,6 +127,29 @@ class DeclaracionImpuestoAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         obj.updated_by = request.user
         super().save_model(request, obj, form, change)
+
+    def save_related(self, request, form, formsets, change):
+        """El importe vive en la declaración y en su línea: corregir uno solo dejaba el otro con el dato viejo
+        (y el pago se asienta por el de la línea). Se copia al que no se tocó; si se cambiaron los dos con
+        cifras distintas, `confirmar_revision` no deja pasar."""
+        super().save_related(request, form, formsets, change)
+        decl = form.instance
+        linea = decl.linea_vigente
+        if decl.estado != 'POR_REVISAR' or linea is None or linea.documento or linea.importe == decl.importe_a_pagar:
+            return
+        cambio_linea = any('importe' in f.changed_data for fs in formsets if fs.model is LineaCaptura
+                           for f in fs.forms if f.instance.pk == linea.pk)
+        cambio_decl = 'importe_a_pagar' in form.changed_data
+        if cambio_decl and not cambio_linea and decl.importe_a_pagar > 0:
+            linea.importe = decl.importe_a_pagar
+            linea.save(update_fields=['importe', 'updated_at'])
+        elif cambio_linea and not cambio_decl:
+            decl.importe_a_pagar = linea.importe
+            decl.save(update_fields=['importe_a_pagar', 'updated_at'])
+        else:
+            return
+        messages.info(request, f"El importe {servicio.dinero(linea.importe)} quedó igual en la declaración y en su "
+                               "línea de captura.")
 
     def get_urls(self):
         return [
@@ -163,7 +200,8 @@ class DeclaracionImpuestoAdmin(admin.ModelAdmin):
             messages.warning(request, f"La declaración está {decl.get_estado_display().lower()}.")
             return redirect(ficha)
         inicial = {'fecha': timezone.localdate(), 'cuenta_bancaria': servicio._cuenta_pagadora()}
-        form = PagoForm(request.POST or None, request.FILES or None, initial=inicial)
+        linea = decl.lineas.filter(estado__in=('VIGENTE', 'VENCIDA')).order_by('-created_at').first()
+        form = PagoForm(request.POST or None, request.FILES or None, initial=inicial, linea=linea)
         if request.method == 'POST' and form.is_valid():
             try:
                 servicio.registrar_pago(decl, fecha=form.cleaned_data['fecha'],
@@ -174,7 +212,6 @@ class DeclaracionImpuestoAdmin(admin.ModelAdmin):
             else:
                 messages.success(request, "Pago registrado y póliza generada.")
             return redirect(ficha)
-        linea = decl.lineas.filter(estado__in=('VIGENTE', 'VENCIDA')).order_by('-created_at').first()
         return TemplateResponse(request, 'admin/contabilidad/declaracionimpuesto/pagar.html', {
             **self.admin_site.each_context(request), 'title': f'Registrar pago: impuestos de {decl.periodo_texto}',
             'opts': self.model._meta, 'decl': decl, 'linea': linea, 'form': form, 'volver': ficha,
@@ -193,7 +230,29 @@ class DeclaracionImpuestoAdmin(admin.ModelAdmin):
     @admin.action(description="Confirmar lectura revisada")
     def confirmar_revision(self, request, queryset):
         for decl in queryset:
-            messages.info(request, servicio.confirmar_revision(decl, request.user))
+            mensaje = servicio.confirmar_revision(decl, request.user)
+            nivel = messages.WARNING if decl.estado == 'POR_REVISAR' else messages.SUCCESS
+            messages.add_message(request, nivel, mensaje)
+
+    @admin.action(description="Regresar a revisión (para corregir datos)")
+    def regresar_a_revision(self, request, queryset):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        for decl in queryset:
+            messages.info(request, servicio.regresar_a_revision(decl, request.user))
+
+    @admin.action(description="Corregir importe pagado con el código de barras (solo Dirección)")
+    @confirmar_accion_destructiva("Se cancela la póliza del pago y se reemite por el importe del código de barras del "
+                                  "acuse, con la misma fecha y cuenta. No borra nada.")
+    def corregir_importe_pagado(self, request, queryset):
+        if not request.user.is_superuser:
+            messages.error(request, "Solo Dirección corrige un pago registrado.")
+            return
+        for decl in queryset:
+            try:
+                messages.success(request, servicio.corregir_importe_pagado(decl, request.user))
+            except servicio.PagoRechazado as e:
+                messages.error(request, f"{servicio._periodo(decl)}: {e}")
 
     @admin.action(description="Cancelar declaración (solo Dirección)")
     @confirmar_accion_destructiva("La declaración queda cancelada: deja de avisar y no se le registra pago. "

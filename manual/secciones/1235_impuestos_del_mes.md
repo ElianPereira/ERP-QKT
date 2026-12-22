@@ -51,7 +51,10 @@ En **Contabilidad → Declaraciones** está cada mes con su estado:
 
 - **Subir acuse**: para uno que llegó a otro correo.
 - **Registrar pago**: dentro de la declaración, si pagaste y no usaste el botón.
-- **Por revisar**: compara los datos con el acuse, corrígelos, guarda y usa la acción **Confirmar lectura revisada**.
+- **Registrar pago** pide el importe que pagaste, según tu comprobante. Si no es igual al de la línea de captura, no se registra: revisa cuál está mal.
+- **Por revisar**: compara los datos con el acuse, corrígelos, guarda y usa la acción **Confirmar lectura revisada**. Al corregir el importe en la declaración también se corrige en su línea de captura. El sistema no confirma si la línea, los conceptos y el código de barras no dan el mismo importe.
+- **Regresar a revisión**: acción de la lista para corregir una declaración que todavía no se paga.
+- **Corregir importe pagado con el código de barras** (solo Dirección): acción de la lista para un pago que quedó registrado con un importe equivocado. Cancela la póliza y la reemite con el importe del acuse.
 
 :::nota
 Cada declaración muestra la comparación con el reporte **Impuestos del mes**. Una diferencia no es un error: el contador puede tener información que el sistema no tiene, pero conviene revisarla con él.

@@ -14,8 +14,8 @@ Criterio contable del pago (póliza E, origen IMPUESTOS):
 - IVA → DEBE «IVA trasladado» (208.01): el pago liquida el pasivo neto del mes. La compensación mensual
   de trasladado contra acreditable, si el contador la asienta, es su póliza de determinación.
 - Retenciones a proveedores → DEBE 208.02 / 208.03 (se enteran).
-- Lo pagado por encima de lo declarado (actualización y recargos de una línea nueva) → no deducible
-  financiero (art. 28-I LISR).
+- Actualización y recargos → no deducible financiero (art. 28-I LISR): los de cada concepto (cantidad a
+  pagar por encima de lo «A cargo») y lo que una línea nueva traiga por encima de lo declarado.
 - HABER: bancos de la cuenta desde la que se pagó.
 Si falta una cuenta o el importe no cuadra, la póliza queda en BORRADOR con un pendiente: nunca se
 aplica algo descuadrado.
@@ -42,6 +42,7 @@ from .models import (
     LineaCaptura,
     MovimientoContable,
     Poliza,
+    SaldoApertura,
     UnidadNegocio,
     normalizar_texto_banco,
 )
@@ -273,6 +274,46 @@ def _registrar_linea(lectura: Lectura, contenido, *, nombre, usuario) -> Resulta
     return Resultado(decl, True, f"Línea nueva registrada para {decl.periodo_texto}.")
 
 
+def importe_codigo_barras(decl, linea) -> Optional[Decimal]:
+    """Importe del código de barras del acuse, si es el de esa línea. None si no se leyó."""
+    codigo = (decl.lectura or {}).get('codigo_barras')
+    if not codigo or linea is None or codigo[0] != linea.linea:
+        return None
+    return Decimal(codigo[1])
+
+
+def incongruencias(decl, linea) -> list:
+    """Importes que no coinciden entre la línea, la declaración, los conceptos y el código de barras.
+    Con alguna no se confirma ni se registra el pago. Una línea nueva con su propio documento ya se validó
+    contra su código de barras y puede ser mayor a lo declarado (recargos)."""
+    if linea is None or linea.documento:
+        return []
+    problemas = []
+    if linea.importe != decl.importe_a_pagar:
+        problemas.append(f"La línea de captura dice {dinero(linea.importe)} y la declaración "
+                         f"{dinero(decl.importe_a_pagar)}.")
+    codigo = importe_codigo_barras(decl, linea)
+    if codigo is not None and codigo != linea.importe:
+        problemas.append(f"La línea de captura dice {dinero(linea.importe)} y el código de barras del acuse "
+                         f"{dinero(codigo)}, que es lo que cobra el banco.")
+    suma = sum((c.a_pagar for c in decl.conceptos.all()), CERO)
+    if suma != linea.importe:
+        problemas.append(f"Los conceptos suman {dinero(suma)} y la línea de captura dice {dinero(linea.importe)}.")
+    return problemas
+
+
+def regresar_a_revision(decl, usuario=None) -> str:
+    """Reabre una declaración sin pagar para corregir sus datos; deja de avisar hasta que se confirme."""
+    if decl.estado not in DeclaracionImpuesto.ABIERTAS:
+        return f"{_periodo(decl)}: solo se regresa a revisión una declaración sin pagar."
+    decl.estado = 'POR_REVISAR'
+    decl.motivo_revision = "Regresada a revisión para corregir sus datos."
+    decl.updated_by = usuario if getattr(usuario, 'pk', None) else None
+    decl.save(update_fields=['estado', 'motivo_revision', 'updated_by', 'updated_at'])
+    _resolver_pendientes(decl)
+    return f"Declaración de {decl.periodo_texto} en revisión: corrígela, guarda y confírmala."
+
+
 def confirmar_revision(decl, usuario=None) -> str:
     """Quien revisó y corrigió en el admin una declaración «Por revisar» la deja lista para pagar."""
     if decl.estado != 'POR_REVISAR':
@@ -280,6 +321,9 @@ def confirmar_revision(decl, usuario=None) -> str:
     linea = decl.linea_vigente
     if decl.importe_a_pagar > 0 and (linea is None or linea.importe <= 0 or len(linea.linea) != 20):
         return "Falta una línea de captura vigente de 20 caracteres con su importe."
+    problemas = incongruencias(decl, linea) if decl.importe_a_pagar > 0 else []
+    if problemas:
+        return f"No se confirmó {decl.periodo_texto}: " + ' '.join(problemas)
     decl.estado = 'POR_PAGAR' if decl.importe_a_pagar > 0 else 'SIN_PAGO'
     decl.motivo_revision = ''
     decl.updated_by = usuario if getattr(usuario, 'pk', None) else None
@@ -500,6 +544,10 @@ def registrar_pago(decl, *, fecha=None, cuenta_bancaria=None, usuario=None, quie
         linea = decl.lineas.filter(estado__in=('VIGENTE', 'VENCIDA')).order_by('-created_at').first()
         if linea is None:
             raise PagoRechazado("La declaración no tiene línea de captura.")
+        incongruentes = incongruencias(decl, linea)
+        if incongruentes:
+            raise PagoRechazado(' '.join(incongruentes) + " Regrésala a revisión y corrígela antes de registrar "
+                                "el pago.")
         if movimiento is not None:
             cuenta_bancaria = movimiento.estado_cuenta.cuenta_bancaria
             fecha = movimiento.fecha
@@ -529,11 +577,50 @@ def registrar_pago(decl, *, fecha=None, cuenta_bancaria=None, usuario=None, quie
     return decl
 
 
+def corregir_importe_pagado(decl, usuario) -> str:
+    """Corrige una declaración pagada cuyo importe quedó distinto al del código de barras del acuse: cancela
+    la póliza (no la borra) y la reemite por el importe correcto, con la misma fecha y cuenta."""
+    with transaction.atomic():
+        decl = DeclaracionImpuesto.objects.select_for_update().get(pk=decl.pk)
+        linea = decl.lineas.filter(estado='PAGADA').order_by('-created_at').first()
+        if decl.estado != 'PAGADA' or linea is None:
+            raise PagoRechazado("Solo se corrige una declaración pagada con su línea de captura.")
+        correcto = importe_codigo_barras(decl, linea)
+        if correcto is None:
+            raise PagoRechazado("No hay código de barras leído de esa línea para saber el importe correcto.")
+        if correcto == linea.importe == decl.importe_pagado:
+            raise PagoRechazado(f"El importe pagado ya es el del código de barras ({dinero(correcto)}).")
+        suma = sum((c.a_pagar for c in decl.conceptos.all()), CERO)
+        if suma != correcto:
+            raise PagoRechazado(f"Los conceptos suman {dinero(suma)} y el código de barras dice {dinero(correcto)}.")
+        anterior, importe_anterior = decl.poliza_pago, decl.importe_pagado
+        if anterior is not None and anterior.estado != 'CANCELADA':
+            if anterior.movimientos.filter(movimientos_banco_emparejados__isnull=False).exists():
+                raise PagoRechazado("La póliza ya está ligada al estado de cuenta: desliga primero ese renglón.")
+            if SaldoApertura.objects.filter(cuenta_bancaria=decl.cuenta_bancaria, aplicado=True,
+                                            fecha_corte__gte=anterior.fecha).exists():
+                raise PagoRechazado("La póliza es de un periodo ya cerrado.")
+            anterior.cancelar(usuario, f"Importe equivocado ({dinero(importe_anterior)}); el acuse dice "
+                                       f"{dinero(correcto)}. Se reemite.")
+        linea.importe = correcto
+        linea.save(update_fields=['importe', 'updated_at'])
+        poliza, problemas = _crear_poliza_pago(decl, linea, decl.fecha_pago, decl.cuenta_bancaria, usuario)
+        decl.importe_a_pagar = decl.importe_pagado = correcto
+        decl.poliza_pago, decl.updated_by = poliza, usuario
+        decl.save(update_fields=['importe_a_pagar', 'importe_pagado', 'poliza_pago', 'updated_by', 'updated_at'])
+    if problemas:
+        _pendiente(decl, titulo=f"Revisar la póliza del pago de impuestos de {decl.periodo_texto}",
+                   detalle='\n'.join(problemas + ["La póliza quedó en borrador."]),
+                   clave=f'impuesto:{decl.pk}:poliza:{poliza.pk}')
+    return (f"{_periodo(decl)}: importe pagado corregido de {dinero(importe_anterior)} a {dinero(correcto)}; "
+            f"póliza E-{poliza.folio} en lugar de la E-{anterior.folio if anterior else 's/n'}.")
+
+
 def _crear_poliza_pago(decl, linea, fecha, cuenta_bancaria, usuario):
     """Póliza E del pago. Devuelve (póliza, problemas); con problemas queda en BORRADOR."""
     problemas = []
     renglones = []  # (cuenta, debe, concepto)
-    declarado = CERO
+    declarado = accesorios = CERO
     for c in decl.conceptos.filter(a_pagar__gt=0):
         operacion = OPERACION_POR_IMPUESTO[c.impuesto]
         cuenta = ConfiguracionContable.obtener_cuenta(operacion)
@@ -541,17 +628,22 @@ def _crear_poliza_pago(decl, linea, fecha, cuenta_bancaria, usuario):
         if cuenta is None:
             problemas.append(f"Falta configurar la cuenta de {operacion} ({c.get_impuesto_display()}).")
             continue
-        renglones.append((cuenta, c.a_pagar, f"{c.get_impuesto_display()} {decl.periodo_texto}"))
+        # «A cargo: 42 / Recargos: 1 / Cantidad a pagar: 43»: lo que excede al impuesto son accesorios.
+        impuesto = min(c.a_cargo, c.a_pagar) if c.a_cargo > 0 else c.a_pagar
+        accesorios += c.a_pagar - impuesto
+        renglones.append((cuenta, impuesto, f"{c.get_impuesto_display()} {decl.periodo_texto}"))
     if declarado == CERO:
         problemas.append("La declaración no tiene conceptos con cantidad a pagar.")
     extra = linea.importe - declarado
-    if extra > 0 and declarado > 0:
+    if extra >= 0 and declarado > 0:
+        accesorios += extra
+    if accesorios > 0:
         cuenta = ConfiguracionContable.obtener_cuenta(OPERACION_RECARGOS)
         if cuenta is None:
             problemas.append(f"Falta configurar la cuenta de {OPERACION_RECARGOS} (actualización y recargos).")
         else:
-            renglones.append((cuenta, extra, f"Actualización y recargos {decl.periodo_texto}"))
-    elif extra < 0:
+            renglones.append((cuenta, accesorios, f"Actualización y recargos {decl.periodo_texto}"))
+    if extra < 0:
         problemas.append(f"La línea ({dinero(linea.importe)}) es menor que lo declarado ({dinero(declarado)}).")
     unidad = cuenta_bancaria.unidad_negocio or UnidadNegocio.objects.filter(clave='QUINTA').first()
     poliza = Poliza.objects.create(

@@ -208,6 +208,186 @@ class LecturaTest(ImpuestosBase):
         self.assertTrue(decl.comparacion['diferencias'])  # el ERP de la prueba no tiene ingresos
 
 
+# Texto tal como sale del acuse real del SAT (complementaria de noviembre 2026): la línea de captura queda
+# entre «Importe total» y el monto.
+TEXTO_REAL = """ACUSE DE RECIBO
+DECLARACIÓN PROVISIONAL O DEFINITIVA DE IMPUESTOS FEDERALES
+RFC: PECE010202IA0 Hoja 1 de 3
+Tipo de declaración: Complementaria Tipo de Complementaria: Modificación de Obligaciones
+Periodicidad: Mensual Período de la declaración: Noviembre
+Ejercicio: 2026 Fecha y hora de presentación:21/12/2026 15:11
+Medio de presentación: Internet Vencimiento Obligación: 18/12/2026
+Versión: 24.0.0 Número de operación: 262930323347
+Concepto de pago 1: ISR simplificado de confianza. Personas físicas
+A cargo: 42
+Recargos: 1
+Cantidad a cargo: 43
+Cantidad a pagar: 43
+Concepto de pago 2: IVA simplificado de confianza
+A favor: 2,383
+Cantidad a cargo: 0
+Cantidad a pagar: 0
+SECCIÓN LÍNEA DE CAPTURA
+Línea de Importe total
+0426 9628 5400 5214 3239 $43
+Captura: a pagar:
+Vigente hasta: 07/01/2027
+"""
+LINEA_REAL = '04269628540052143239'
+
+
+class ImporteCorrectoTest(ImpuestosBase):
+    """El importe de la línea nunca puede ser distinto al que cobra el banco."""
+    def _registrar_real(self, texto=TEXTO_REAL, codigo=(LINEA_REAL, D('43.00'))):
+        with patch.object(services_acuses, '_texto', return_value=texto), \
+                patch.object(services_acuses, 'leer_codigo_barras', return_value=codigo):
+            return self.registrar(b'%PDF-').declaracion
+
+    def _con_importe_viejo(self, estado):
+        """Como quedó en producción: línea por $426, declaración corregida a $43."""
+        decl = self._registrar_real()
+        decl.lineas.update(importe=D('426.00'))
+        DeclaracionImpuesto.objects.filter(pk=decl.pk).update(estado=estado)
+        decl.refresh_from_db()
+        return decl
+
+    def _admin(self):
+        usuario = User.objects.create_superuser('dir', 'dir@ejemplo.mx', 'x')
+        login_superuser_con_totp(self.client, usuario)
+        return usuario
+
+    def test_los_digitos_de_la_linea_no_pasan_por_importe(self):
+        self.assertEqual(services_acuses.leer_texto(TEXTO_REAL).importe, D('43.00'))
+        self.assertIsNone(services_acuses.leer_texto(TEXTO_REAL.replace(' $43', '')).importe)
+        decl = self._registrar_real()
+        self.assertEqual((decl.estado, decl.importe_a_pagar), ('POR_PAGAR', D('43.00')), decl.motivo_revision)
+        self.assertEqual(decl.linea_vigente.importe, D('43.00'))
+
+    def test_si_el_texto_difiere_se_registra_el_del_codigo_y_queda_por_revisar(self):
+        decl = self._registrar_real(TEXTO_REAL.replace('$43', '$426'))
+        self.assertEqual((decl.estado, decl.importe_a_pagar), ('POR_REVISAR', D('43.00')))
+        self.assertEqual(decl.linea_vigente.importe, D('43.00'))
+        self.assertIn('$426.00', decl.motivo_revision)
+
+    def test_recargos_del_concepto_van_a_no_deducible(self):
+        poliza = services_impuestos.registrar_pago(self._registrar_real(), cuenta_bancaria=self.cuenta).poliza_pago
+        recargos = ConfiguracionContable.obtener_cuenta('NO_DEDUCIBLE_FINANCIERO')
+        importes = {m.cuenta.codigo_sat: (m.debe, m.haber) for m in poliza.movimientos.all()}
+        self.assertEqual(poliza.estado, 'APLICADA')
+        self.assertEqual(importes, {'114.01': (D('42.00'), D('0.00')), recargos.codigo_sat: (D('1.00'), D('0.00')),
+                                    '102.02.01': (D('0.00'), D('43.00'))})
+
+    def test_no_se_confirma_ni_se_paga_con_importes_distintos(self):
+        decl = self._con_importe_viejo('POR_REVISAR')
+        self.assertIn('$426.00', services_impuestos.confirmar_revision(decl))
+        self.assertEqual(decl.estado, 'POR_REVISAR')
+        decl = DeclaracionImpuesto.objects.get()
+        decl.estado = 'POR_PAGAR'
+        decl.save()
+        with self.assertRaises(services_impuestos.PagoRechazado):
+            services_impuestos.registrar_pago(decl, cuenta_bancaria=self.cuenta)
+        self.assertIn('No pude', services_impuestos.atender_boton(TEL_DIRECCION, f'imp:{decl.pk}:ok'))
+        self.assertFalse(Poliza.objects.filter(origen='IMPUESTOS').exists())
+
+    def _guardar_ficha(self, decl, **cambios):
+        url = reverse('admin:contabilidad_declaracionimpuesto_change', args=[decl.pk])
+        contexto = self.client.get(url).context
+        datos = {}
+        formularios = [contexto['adminform'].form]
+        for fs in contexto['inline_admin_formsets']:
+            formularios += [fs.formset.management_form, *fs.formset.forms]
+        for form in formularios:
+            for campo in form:
+                valor = campo.value()
+                if campo.name == 'fecha_presentacion':
+                    datos[f'{campo.html_name}_0'], datos[f'{campo.html_name}_1'] = '21/12/2026', '15:11:00'
+                else:
+                    datos[campo.html_name] = '' if valor is None else (
+                        valor.strftime('%d/%m/%Y') if isinstance(valor, date) else str(valor))
+        datos.update(cambios)
+        r = self.client.post(url, datos)
+        self.assertEqual(r.status_code, 302, getattr(r, 'context', None) and r.context['errors'])
+        decl.refresh_from_db()
+
+    def test_corregir_el_importe_en_la_ficha_corrige_la_linea(self):
+        self._admin()
+        decl = self._con_importe_viejo('POR_REVISAR')
+        DeclaracionImpuesto.objects.update(importe_a_pagar=D('426.00'))
+        self._guardar_ficha(decl, importe_a_pagar='43.00')
+        self.assertEqual((decl.importe_a_pagar, decl.linea_vigente.importe), (D('43.00'), D('43.00')))
+        self.client.post(reverse('admin:contabilidad_declaracionimpuesto_changelist'),
+                         {'action': 'confirmar_revision', '_selected_action': [decl.pk]})
+        decl.refresh_from_db()
+        self.assertEqual(decl.estado, 'POR_PAGAR')
+
+    def test_corregir_el_importe_en_la_linea_corrige_la_declaracion(self):
+        self._admin()
+        decl = self._con_importe_viejo('POR_REVISAR')
+        DeclaracionImpuesto.objects.update(importe_a_pagar=D('426.00'))
+        self._guardar_ficha(decl, **{'lineas-0-importe': '43.00'})
+        self.assertEqual((decl.importe_a_pagar, decl.linea_vigente.importe), (D('43.00'), D('43.00')))
+
+    def test_registrar_pago_exige_el_importe_de_la_linea(self):
+        self._admin()
+        decl = self._registrar_real()
+        url = reverse('admin:contabilidad_declaracionimpuesto_pagar', args=[decl.pk])
+        datos = {'fecha': timezone.localdate().isoformat(), 'cuenta_bancaria': self.cuenta.pk, 'importe': '426'}
+        self.assertContains(self.client.post(url, datos), 'La línea está registrada por $43.00')
+        decl.refresh_from_db()
+        self.assertEqual(decl.estado, 'POR_PAGAR')
+        self.client.post(url, {**datos, 'importe': '43'})
+        decl.refresh_from_db()
+        self.assertEqual((decl.estado, decl.importe_pagado), ('PAGADA', D('43.00')))
+
+    def test_regresar_a_revision(self):
+        decl = self._registrar_real()
+        services_impuestos.regresar_a_revision(decl)
+        self.assertEqual(decl.estado, 'POR_REVISAR')
+        services_impuestos.confirmar_revision(decl)
+        services_impuestos.registrar_pago(decl, cuenta_bancaria=self.cuenta)
+        decl.refresh_from_db()
+        services_impuestos.regresar_a_revision(decl)
+        self.assertEqual(decl.estado, 'PAGADA')
+
+    def _pagada_por_426(self):
+        decl = self._con_importe_viejo('POR_PAGAR')
+        with patch.object(services_impuestos, 'incongruencias', return_value=[]):
+            return services_impuestos.registrar_pago(decl, fecha=date(2026, 12, 22), cuenta_bancaria=self.cuenta)
+
+    def test_corregir_un_pago_ya_registrado_reemite_la_poliza(self):
+        self._admin()
+        decl = self._pagada_por_426()
+        vieja = decl.poliza_pago
+        self.assertEqual((decl.importe_pagado, vieja.total_haber), (D('426.00'), D('426.00')))
+        datos = {'action': 'corregir_importe_pagado', '_selected_action': [decl.pk]}
+        lista = reverse('admin:contabilidad_declaracionimpuesto_changelist')
+        self.client.post(lista, datos)
+        decl.refresh_from_db()
+        self.assertEqual(decl.importe_pagado, D('426.00'))  # sin confirmar no hace nada
+        self.client.post(lista, {**datos, 'confirmar': 'si'})
+        decl.refresh_from_db()
+        vieja.refresh_from_db()
+        self.assertEqual((decl.importe_pagado, decl.importe_a_pagar, decl.lineas.get().importe), (D('43.00'),) * 3)
+        self.assertEqual((vieja.estado, decl.poliza_pago.estado), ('CANCELADA', 'APLICADA'))
+        self.assertEqual((decl.poliza_pago.fecha, decl.poliza_pago.total_haber), (date(2026, 12, 22), D('43.00')))
+        with self.assertRaises(services_impuestos.PagoRechazado):
+            services_impuestos.corregir_importe_pagado(decl, User.objects.get(username='dir'))
+        self.assertEqual(Poliza.objects.filter(origen='IMPUESTOS').count(), 2)
+
+    def test_no_corrige_un_pago_ya_conciliado(self):
+        decl = self._pagada_por_426()
+        estado = EstadoCuentaBancario.objects.create(
+            cuenta_bancaria=self.cuenta, banco='BBVA', periodo_mes=12, periodo_anio=2026, formato='PDF',
+            estado='PROCESADO', saldo_inicial_estado=D('0'), saldo_final_estado=D('0'))
+        MovimientoEstadoCuenta.objects.create(
+            estado_cuenta=estado, fecha=date(2026, 12, 22), descripcion='SAT', cargo=D('426'), abono=D('0'),
+            movimiento_contable=decl.poliza_pago.movimientos.get(haber__gt=0))
+        with self.assertRaises(services_impuestos.PagoRechazado):
+            services_impuestos.corregir_importe_pagado(decl, User.objects.create_user('u'))
+        decl.poliza_pago.refresh_from_db()
+        self.assertEqual(decl.poliza_pago.estado, 'APLICADA')
+
+
 class VencimientosTest(ImpuestosBase):
     def setUp(self):
         super().setUp()
@@ -387,7 +567,8 @@ class AdminImpuestosTest(ImpuestosBase):
         self.assertContains(ficha, 'Registrar pago')
         pagar = reverse('admin:contabilidad_declaracionimpuesto_pagar', args=[decl.pk])
         self.assertEqual(self.client.get(pagar).status_code, 200)
-        self.client.post(pagar, {'fecha': timezone.localdate().isoformat(), 'cuenta_bancaria': self.cuenta.pk})
+        self.client.post(pagar, {'fecha': timezone.localdate().isoformat(), 'cuenta_bancaria': self.cuenta.pk,
+                                 'importe': '42.00'})
         decl.refresh_from_db()
         self.assertEqual(decl.estado, 'PAGADA')
 
