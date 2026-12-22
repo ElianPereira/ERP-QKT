@@ -388,6 +388,86 @@ class ImporteCorrectoTest(ImpuestosBase):
         self.assertEqual(decl.poliza_pago.estado, 'APLICADA')
 
 
+def pdf_comprobante(*, linea=LINEA, importe='42', fecha='17/12/2026', cuenta='0123456789'):
+    """Mismo texto que el recibo «Pago Referenciado SAT» de BBVA (22/12/2026), con datos inventados."""
+    from weasyprint import HTML
+    return HTML(string=f"""<p>Recibo Bancario de Pago de Contribuciones, Productos y Aprovechamientos Federales</p>
+        <p>Línea de Captura: {_grupos(linea)}</p><p>Importe Pagado: ${importe}</p>
+        <p>Fecha y Hora de Pago: {fecha} 12:04 Hrs.</p><p>Cuenta de Cargo: {cuenta}</p>
+        <p>Número de Operación: 123456789012</p>""").write_pdf()
+
+
+class ComprobanteTest(ImpuestosBase):
+    def setUp(self):
+        super().setUp()
+        CuentaBancaria.objects.filter(pk=self.cuenta.pk).update(clabe='012910001234567890')
+        self.cuenta.refresh_from_db()  # cuenta de cargo: 0123456789
+        self.decl = self.registrar().declaracion
+
+    def _pagar(self, comprobante, **datos):
+        login_superuser_con_totp(self.client, User.objects.create_superuser('dir', 'dir@ejemplo.mx', 'x'))
+        with patch.object(timezone, 'localdate', return_value=date(2026, 12, 18)):
+            r = self.client.post(
+                reverse('admin:contabilidad_declaracionimpuesto_pagar', args=[self.decl.pk]),
+                {'fecha': '2026-12-17', 'cuenta_bancaria': self.cuenta.pk,
+                 'comprobante': SimpleUploadedFile('p.pdf', comprobante, 'application/pdf'), **datos})
+        self.decl.refresh_from_db()
+        return r
+
+    def test_lectura(self):
+        c = services_acuses.leer_comprobante(pdf_comprobante(importe='1,042'))
+        self.assertEqual((c.linea, c.importe, c.fecha, c.cuenta),
+                         (LINEA, D('1042.00'), date(2026, 12, 17), '0123456789'))
+        self.assertIsNone(services_acuses.leer_comprobante(b'\xff\xd8foto'))
+        self.assertIsNone(services_acuses.leer_comprobante(pdf_acuse()))
+
+    def test_comprobante_que_coincide_registra_sin_teclear_el_importe(self):
+        self._pagar(pdf_comprobante())
+        self.assertEqual((self.decl.estado, self.decl.importe_pagado), ('PAGADA', D('42.00')))
+        with self.decl.comprobante_pago.open('rb') as f:
+            self.assertEqual(f.read(5), b'%PDF-')
+
+    def test_cada_diferencia_detiene_el_registro(self):
+        login = self._pagar(pdf_comprobante(importe='426', fecha='16/12/2026', cuenta='0999999999'))
+        self.assertContains(login, 'El comprobante dice $426.00 y aquí $42.00')
+        self.assertContains(login, '16/12/2026')
+        self.assertContains(login, 'terminada en 9999')
+        self.assertEqual(self.decl.estado, 'POR_PAGAR')
+
+    def test_comprobante_de_otra_linea(self):
+        self.assertContains(self._pagar(pdf_comprobante(linea=LINEA_REAL)), 'otra línea de captura')
+        self.assertEqual(self.decl.estado, 'POR_PAGAR')
+
+    def test_si_no_se_puede_leer_se_pide_el_importe(self):
+        self.assertContains(self._pagar(b'\xff\xd8foto'), 'Escribe el importe que pagaste')
+        self.assertEqual(self.decl.estado, 'POR_PAGAR')
+
+    def _whatsapp(self, contenido):
+        services_impuestos.registrar_pago(self.decl, fecha=date(2026, 12, 17), cuenta_bancaria=self.cuenta)
+        with patch.object(timezone, 'localdate', return_value=date(2026, 12, 18)), \
+                patch('comunicacion.services.descargar_media_wa', return_value=(contenido, '', '.pdf')):
+            atendido, respuesta = services_impuestos.recibir_comprobante(TEL_DIRECCION, 'm1', 'comprobante sat')
+        self.assertTrue(atendido)
+        self.decl.refresh_from_db()
+        return respuesta
+
+    def test_whatsapp_coincide(self):
+        self.assertIn('Coincide', self._whatsapp(pdf_comprobante()))
+        self.assertTrue(self.decl.comprobante_pago)
+
+    def test_whatsapp_con_otro_importe_avisa_y_deja_pendiente(self):
+        self.assertIn('$426.00', self._whatsapp(pdf_comprobante(importe='426')))
+        self.assertTrue(self.decl.comprobante_pago)
+        self.assertTrue(Pendiente.objects.filter(clave_idempotencia=f'impuesto:{self.decl.pk}:comprobante').exists())
+
+    def test_whatsapp_de_otra_linea_no_se_guarda(self):
+        self.assertIn('No lo guardé', self._whatsapp(pdf_comprobante(linea=LINEA_REAL)))
+        self.assertFalse(self.decl.comprobante_pago)
+
+    def test_whatsapp_ilegible_pide_revisar(self):
+        self.assertIn('No pude leer', self._whatsapp(b'\xff\xd8foto'))
+
+
 class VencimientosTest(ImpuestosBase):
     def setUp(self):
         super().setUp()

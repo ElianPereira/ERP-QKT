@@ -29,7 +29,7 @@ Un correo puede traer varios acuses (por ejemplo, una declaración complementari
 ### Pagar
 
 1. En la app de BBVA: **Pagos › Impuestos › SAT línea de captura**. Pega la línea y el importe.
-2. Toca **Ya la pagué** en el WhatsApp. Si tienes el comprobante, mándalo en ese mismo chat como PDF o foto.
+2. Toca **Ya la pagué** en el WhatsApp. Si tienes el comprobante, mándalo en ese mismo chat, de preferencia el **PDF de BBVA**: el sistema compara línea, importe, fecha y cuenta con lo registrado y te avisa si algo no coincide. De una foto no puede leer el importe.
 3. Si no tocaste el botón, el sistema lo registra solo cuando el cargo aparece en el estado de cuenta.
 
 :::nohagas
@@ -51,7 +51,7 @@ En **Contabilidad → Declaraciones** está cada mes con su estado:
 
 - **Subir acuse**: para uno que llegó a otro correo.
 - **Registrar pago**: dentro de la declaración, si pagaste y no usaste el botón.
-- **Registrar pago** pide el importe que pagaste, según tu comprobante. Si no es igual al de la línea de captura, no se registra: revisa cuál está mal.
+- **Registrar pago**: sube el PDF del comprobante de BBVA y el sistema comprueba solo la línea, el importe, la fecha y la cuenta. Sin ese PDF, escribe el importe que pagaste. Si no es igual al de la línea de captura, no se registra: revisa cuál está mal.
 - **Por revisar**: compara los datos con el acuse, corrígelos, guarda y usa la acción **Confirmar lectura revisada**. Al corregir el importe en la declaración también se corrige en su línea de captura. El sistema no confirma si la línea, los conceptos y el código de barras no dan el mismo importe.
 - **Regresar a revisión**: acción de la lista para corregir una declaración que todavía no se paga.
 - **Corregir importe pagado con el código de barras** (solo Dirección): acción de la lista para un pago que quedó registrado con un importe equivocado. Cancela la póliza y la reemite con el importe del acuse.

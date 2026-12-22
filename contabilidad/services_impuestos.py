@@ -46,7 +46,7 @@ from .models import (
     UnidadNegocio,
     normalizar_texto_banco,
 )
-from .services_acuses import Lectura, LecturaNoDisponible, leer
+from .services_acuses import Lectura, LecturaNoDisponible, leer, leer_comprobante
 
 logger = logging.getLogger(__name__)
 
@@ -616,6 +616,23 @@ def corregir_importe_pagado(decl, usuario) -> str:
             f"póliza E-{poliza.folio} en lugar de la E-{anterior.folio if anterior else 's/n'}.")
 
 
+def diferencias_comprobante(comprobante, *, linea, importe, fecha=None, cuenta_bancaria=None) -> dict:
+    """Lo que el comprobante de BBVA dice distinto de lo registrado, por campo. Vacío = coincide."""
+    from .services_reglas_banco import _patrones_de_cuenta
+    diferencias = {}
+    if comprobante.linea != linea.linea:
+        diferencias['linea'] = f"El comprobante es de otra línea de captura ({comprobante.linea})."
+    if comprobante.importe != importe:
+        diferencias['importe'] = f"El comprobante dice {dinero(comprobante.importe)} y aquí {dinero(importe)}."
+    if fecha and comprobante.fecha and comprobante.fecha != fecha:
+        diferencias['fecha'] = f"El comprobante dice que se pagó el {comprobante.fecha:%d/%m/%Y} y aquí {fecha:%d/%m/%Y}."
+    numeros = _patrones_de_cuenta(cuenta_bancaria) if cuenta_bancaria else []
+    if comprobante.cuenta and numeros and comprobante.cuenta not in numeros:
+        diferencias['cuenta_bancaria'] = (f"El comprobante dice que salió de la cuenta terminada en "
+                                          f"{comprobante.cuenta[-4:]}, no de {cuenta_bancaria.nombre}.")
+    return diferencias
+
+
 def _crear_poliza_pago(decl, linea, fecha, cuenta_bancaria, usuario):
     """Póliza E del pago. Devuelve (póliza, problemas); con problemas queda en BORRADOR."""
     problemas = []
@@ -709,9 +726,26 @@ def recibir_comprobante(telefono: str, media_id: str, pie: str = ''):
         contenido, _, extension = descargar_media_wa(media_id)
     except ValueError as e:
         return True, str(e)
+    comprobante = leer_comprobante(contenido)
+    if comprobante is not None:
+        decl = candidatas.filter(lineas__linea=comprobante.linea, lineas__estado='PAGADA').first()
+        if decl is None:
+            return True, (f"Ese comprobante es de la línea {comprobante.linea} por {dinero(comprobante.importe)} y no "
+                          "encontré un pago reciente de esa línea sin comprobante. No lo guardé.")
     decl.comprobante_pago.save(f"QKT_PagoSAT_{decl.ejercicio}-{decl.mes:02d}{extension}", ContentFile(contenido),
                                save=True)
-    return True, f"Guardé el comprobante del pago de impuestos de {decl.periodo_texto}."
+    guardado = f"Guardé el comprobante del pago de impuestos de {decl.periodo_texto}."
+    if comprobante is None:
+        return True, f"{guardado} No pude leer su importe: revisa que diga {dinero(decl.importe_pagado)}."
+    diferencias = diferencias_comprobante(
+        comprobante, linea=decl.lineas.get(linea=comprobante.linea), importe=decl.importe_pagado,
+        fecha=decl.fecha_pago, cuenta_bancaria=decl.cuenta_bancaria)
+    if not diferencias:
+        return True, f"{guardado} Coincide con lo registrado: {dinero(comprobante.importe)}."
+    detalle = ' '.join(diferencias.values())
+    _pendiente(decl, titulo=f"El comprobante de impuestos de {decl.periodo_texto} no coincide con el pago",
+               detalle=detalle, clave=f'impuesto:{decl.pk}:comprobante')
+    return True, f"{guardado} Ojo, no coincide con lo registrado: {detalle}"
 
 
 # ─── Pago detectado en el estado de cuenta ─────────────────────────────────

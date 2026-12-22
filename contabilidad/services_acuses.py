@@ -229,6 +229,32 @@ def _texto_suficiente(lectura: Lectura) -> bool:
     return base and lectura.tipo_documento == 'LINEA'
 
 
+# ─── Comprobante de pago de BBVA ───────────────────────────────────────────
+
+@dataclass
+class Comprobante:
+    """Recibo Bancario de Pago de Contribuciones (BBVA net cash, «Pago Referenciado SAT»)."""
+    linea: str
+    importe: Decimal
+    fecha: Optional[date] = None
+    cuenta: str = ''
+
+
+def leer_comprobante(contenido: bytes) -> Optional[Comprobante]:
+    """Datos del comprobante si es un PDF con texto y trae línea e importe. Una foto u otro formato → None:
+    no se puede comprobar y se revisa a mano."""
+    if contenido[:5] != b'%PDF-':
+        return None
+    texto = _texto(contenido)
+    linea = re.search(r'L[ií]nea de Captura:\s*((?:[0-9A-Z]{4}\s?){5})(?![0-9A-Z])', texto)
+    importe = monto(_buscar(r'Importe Pagado:\s*\$\s*([\d,]+(?:\.\d{2})?)', texto))
+    if not linea or importe is None:
+        return None
+    return Comprobante(linea=re.sub(r'\s', '', linea.group(1)), importe=importe,
+                       fecha=fecha(_buscar(r'Fecha y Hora de Pago:\s*(\d{2}/\d{2}/\d{4})', texto)),
+                       cuenta=_buscar(r'Cuenta de Cargo:\s*(\d+)', texto))
+
+
 # ─── Capa 3: IA ────────────────────────────────────────────────────────────
 
 INSTRUCCIONES_IA = (

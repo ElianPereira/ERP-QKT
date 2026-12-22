@@ -16,6 +16,7 @@ from core_erp.descargas import url_descarga
 from . import services_impuestos as servicio
 from .admin_sat import SoloDireccion
 from .models import ConceptoDeclaracion, CorreoImpuesto, CuentaBancaria, DeclaracionImpuesto, LineaCaptura
+from .services_acuses import leer_comprobante
 
 MAX_PDF = 15 * 1024 * 1024
 TONOS = {'POR_REVISAR': ui.ALERTA, 'POR_PAGAR': ui.INFO, 'VENCIDA': ui.ERROR, 'PAGADA': ui.EXITO,
@@ -61,11 +62,12 @@ class LineaInline(admin.TabularInline):
 
 class PagoForm(forms.Form):
     importe = forms.DecimalField(label="Importe que pagaste, según tu comprobante", max_digits=14, decimal_places=2,
+                                 required=False,
                                  widget=forms.NumberInput(attrs={'step': '0.01', 'min': '0'}))
     fecha = forms.DateField(label="Fecha del pago", widget=forms.DateInput(attrs={'type': 'date'}))
     cuenta_bancaria = forms.ModelChoiceField(
         label="Pagada desde", queryset=CuentaBancaria.objects.filter(activa=True, cuenta_contable__isnull=False))
-    comprobante = forms.FileField(label="Comprobante de BBVA (opcional)", required=False)
+    comprobante = forms.FileField(label="Comprobante de BBVA (con el PDF se comprueba solo)", required=False)
 
     def __init__(self, *args, linea=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -73,7 +75,7 @@ class PagoForm(forms.Form):
 
     def clean_importe(self):
         importe = self.cleaned_data['importe']
-        if self.linea is not None and importe != self.linea.importe:
+        if importe is not None and self.linea is not None and importe != self.linea.importe:
             raise forms.ValidationError(
                 f"La línea está registrada por {servicio.dinero(self.linea.importe)}. No se registró el pago: revisa "
                 "el comprobante; si la línea está mal, usa la acción «Regresar a revisión» en la lista y corrígela.")
@@ -84,6 +86,33 @@ class PagoForm(forms.Form):
         if fecha > timezone.localdate():
             raise forms.ValidationError("La fecha del pago no puede ser futura.")
         return fecha
+
+    def clean_comprobante(self):
+        archivo = self.cleaned_data.get('comprobante')
+        if archivo and archivo.size > MAX_PDF:
+            raise forms.ValidationError("El archivo pasa de 15 MB.")
+        return archivo
+
+    def clean(self):
+        """Si el comprobante es el PDF de BBVA, línea, importe, fecha y cuenta deben coincidir con él; si no se
+        puede leer (o no se subió), el importe se teclea."""
+        datos = super().clean()
+        archivo = datos.get('comprobante')
+        comprobante = None
+        if archivo:
+            comprobante = leer_comprobante(archivo.read())
+            archivo.seek(0)
+        if comprobante is None:
+            if datos.get('importe') is None and 'importe' not in self.errors:
+                self.add_error('importe', "Escribe el importe que pagaste.")
+            return datos
+        if self.linea is not None:
+            diferencias = servicio.diferencias_comprobante(
+                comprobante, linea=self.linea, importe=self.linea.importe, fecha=datos.get('fecha'),
+                cuenta_bancaria=datos.get('cuenta_bancaria'))
+            for campo, mensaje in diferencias.items():
+                self.add_error('comprobante' if campo == 'linea' else campo, mensaje)
+        return datos
 
 
 @admin.register(DeclaracionImpuesto)
