@@ -23,7 +23,7 @@
 {% include "publico/_nav.html" %}
 
 <main id="contenido">
-<header class="cat-hero"{% if catalogo.hero.url %} style="background-image:url('{{ catalogo.hero.url }}');background-position:center {{ catalogo.hero.posicion }};"{% endif %}>
+<header class="cat-hero"{% if catalogo.hero.url %} style="background-image:url('{{ catalogo.hero.url }}');background-position:{{ catalogo.hero.posicion }};"{% endif %}>
   <div class="cat-tabs" role="navigation" aria-label="Catálogos">
     {% for p in pestanas %}<a href="{% if vista_previa %}?servicio={{ p.slug }}{% else %}{% url 'catalogo' p.slug %}{% endif %}"{% if p.actual %} aria-current="page"{% endif %}>{{ p.nombre }}</a>{% endfor %}
   </div>
@@ -49,12 +49,12 @@
     <div class="cat-num" aria-hidden="true">{{ paso.numero }}</div>
     <h2 id="titulo-{{ paso.numero }}">{{ paso.titulo }}</h2>
     {% if paso.intro %}<p>{{ paso.intro }}</p>{% endif %}
-    {% if paso.foto %}<img src="{{ paso.foto }}" alt="" loading="lazy">{% endif %}
+    {% if paso.foto %}<img src="{{ paso.foto }}" style="object-position:{{ paso.foto_pos|default:'center' }}" alt="" loading="lazy">{% endif %}
   </div>
   <div>
   {% if paso.tipo == 'base' %}{% with b=paso.base %}
     <div class="cat-base{% if not b.foto %} cat-base--sin-foto{% endif %}">
-      {% if b.foto %}<img src="{{ b.foto }}" alt="" loading="lazy">{% endif %}
+      {% if b.foto %}<img src="{{ b.foto }}" style="object-position:{{ b.foto_pos|default:'center' }}" alt="" loading="lazy">{% endif %}
       <div class="cat-tx">
         <h3>{{ b.nombre }}</h3>
         <span class="cat-monto">{{ b.precio|moneda }} <span class="cat-unidad">{{ b.unidad }}</span></span>
@@ -80,7 +80,7 @@
     <ul class="cat-opciones">
       {% for op in paso.productos %}
       <li class="cat-op">
-        {% if op.foto %}<img src="{{ op.foto }}" alt="" loading="lazy">{% endif %}
+        {% if op.foto %}<img src="{{ op.foto }}" style="object-position:{{ op.foto_pos|default:'center' }}" alt="" loading="lazy">{% endif %}
         <div class="cat-cuerpo">
           <h3>{{ op.nombre }}</h3>
           {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% endif %}

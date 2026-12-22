@@ -11,6 +11,11 @@ servían tal cual se subían (fotos de iPhone de hasta 2.5 MB, con sus metadatos
   que no excedan el original) y las anota en el campo `variantes` del registro. `url_variante` elige la
   más chica que cubre el ancho pedido; sin variantes devuelve el original, así que nada se rompe mientras
   se generan.
+- `calcular_enfoque`: en el mismo paso, ubica la zona con más detalle de la foto (gente, carpa, luces,
+  mobiliario; no cielo ni pasto liso) y la guarda en `enfoque` como posición CSS («35% 60%»). Cada lugar
+  recorta la misma foto a su forma (horizontal en la landing, vertical en la portada del PDF) alrededor de
+  ese punto. `posicion` lo entrega a las plantillas; un «Enfoque vertical» distinto de Centro manda sobre
+  el vertical automático.
 """
 import io
 import logging
@@ -19,7 +24,7 @@ import warnings
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +35,10 @@ MAX_PIXELES = 40_000_000
 ANCHOS = (800, 1600, 2400)
 CALIDAD = 82
 ORIENTACION = 0x0112
+LADO_ANALISIS = 96   # el enfoque se calcula sobre una miniatura: rápido y sin la textura fina (pasto, grava)
+PERCENTIL_DETALLE = 0.7  # solo cuenta el 30 % de la imagen con más detalle
+ENFOQUE_MIN, ENFOQUE_MAX = 15, 85  # nunca se va del todo a una orilla
+POSICION_CENTRO = '50% 50%'
 
 
 def _abrir(contenido):
@@ -91,8 +100,74 @@ def _nombre_variante(nombre, ancho):
     return os.path.join(carpeta, 'variantes', f'{os.path.splitext(base)[0]}__w{ancho}.webp')
 
 
+def calcular_enfoque(im):
+    """Posición CSS («x% y%») del punto con más detalle de la imagen.
+
+    Detalle = bordes + saturación sobre una miniatura. Se promedia la posición del
+    30 % de píxeles con más detalle, ponderada por cuánto tienen; el resultado se
+    redondea a múltiplos de 5 y se acota a 15–85 %. Una imagen sin detalle (lisa)
+    queda al centro.
+    """
+    chica = im.convert('RGB')
+    chica.thumbnail((LADO_ANALISIS, LADO_ANALISIS))
+    ancho, alto = chica.size
+    if ancho < 3 or alto < 3:
+        return POSICION_CENTRO
+    bordes = chica.convert('L').filter(ImageFilter.FIND_EDGES).load()
+    saturacion = chica.convert('HSV').getchannel('S').load()
+    puntos = []
+    for y in range(1, alto - 1):  # FIND_EDGES marca la orilla de la imagen: se omite
+        for x in range(1, ancho - 1):
+            puntos.append((bordes[x, y] + saturacion[x, y] // 2, x, y))
+    puntos.sort()
+    umbral = puntos[int(len(puntos) * PERCENTIL_DETALLE)][0]
+    total = sx = sy = 0
+    for peso, x, y in puntos:
+        if peso > umbral:
+            total += peso
+            sx += peso * x
+            sy += peso * y
+    if not total:
+        return POSICION_CENTRO
+
+    def pct(suma, lado):
+        valor = round(suma / total / (lado - 1) * 100 / 5) * 5
+        return min(ENFOQUE_MAX, max(ENFOQUE_MIN, valor))
+
+    return f'{pct(sx, ancho)}% {pct(sy, alto)}%'
+
+
+def posicion(obj):
+    """`background-position`/`object-position` de la imagen del registro.
+
+    Horizontal: el enfoque automático. Vertical: el «Enfoque vertical» capturado si
+    es distinto de Centro; si no, el automático. Sin enfoque calculado aún, el centro.
+    """
+    enfoque = (getattr(obj, 'enfoque', '') or POSICION_CENTRO).split()
+    manual = getattr(obj, 'posicion_vertical', '') or 'center'
+    return f'{enfoque[0]} {enfoque[1] if manual == "center" else manual}'
+
+
+def archivos_de(variantes):
+    """Nombres de archivo anotados en `variantes`."""
+    return [v for k, v in (variantes or {}).items() if str(k).isdigit()]
+
+
+def actualizar_enfoque(modelo, pk, campo):
+    """Calcula el enfoque de una imagen que ya tiene versiones ligeras (lee la más chica)."""
+    obj = modelo.objects.filter(pk=pk).first()
+    ref = nombre_variante(obj, 1, campo) if obj else None
+    if ref is None:
+        return ''
+    storage, nombre = ref
+    with storage.open(nombre, 'rb') as f, _abrir(f) as original:
+        enfoque = calcular_enfoque(ImageOps.exif_transpose(original))
+    modelo.objects.filter(pk=pk).update(enfoque=enfoque)
+    return enfoque
+
+
 def generar_variantes(modelo, pk, campo, viejas=()):
-    """Escribe las versiones WebP de la imagen y las anota en `variantes`. Idempotente.
+    """Escribe las versiones WebP de la imagen y las anota en `variantes`, con su `enfoque`. Idempotente.
     Borra las versiones anteriores (`viejas` y las anotadas) que ya no correspondan."""
     obj = modelo.objects.filter(pk=pk).first()
     archivo = getattr(obj, campo, None) if obj else None
@@ -111,12 +186,12 @@ def generar_variantes(modelo, pk, campo, viejas=()):
         if storage.exists(nombre):
             storage.delete(nombre)
         variantes[str(ancho)] = storage.save(nombre, ContentFile(datos.getvalue()))
-    for viejo in (set(viejas) | set((obj.variantes or {}).values())) - set(variantes.values()):
+    for viejo in (set(viejas) | set(archivos_de(obj.variantes))) - set(variantes.values()):
         try:
             storage.delete(viejo)
         except Exception:  # noqa: BLE001 — una variante huérfana no debe tumbar la generación
             logger.warning('No se pudo borrar la variante vieja %s', viejo)
-    modelo.objects.filter(pk=pk).update(variantes=variantes)
+    modelo.objects.filter(pk=pk).update(variantes=variantes, enfoque=calcular_enfoque(im))
     return variantes
 
 
@@ -129,7 +204,7 @@ def nombre_variante(obj, ancho, campo='imagen'):
     archivo = getattr(obj, campo, None)
     if not archivo:
         return None
-    variantes = {int(k): v for k, v in (getattr(obj, 'variantes', None) or {}).items()}
+    variantes = {int(k): v for k, v in (getattr(obj, 'variantes', None) or {}).items() if str(k).isdigit()}
     if not variantes:
         return archivo.storage, archivo.name
     cubren = [a for a in variantes if a >= int(ancho)]

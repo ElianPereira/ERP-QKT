@@ -74,8 +74,12 @@ jobs:
       # Auditoría de dependencias con vulnerabilidades conocidas (CVE/PYSEC).
       # Bloqueante. Si aparece un aviso sin parche, ignorarlo con
       # --ignore-vuln <ID> y un comentario que lo justifique.
+      # CVE-2026-137940 (Pillow 13.0.0, sin versión corregida al 2026-12-22):
+      # división entera en ImageMath con píxeles de una imagen modo «I» (TIFF).
+      # El ERP no usa ImageMath y solo acepta JPEG, PNG o WebP verificados
+      # (`core_erp/imagenes.py`). Quitar el ignore al salir el parche.
       - name: Audit dependencies (pip-audit)
-        run: pip-audit -r requirements.lock --desc
+        run: pip-audit -r requirements.lock --desc --ignore-vuln CVE-2026-137940
 
       # Detección de secretos commiteados (API keys, tokens, credenciales).
       # Se instala el binario directo desde el release oficial (no la

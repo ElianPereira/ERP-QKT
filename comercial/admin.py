@@ -22,6 +22,7 @@ from core_erp import impuestos
 from core_erp.admin_filtros import con_titulo, filtro_periodo
 from core_erp.admin_utils import confirmar_accion_destructiva
 from core_erp.descargas import url_descarga
+from core_erp.imagenes import posicion
 from operaciones.services_hoja import (
     ESTADOS_OPERABLES,
     MAX_HOJAS,
@@ -2457,13 +2458,16 @@ class ImagenLandingAdmin(DesactivarSinArchivoMixin, admin.ModelAdmin):
     @admin.display(description="Vista previa")
     def preview_grande(self, obj):
         if obj.imagen:
-            pos = obj.posicion_vertical or 'center'
+            pos = posicion(obj)
+            recorte = ('<div style="width:{}px;height:{}px;border-radius:6px;overflow:hidden;'
+                       'background:url({}) no-repeat;background-size:cover;background-position:{};"></div>')
             return format_html(
-                '<div style="width:400px;height:200px;border-radius:6px;overflow:hidden;'
-                'background:url({}) center/{} no-repeat;background-position:center {};">'
-                '</div>'
-                '<p style="margin-top:4px;font-size:11px;color:#666;">Enfoque: {}</p>',
-                obj.imagen.url, 'cover', pos, obj.get_posicion_vertical_display()
+                '<div style="display:flex;gap:12px;align-items:flex-end;">' + recorte + recorte + '</div>'
+                '<p style="margin-top:4px;font-size:11px;color:#666;">Recorte horizontal (landing) y vertical '
+                '(portada del catálogo), centrados en la zona con más detalle de la foto. Enfoque: {}{}</p>',
+                400, 200, obj.imagen.url, pos, 140, 198, obj.imagen.url, pos,
+                obj.enfoque or 'se calcula al guardar',
+                '' if obj.posicion_vertical == 'center' else f' (vertical fijo: {obj.get_posicion_vertical_display()})',
             )
         return "Sin imagen"
 

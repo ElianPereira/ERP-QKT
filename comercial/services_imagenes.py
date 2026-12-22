@@ -1,5 +1,6 @@
 """Versiones ligeras de las imágenes públicas (landing, espacios, productos), en segundo plano."""
 from django.apps import apps
+from django.db.models import Q
 
 from core_erp import imagenes, segundo_plano
 
@@ -20,20 +21,25 @@ def modelos_con_imagen_publica():
 
 
 def pendientes():
-    """(modelo, pk, campo) de los registros con imagen y sin versiones ligeras."""
+    """(modelo, pk, campo) de los registros con imagen sin versiones ligeras o sin enfoque."""
     for modelo in modelos_con_imagen_publica():
         campo = modelo.CAMPO_IMAGEN_PUBLICA
-        qs = modelo.objects.exclude(**{campo: ''}).exclude(**{f'{campo}__isnull': True}).filter(variantes={})
+        qs = modelo.objects.exclude(**{campo: ''}).exclude(**{f'{campo}__isnull': True}).filter(Q(variantes={}) | Q(enfoque=''))
         for pk in qs.values_list('pk', flat=True):
             yield modelo, pk, campo
 
 
 def generar_pendientes(limite=50):
-    """Genera las versiones que falten (imágenes subidas antes de la Fase 1). Devuelve (hechas, fallidas)."""
+    """Genera las versiones o el enfoque que falten. Devuelve (hechas, fallidas).
+
+    Una imagen que ya tiene versiones solo calcula su enfoque, sin reescribirlas."""
     hechas = fallidas = 0
     for modelo, pk, campo in list(pendientes())[:limite]:
         try:
-            imagenes.generar_variantes(modelo, pk, campo)
+            if modelo.objects.filter(pk=pk, variantes={}).exists():
+                imagenes.generar_variantes(modelo, pk, campo)
+            else:
+                imagenes.actualizar_enfoque(modelo, pk, campo)
             hechas += 1
         except Exception:  # noqa: BLE001 — una imagen dañada no detiene a las demás
             imagenes.logger.exception('No se pudieron generar las versiones de %s #%s', modelo.__name__, pk)

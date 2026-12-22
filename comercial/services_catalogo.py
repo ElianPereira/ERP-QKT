@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from core_erp import impuestos
 from core_erp.horarios import formato_hora_ampm
-from core_erp.imagenes import url_variante
+from core_erp.imagenes import posicion, url_variante
 
 from .models import ImagenLanding, Producto
 from .reglas_eventos import DESCRIPCION_NIVEL_PASADIA, MAX_PERSONAS_EVENTO, MAX_PERSONAS_PASADIA
@@ -115,6 +115,7 @@ class _Armado:
             'precio': precio,
             'unidad': unidad(producto, self.servicio),
             'foto': _foto(self.foto, producto),
+            'foto_pos': posicion(producto),
         }
 
     def por_rol(self, rol):
@@ -142,7 +143,8 @@ class _Armado:
             'nombre': NOMBRE_GRUPO.get(clave, clave.title()),
             'intro': INTRO_GRUPO.get(clave, ''),
             # La foto del paso: la del primer producto del grupo que tenga una.
-            'foto': next((t['foto'] for t in grupos[clave] if t['foto']), ''),
+            **next(({'foto': t['foto'], 'foto_pos': t['foto_pos']} for t in grupos[clave] if t['foto']),
+                   {'foto': '', 'foto_pos': ''}),
             'productos': grupos[clave],
         } for clave in orden]
 
@@ -173,7 +175,7 @@ def _hero(servicio, foto):
     return {
         'url': foto(imagen, ANCHO_FOTO_HERO, 'imagen'),
         'alt': imagen.alt_text,
-        'posicion': imagen.posicion_vertical or 'center',
+        'posicion': posicion(imagen),
     }
 
 
@@ -205,7 +207,7 @@ def armar_catalogo(servicio, *, avisar=True, foto=url_variante):
                 base['adicional'] = {'nombre': 'Hora adicional', 'precio': hora_extra['precio'],
                                      'unidad': 'por hora'}
             if not base['foto']:
-                base['foto'] = hero['url']
+                base['foto'], base['foto_pos'] = hero['url'], hero['posicion']
             pasos.append({'tipo': 'base', 'titulo': 'La base',
                           'intro': 'Todo evento parte de la renta de la Quinta.', 'base': base})
         paquetes = armado.paquetes()
@@ -239,7 +241,7 @@ def armar_catalogo(servicio, *, avisar=True, foto=url_variante):
 
     for grupo in armado.grupos():
         pasos.append({'tipo': 'opciones', 'titulo': grupo['nombre'], 'intro': grupo['intro'],
-                      'foto': grupo['foto'], 'productos': grupo['productos'], 'clave': grupo['clave']})
+                      'foto': grupo['foto'], 'foto_pos': grupo['foto_pos'], 'productos': grupo['productos'], 'clave': grupo['clave']})
 
     for numero, paso in enumerate(pasos, start=1):
         paso['numero'] = f'{numero:02d}'
