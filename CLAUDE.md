@@ -299,7 +299,7 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
-  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0133`: datos + baja del proxy
+  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0135`: datos + baja del proxy
   `ProductoHospedaje`, no borra registros). **Nada se borra** (mismo criterio que Arrendamiento, no el de Airbnb: aquí hay cobros,
   CFDI y pólizas propios). Fuera de landing, cotizador (`SERVICIO_CHOICES`, sin selector de habitaciones ni su API), Kooxi
   (`SERVICIOS`; el prompt lo niega claro y no lo pasa a una persona) y altas del admin (`CotizacionAdmin.get_form` quita la opción
@@ -309,6 +309,18 @@ salvo que queden obsoletas.
   un borrador re-sella la tasa. `diagnosticar_retiro_hospedaje` (solo lectura, corre en el `CMD`; quitarlo en el cierre) lista en el
   log del deploy los folios por decidir y los textos que aún lo ofrecen. Faltan: contratos y documentos legales, Indicadores/Marketing y
   cierre. Cambió `AVISO_INICIAL`: las conversaciones abiertas lo reciben una vez más.
+
+- 2026-12-22 — **Precio con IVA exacto ($2,400.01 → $2,400.00)** (precios e IVA; sin zonas restringidas; migraciones
+  `comercial.0133`, más decimales, y `0134`, datos). El admin ya capturaba con IVA y guardaba 4 decimales, pero
+  `sugerencia_precio()` y `ItemCotizacion.precio_unitario` recortaban la base a centavos **antes** del IVA. Ahora la base sin
+  IVA lleva **6 decimales** (los del SAT en ValorUnitario) en `Producto.precio_venta_fijo` y en el concepto, y se redondea una
+  sola vez, en el total; con 4 aún fallaba al multiplicar por personas (n ≥ 10). `calcular_totales()` saca el IVA de la suma sin
+  redondear y guarda `subtotal` a centavos: `subtotal − descuento + IVA = total` siempre, y el IVA guardado puede diferir 1
+  centavo de `iva_de(subtotal)` (tolerancia del SAT). **No recortar `sugerencia_precio()` a centavos antes de `con_iva()` ni
+  de multiplicar**; para mostrarla o compararla, `impuestos.centavos()`. El precio calculado (costo × margen) sigue a
+  centavos. `0134` recupera el precio tecleado: una base a centavos cuyo total queda a un centavo de pesos cerrados toma esos
+  pesos; lo demás conserva lo que mostraba el admin. Idempotente y no toca cotizaciones: las existentes guardan su precio de
+  concepto y su total no cambia al reguardarlas.
 
 - 2026-12-22 — **Recorte automático de fotos (enfoque)** (pedido del propietario: una sola foto que se vea bien en la
   landing horizontal y en la portada vertical del PDF, sin elegir recortes a mano; sin zonas restringidas; migración
@@ -380,7 +392,7 @@ salvo que queden obsoletas.
   `generar_variantes_imagenes` (cada hora en el programador; sin pendientes no hace nada). Medido local con las fotos
   reales: imágenes de la landing de 12.2 a 4.1 MB. Pruebas de variantes en `TestCase`: `captureOnCommitCallbacks`.
   Hallazgos abiertos: la tarjeta de hospedaje del cotizador exhibe $962.66 sin ISH; precios con un centavo de más/menos
-  por guardar la base sin IVA a 2 decimales ($2,400.01); sin bitácora de precio anterior/nuevo de `Producto`.
+  por guardar la base sin IVA a 2 decimales ($2,400.01) —resuelto el 2026-12-22—; sin bitácora de precio anterior/nuevo de `Producto`.
 
 - 2026-12-21 — **CSP del portal activa y los referidos nunca se ganaban en producción.** Tras 3 días en Report-Only sin
   ninguna violación (1,208 visitas), `ERP_CSP_PORTAL_ACTIVO=True` en `web` (aprobado por el propietario); un pago real con

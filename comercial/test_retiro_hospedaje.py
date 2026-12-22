@@ -23,7 +23,7 @@ from comunicacion.models import ConversacionWhatsApp
 from comunicacion.services_notificaciones import motivo_para_no_seguir
 from core_erp.test_utils import login_superuser_con_totp
 
-migracion = importlib.import_module('comercial.migrations.0133_retiro_hospedaje')
+migracion = importlib.import_module('comercial.migrations.0135_retiro_hospedaje')
 
 
 def _habitacion():

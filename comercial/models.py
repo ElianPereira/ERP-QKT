@@ -370,10 +370,10 @@ class Producto(ImagenPublicaMixin, models.Model):
     descripcion = models.TextField(blank=True, verbose_name='Descripción')
     margen_ganancia = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal('0.30'))
     precio_venta_fijo = models.DecimalField(
-        max_digits=10, decimal_places=4, null=True, blank=True,
+        max_digits=12, decimal_places=6, null=True, blank=True,
         verbose_name="Precio de venta fijo",
         help_text="Si se define (>0), sobreescribe el cálculo costo×margen. Para rentas de precio fijo (mobiliario). "
-        "Se guarda con 4 decimales (aunque el admin captura el precio con IVA a centavos) para que el round-trip "
+        "Se guarda con 6 decimales (aunque el admin captura el precio con IVA a centavos) para que el round-trip "
         "con_iva(precio_venta_fijo) reproduzca exacto el importe capturado — ver core_erp/impuestos.py::sin_iva_preciso.",
     )
     imagen_promocional = models.ImageField(upload_to='productos/', blank=True, null=True,
@@ -446,13 +446,16 @@ class Producto(ImagenPublicaMixin, models.Model):
         return sum(c.subtotal_costo() for c in self.componentes.all())
 
     def sugerencia_precio(self):
-        """Precio de venta: precio_venta_fijo (si > 0) o costo × (1 + margen).
-        Siempre Decimal, cuantizado a 2 decimales con ROUND_HALF_UP."""
+        """Base sin IVA: precio_venta_fijo (si > 0) o costo × (1 + margen).
+
+        El precio fijo sale con sus 6 decimales, sin redondear: recortarlo a
+        centavos antes de sumar el IVA cobraba $2,400.01 por un precio
+        capturado de $2,400.00. Se redondea una sola vez, en el total
+        (`impuestos.con_iva` / `Cotizacion.calcular_totales`). El calculado no
+        viene de un precio con IVA, así que sí va a centavos (ROUND_HALF_UP)."""
         if self.precio_venta_fijo is not None and self.precio_venta_fijo > 0:
-            precio = self.precio_venta_fijo
-        else:
-            precio = self.calcular_costo() * (1 + self.margen_ganancia)
-        return Decimal(precio).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            return Decimal(self.precio_venta_fijo)
+        return impuestos.centavos(Decimal(self.calcular_costo() * (1 + self.margen_ganancia)))
 
     def clean(self):
         super().clean()
@@ -466,7 +469,7 @@ class Producto(ImagenPublicaMixin, models.Model):
         # son justamente el caso que precio_venta_fijo existe para resolver.
         if self.pk and self.precio_venta_fijo is not None:
             costo_actual = self.calcular_costo()
-            if costo_actual > 0 and self.precio_venta_fijo < costo_actual:
+            if costo_actual > 0 and impuestos.centavos(self.precio_venta_fijo) < impuestos.centavos(costo_actual):
                 raise ValidationError({
                     'precio_venta_fijo': (
                         f"El precio fijo (${impuestos.con_iva(self.precio_venta_fijo):,.2f} "
@@ -1111,16 +1114,18 @@ class Cotizacion(models.Model):
     def calcular_totales(self):
         if not self.pk:
             return
-        suma_items = sum(item.subtotal() for item in self.items.all())
-        self.subtotal = suma_items
-        base = Decimal(self.subtotal) - Decimal(self.descuento)
+        # Los conceptos llevan hasta 6 decimales: el IVA sale de la suma sin
+        # redondear y solo el subtotal guardado va a centavos. Como el IVA ya es
+        # un importe a centavos, subtotal - descuento + IVA sigue siendo el total.
+        suma_items = sum((item.subtotal() for item in self.items.all()), Decimal('0.00'))
+        self.subtotal = impuestos.centavos(Decimal(suma_items))
+        base = Decimal(suma_items) - Decimal(self.descuento)
         if base < 0:
             base = Decimal('0.00')
         # El redondeo se hace aquí de forma explícita con ROUND_HALF_UP. Antes
         # se guardaba el producto sin redondear y era Django quien lo ajustaba
         # al DecimalField, aplicando ROUND_HALF_EVEN (el default del módulo
-        # decimal). Para el IVA ambos coinciden siempre: con una base de dos
-        # decimales, base*0.16 nunca cae en un empate .005.
+        # decimal).
         self.iva = impuestos.iva_de(base)
         if self.estado in self.ESTADOS_PRECIO_ABIERTO or not self.tipo_persona_aplicada:
             self.tipo_persona_aplicada = self.cliente.tipo_persona
@@ -1452,9 +1457,9 @@ class ItemCotizacion(models.Model):
     insumo = models.ForeignKey(Insumo, on_delete=models.SET_NULL, null=True, blank=True)
     descripcion = models.CharField(max_length=255, blank=True, verbose_name='Descripción')
     cantidad = models.DecimalField(max_digits=10, decimal_places=2, default=1.00)
-    precio_unitario = models.DecimalField(max_digits=10, decimal_places=2, default=0.00,
+    precio_unitario = models.DecimalField(max_digits=14, decimal_places=6, default=0.00,
                                           verbose_name="Precio unitario (sin IVA)",
-                                          help_text="Base gravable. El IVA se calcula sobre el subtotal "
+                                          help_text="Base gravable, hasta 6 decimales. El IVA se calcula sobre el subtotal "
                                                     "en calcular_totales(), nunca por línea.")
 
     def clean(self):
