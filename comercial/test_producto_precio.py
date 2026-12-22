@@ -56,9 +56,18 @@ class SugerenciaPrecioTests(TestCase):
         with self.assertRaises(ValidationError):
             p.full_clean()
 
-    def test_redondeo_half_up(self):
-        p = Producto.objects.create(nombre='Redondeo', precio_venta_fijo=Decimal('599.995'))
-        self.assertEqual(p.sugerencia_precio(), Decimal('600.00'))
+    def test_precio_fijo_no_se_recorta_a_centavos(self):
+        """Recortar la base antes del IVA cobraba $2,400.01 por un precio de $2,400.00."""
+        p = Producto.objects.create(nombre='Exacto', precio_venta_fijo=Decimal('2068.965517'))
+        self.assertEqual(p.sugerencia_precio(), Decimal('2068.965517'))
+
+    def test_calculado_redondea_half_up(self):
+        insumo = Insumo.objects.create(nombre='Hilo', unidad_medida='m', costo_unitario=Decimal('0.35'))
+        sub = SubProducto.objects.create(nombre='Costura')
+        RecetaSubProducto.objects.create(subproducto=sub, insumo=insumo, cantidad=Decimal('1'))
+        p = Producto.objects.create(nombre='Cosido', margen_ganancia=Decimal('0.30'))
+        ComponenteProducto.objects.create(producto=p, subproducto=sub, cantidad=Decimal('1'))
+        self.assertEqual(p.sugerencia_precio(), Decimal('0.46'))  # 0.455
 
     def test_precio_fijo_en_cero_no_sobreescribe(self):
         """Guardrail: precio_venta_fijo=0.00 (placeholder pendiente) no debe

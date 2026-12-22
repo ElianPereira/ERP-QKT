@@ -13,6 +13,7 @@ El catálogo es la lista de productos y precios que ve el cliente. Hay uno por s
 | quintakooxtanil.com/catalogo/eventos/ y /catalogo/pasadia/ | La página del catálogo, con el botón «Cotiza tu fecha» |
 | Botón «Descargar PDF» de esa página | El mismo catálogo en PDF, para guardarlo o compartirlo |
 | Menú y pie de la página web | La opción «Catálogo» |
+| Tarjetas de Eventos y Pasadía de la página principal | El catálogo de ese servicio, y un botón «Cotizar» aparte |
 | Kooxi | Manda la página y el PDF cuando el cliente pide el catálogo o la lista de precios |
 | Portal del cliente | El botón «Catálogo de Eventos» o «Catálogo de Pasadía» en *Documentos* |
 
