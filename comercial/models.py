@@ -311,6 +311,10 @@ class ImagenPublicaMixin(models.Model):
     (`core_erp/imagenes.py`, Issue #563). `CAMPO_IMAGEN_PUBLICA` nombra el campo."""
     CAMPO_IMAGEN_PUBLICA = 'imagen'
     variantes = models.JSONField(default=dict, blank=True, editable=False, verbose_name='Versiones ligeras')
+    enfoque = models.CharField(
+        max_length=20, blank=True, default='', editable=False, verbose_name='Enfoque automático',
+        help_text='Zona con más detalle de la foto («x% y%»); cada recorte se centra ahí.',
+    )
 
     class Meta:
         abstract = True
@@ -321,6 +325,7 @@ class ImagenPublicaMixin(models.Model):
         viejas = list((self.variantes or {}).values())
         if nueva or not getattr(self, campo):
             self.variantes = {}
+            self.enfoque = ''
         super().save(*args, **kwargs)
         if nueva:
             from comercial.services_imagenes import programar_variantes

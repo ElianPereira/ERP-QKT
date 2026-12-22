@@ -299,7 +299,7 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
-  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0132`: datos + baja del proxy
+  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0133`: datos + baja del proxy
   `ProductoHospedaje`, no borra registros). **Nada se borra** (mismo criterio que Arrendamiento, no el de Airbnb: aquí hay cobros,
   CFDI y pólizas propios). Fuera de landing, cotizador (`SERVICIO_CHOICES`, sin selector de habitaciones ni su API), Kooxi
   (`SERVICIOS`; el prompt lo niega claro y no lo pasa a una persona) y altas del admin (`CotizacionAdmin.get_form` quita la opción
@@ -309,6 +309,23 @@ salvo que queden obsoletas.
   un borrador re-sella la tasa. `diagnosticar_retiro_hospedaje` (solo lectura, corre en el `CMD`; quitarlo en el cierre) lista en el
   log del deploy los folios por decidir y los textos que aún lo ofrecen. Faltan: contratos y documentos legales, Indicadores/Marketing y
   cierre. Cambió `AVISO_INICIAL`: las conversaciones abiertas lo reciben una vez más.
+
+- 2026-12-22 — **Recorte automático de fotos (enfoque)** (pedido del propietario: una sola foto que se vea bien en la
+  landing horizontal y en la portada vertical del PDF, sin elegir recortes a mano; sin zonas restringidas; migración
+  `comercial.0132`, aditiva: campo `enfoque` en `ImagenLanding`, `EspacioLanding` y `Producto`). Al generar las versiones
+  ligeras, `core_erp.imagenes.calcular_enfoque` ubica la zona con más detalle (bordes + saturación sobre una miniatura de
+  96 px, centroide del 30 % con más detalle, redondeado a 5 y acotado a 15–85 %) y la guarda como posición CSS
+  («35% 60%»). En plantillas públicas, **nunca `posicion_vertical` directo**: `{{ registro|imagen_posicion }}`
+  (`qkt_imagenes`) o `imagenes.posicion(obj)`; un «Enfoque vertical» distinto de Centro manda sobre el vertical
+  automático. El catálogo lleva `foto_pos` por foto (`object-position`) y la portada usa la del hero. Lo anterior lo
+  cubre `generar_variantes_imagenes`: si la imagen ya tiene versiones solo calcula el enfoque (lee la más chica, no las
+  reescribe). Probado con las 13 fotos reales de la landing: elige bien, pero tiende al centro (es una red, no un
+  editor). Guía de cómo tomar las fotos en la sección 120 del manual.
+
+- 2026-12-22 — **pip-audit ignora CVE-2026-137940 (Pillow 13.0.0)**: salió ese día sin versión corregida y bloqueaba todo
+  PR. Es una división entera en `ImageMath` con píxeles de una imagen modo «I» (TIFF); el ERP no usa `ImageMath` y solo
+  acepta JPEG/PNG/WebP verificados. Ignorado con `--ignore-vuln` y nota en `ci.yml` (la política que el propio workflow
+  documenta para avisos sin parche). **Quitar el ignore y subir Pillow en `requirements.lock` en cuanto salga el parche.**
 
 - 2026-12-21 — **Catálogo público, Fase 4: enlaces** (Issue #563, PR #564; sin migración, sin zonas restringidas). «Catálogo» en el
   menú (escritorio y celular) y el pie públicos (`templates/publico/_nav|_footer.html`, lleva a `/catalogo/eventos/`); el menú se

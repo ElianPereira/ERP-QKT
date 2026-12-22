@@ -94,7 +94,7 @@ main{page:cuerpo;}
 </head>
 <body>
 
-<section class="portada"{% if catalogo.hero.url %} style="background-image:url('{{ catalogo.hero.url }}');background-position:center {{ catalogo.hero.posicion }};"{% endif %}>
+<section class="portada"{% if catalogo.hero.url %} style="background-image:url('{{ catalogo.hero.url }}');background-position:{{ catalogo.hero.posicion }};"{% endif %}>
   <div class="velo"></div>
   <div class="marca">Quinta Ko'ox Tanil</div>
   <div class="tx">
@@ -117,7 +117,7 @@ main{page:cuerpo;}
   <div>
   {% if paso.tipo == 'base' %}{% with b=paso.base %}
     <div class="base{% if not b.foto %} sin-foto{% endif %}">
-      {% if b.foto %}<img src="{{ b.foto }}" alt="">{% endif %}
+      {% if b.foto %}<img src="{{ b.foto }}" style="object-position:{{ b.foto_pos|default:'center' }}" alt="">{% endif %}
       <div class="tx">
         <h3>{{ b.nombre }}</h3>
         <span class="monto">{{ b.precio|moneda }} <span class="unidad">{{ b.unidad }}</span></span>
@@ -143,7 +143,7 @@ main{page:cuerpo;}
     <ul class="opciones">
       {% for op in paso.productos %}
       <li class="op">
-        {% if op.foto %}<img src="{{ op.foto }}" alt="">{% endif %}
+        {% if op.foto %}<img src="{{ op.foto }}" style="object-position:{{ op.foto_pos|default:'center' }}" alt="">{% endif %}
         <div class="cuerpo">
           <h3>{{ op.nombre }}</h3>
           {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% endif %}

@@ -150,3 +150,80 @@ class LimpiezaYVariantesTest(TestCase):
         self.assertIn('__w2400.webp', html)
         self.assertIn('css/qkt_publico.css', html)
         self.assertIn('lang="es-MX"', html)
+
+
+def _con_detalle(ancho=1200, alto=900, caja=(0.7, 0.3, 0.95, 0.6)):
+    """Fondo liso con un bloque de rayas de colores en `caja` (fracciones x0, y0, x1, y1)."""
+    im = Image.new('RGB', (ancho, alto), (200, 200, 200))
+    x0, y0, x1, y1 = (int(c * lado) for c, lado in zip(caja, (ancho, alto, ancho, alto)))
+    for x in range(x0, x1, 12):
+        for y in range(y0, y1):
+            im.putpixel((x, y), (220, 30, 30))
+            im.putpixel((x + 1, y), (20, 160, 40))
+    return im
+
+
+class EnfoqueTest(TestCase):
+    """El recorte de cada foto se centra en la zona con más detalle (Issue #563)."""
+
+    def _crear(self, modelo, **campos):
+        with self.captureOnCommitCallbacks(execute=True):
+            return modelo.objects.create(**campos)
+
+    def _archivo(self, im, nombre='foto.jpg'):
+        datos = io.BytesIO()
+        im.save(datos, 'JPEG', quality=95)
+        return SimpleUploadedFile(nombre, datos.getvalue(), content_type='image/jpeg')
+
+    def test_ubica_el_detalle_a_la_derecha(self):
+        x, y = (int(v[:-1]) for v in imagenes.calcular_enfoque(_con_detalle()).split())
+        self.assertGreaterEqual(x, 70)
+        self.assertTrue(30 <= y <= 60)
+
+    def test_ubica_el_detalle_abajo_a_la_izquierda(self):
+        x, y = (int(v[:-1]) for v in imagenes.calcular_enfoque(_con_detalle(caja=(0.05, 0.7, 0.3, 0.95))).split())
+        self.assertLessEqual(x, 30)
+        self.assertGreaterEqual(y, 70)
+
+    def test_imagen_lisa_queda_al_centro_y_nunca_en_la_orilla(self):
+        self.assertEqual(imagenes.calcular_enfoque(Image.new('RGB', (800, 600), (46, 125, 50))), '50% 50%')
+        x, _ = (int(v[:-1]) for v in imagenes.calcular_enfoque(_con_detalle(caja=(0.97, 0.4, 1.0, 0.6))).split())
+        self.assertLessEqual(x, imagenes.ENFOQUE_MAX)
+
+    @override_settings(STORAGES=ALMACEN)
+    def test_se_calcula_al_subir_y_se_borra_al_cambiar_la_foto(self):
+        o = self._crear(ImagenLanding, seccion='EVENTO', imagen=self._archivo(_con_detalle()))
+        o.refresh_from_db()
+        self.assertTrue(o.enfoque.startswith(('70%', '75%', '80%', '85%')))
+        o.imagen = self._archivo(_con_detalle(caja=(0.05, 0.3, 0.3, 0.6)), 'otra.jpg')
+        o.save()  # sin ejecutar on_commit: queda pendiente hasta generar las versiones
+        o.refresh_from_db()
+        self.assertEqual(o.enfoque, '')
+
+    def test_posicion_respeta_el_vertical_capturado(self):
+        o = ImagenLanding(seccion='EVENTO', enfoque='70% 40%')
+        self.assertEqual(imagenes.posicion(o), '70% 40%')
+        o.posicion_vertical = 'top'
+        self.assertEqual(imagenes.posicion(o), '70% top')
+        self.assertEqual(imagenes.posicion(Producto(nombre='x')), '50% 50%')
+
+    @override_settings(STORAGES=ALMACEN)
+    def test_pendientes_calcula_el_enfoque_sin_reescribir_versiones(self):
+        o = self._crear(ImagenLanding, seccion='EVENTO', imagen=self._archivo(_con_detalle()))
+        ImagenLanding.objects.filter(pk=o.pk).update(enfoque='')
+        o.refresh_from_db()
+        antes = dict(o.variantes)
+        self.assertEqual(services_imagenes.generar_pendientes(), (1, 0))
+        o.refresh_from_db()
+        self.assertEqual(o.variantes, antes)
+        self.assertTrue(o.enfoque)
+        self.assertEqual(services_imagenes.generar_pendientes(), (0, 0))
+
+    @override_settings(STORAGES=ALMACEN)
+    def test_landing_y_catalogo_usan_el_enfoque(self):
+        o = self._crear(ImagenLanding, seccion='EVENTO', imagen=_imagen(1600, 1200), activo=True)
+        ImagenLanding.objects.filter(pk=o.pk).update(enfoque='80% 35%')
+        from comercial import services_landing
+        services_landing.invalidar()
+        self.assertIn('background-position:80% 35%', self.client.get('/').content.decode())
+        self.assertIn('background-position:80% 35%', self.client.get('/catalogo/eventos/').content.decode())

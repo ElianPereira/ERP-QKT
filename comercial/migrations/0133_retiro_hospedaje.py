@@ -49,7 +49,7 @@ def retirar(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('comercial', '0131_catalogo_pdf'),
+        ('comercial', '0132_enfoque_imagenes'),
     ]
 
     operations = [
