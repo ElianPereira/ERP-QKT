@@ -298,6 +298,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-22 — **«2,026» en los años: corregido de raíz** (volvió a salir en Declaraciones; sin migración, sin zonas restringidas).
+  `USE_THOUSAND_SEPARATOR` pone comas a **todo** entero en plantillas y en las listas/fichas de solo lectura del admin, y el arreglo del
+  2026-08-17 solo cubrió pantallas sueltas. `core_erp/formatos.py` envuelve `formats.number_format` al arrancar (`QktAuthConfig.ready`):
+  un `int` sale sin comas; los montos (`Decimal`) no cambian. También evitaba una falla latente: con ids ≥ 1,000, `value="{{ obj.pk }}"`
+  salía «1,250» y rompía confirmaciones, selects y enlaces. Una cantidad entera que sí quiera comas usa `|intcomma`. Ya no hace falta
+  `|stringformat:"d"` en años. Lo vigila `core_erp/test_formatos.py`.
+
 - 2026-12-22 — **El comprobante de BBVA se compara con el pago de impuestos** (sin migración, sin zonas restringidas).
   `services_acuses.leer_comprobante` lee el PDF «Pago Referenciado SAT» (texto: línea, importe, fecha, cuenta de cargo de 10
   dígitos = `clabe[7:17]`). En «Registrar pago» llena el importe y cualquier diferencia detiene el registro; por WhatsApp

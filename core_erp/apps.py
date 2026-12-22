@@ -13,6 +13,9 @@ class QktAuthConfig(AuthConfig):
             checks,  # noqa: F401  (registra los system checks)
             ratelimit,
         )
+        from core_erp.formatos import enteros_sin_separador
+
+        enteros_sin_separador()
 
         def _fallo(sender, credentials=None, request=None, **kwargs):
             ratelimit.registrar_login_fallido(request, (credentials or {}).get('username'))
