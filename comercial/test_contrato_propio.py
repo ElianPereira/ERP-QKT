@@ -80,26 +80,25 @@ class PlantillaContratoTest(ContratoPropioBase):
 
     def test_el_anexo_sale_del_tipo_de_la_cotizacion(self):
         self.assertIn('Anexo Pasadía', _html(self._cot('PASADIA'), vista_previa=True))
-        cot = self._cot('HOSPEDAJE', fecha_salida=date(2026, 12, 7))
-        self._habitacion(cot, "Ka'an Room")
-        html = _html(cot, vista_previa=True)
-        self.assertIn('Anexo Hospedaje', html)
-        self.assertIn("Ka&#x27;an Room", html)
+        self.assertIn('Anexo Evento', _html(self._cot('EVENTO'), vista_previa=True))
 
-    def test_los_tres_servicios_piden_el_folio_en_la_transferencia(self):
+    def test_ningun_contrato_incluye_hospedaje(self):
+        for tipo in ('EVENTO', 'PASADIA'):
+            with self.subTest(tipo):
+                html = ' '.join(_html(self._cot(tipo), vista_previa=True).split())
+                self.assertIn('<strong>no incluye hospedaje ni pernocta</strong>', html)
+                self.assertIn('ni como servicio adicional ni como cortesía', html)
+
+    def test_los_servicios_piden_el_folio_en_la_transferencia(self):
         from comercial import datos_bancarios
-        hospedaje = self._cot('HOSPEDAJE', fecha_salida=date(2026, 12, 7))
-        self._habitacion(hospedaje, "Ka'an Room")
-        for cot in (self._cot('EVENTO'), self._cot('PASADIA'), hospedaje):
+        for cot in (self._cot('EVENTO'), self._cot('PASADIA')):
             with self.subTest(cot.tipo_servicio):
                 html = _html(cot, vista_previa=True)
                 self.assertIn(datos_bancarios.CLABE, html)
                 self.assertIn(f'<strong>COT-{cot.pk:03d}</strong> en el concepto', html)
 
-    def test_tabla_de_cancelacion_por_servicio(self):
+    def test_tabla_de_cancelacion(self):
         self.assertIn('Más de 60 días naturales antes', _html(self._cot('PASADIA'), vista_previa=True))
-        cot = self._cot('HOSPEDAJE', fecha_salida=date(2026, 12, 7))
-        self.assertIn('Más de 15 días naturales antes de la llegada', _html(cot, vista_previa=True))
 
     def test_pasadia_no_menciona_deposito_en_garantia(self):
         html = _html(self._cot('PASADIA'), vista_previa=True)
@@ -126,17 +125,8 @@ class PlantillaContratoTest(ContratoPropioBase):
             self.assertNotIn('9341-2023', html)
             self.assertNotIn('Registro PROFECO', html)
 
-    @override_settings(ERP_CONTRATO_PROPIO_ACTIVO=True, ERP_PROFECO_REGISTRO_EVENTOS='')
-    def test_hospedaje_no_requiere_registro(self):
-        cot = self._cot('HOSPEDAJE', fecha_salida=date(2026, 12, 7))
-        html = _html(cot)
-        self.assertIn('Anexo Hospedaje', html)
-        self.assertNotIn('Registro PROFECO', html)
-
     def test_vista_previa_avisa_registro_pendiente(self):
         self.assertIn('Pendiente de registro ante PROFECO', _html(self._cot('EVENTO'), vista_previa=True))
-        cot = self._cot('HOSPEDAJE', fecha_salida=date(2026, 12, 7))
-        self.assertNotIn('Pendiente de registro', _html(cot, vista_previa=True))
 
 
 class VistasContratoTest(ContratoPropioBase):

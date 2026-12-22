@@ -261,11 +261,6 @@ CACHES = {
     }
 }
 
-# Número de registro ante PROFECO del contrato de adhesión de Hospedaje. El
-# registro 9341-2023 solo ampara Evento y Pasadía: mientras esta variable
-# esté vacía, el contrato de Hospedaje sale sin leyenda de registro.
-ERP_PROFECO_REGISTRO_HOSPEDAJE = env('ERP_PROFECO_REGISTRO_HOSPEDAJE', default='')
-
 # Contratos propios (marco + anexo por servicio, Issue #318). Encendido desde
 # la validación legal del texto (2026-09-25); False vuelve a los contratos
 # basados en el modelo PROFECO sin desplegar.

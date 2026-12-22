@@ -598,12 +598,10 @@ class ContratoService:
     Mismo patrón que la cotización y nómina.
 
     Con `settings.ERP_CONTRATO_PROPIO_ACTIVO` apagado, Evento y Pasadía usan el
-    contrato de arrendamiento de salón registrado ante PROFECO (9341-2023) y
-    Hospedaje el suyo, basado en el modelo de PROFECO de servicios de
-    hospedaje (leyenda de registro solo con
-    `settings.ERP_PROFECO_REGISTRO_HOSPEDAJE`).
-    Arrendamiento de Mobiliario se retiró como actividad (2026-09-23): ya no
-    se generan contratos de ese tipo.
+    contrato de arrendamiento de salón registrado ante PROFECO (9341-2023).
+    Arrendamiento de Mobiliario (2026-09-23) y Hospedaje (2026-12-22, Issue
+    #567) se retiraron: ya no se generan contratos de esos tipos y los
+    emitidos se conservan.
 
     Contratos propios (Issue #318): contrato marco + anexo por servicio en
     `contratos/propio/`, con la identidad de los documentos legales. Se
@@ -614,7 +612,7 @@ class ContratoService:
     emitir, por ejemplo, un contrato de Evento para una Pasadía.
     """
 
-    TIPOS = ('EVENTO', 'PASADIA', 'HOSPEDAJE')
+    TIPOS = ('EVENTO', 'PASADIA')
 
     def __init__(self, cotizacion, deposito=None, vista_previa=False):
         from .reglas_contrato import deposito_sugerido
@@ -651,7 +649,7 @@ class ContratoService:
 
     def _tipo_display(self):
         return {
-            "EVENTO": "Evento", "PASADIA": "Pasadía", "HOSPEDAJE": "Hospedaje",
+            "EVENTO": "Evento", "PASADIA": "Pasadía",
         }.get(self.tipo, self.tipo)
 
     def _servicios_incluidos(self):
@@ -715,43 +713,14 @@ class ContratoService:
             ],
         }.get(self.tipo, [])
 
-    def _contexto_hospedaje(self):
-        """Datos propios del contrato de Hospedaje (ocupación, ISH, plazo)."""
-        from .models import Cotizacion, Producto
-        from .reglas_eventos import MAX_PERSONAS_EXTRA_POR_HABITACION
-
-        # Capacidad base de las habitaciones contratadas; si la cotización
-        # no trae ninguna (captura manual), la del catálogo.
-        capacidades = {
-            i.producto.capacidad_base_hospedaje
-            for i in self.cot.items.select_related('producto')
-            if i.producto and i.producto.rol_cotizador == 'HABITACION_HOSPEDAJE'
-        } or set(Producto.objects.filter(
-            rol_cotizador='HABITACION_HOSPEDAJE',
-        ).values_list('capacidad_base_hospedaje', flat=True))
-        capacidad = max(capacidades) if capacidades else Producto._meta.get_field(
-            'capacidad_base_hospedaje').default
-        ish = self.cot.impuesto_hospedaje or Decimal('0.00')
-        return {
-            'capacidad_base':    capacidad,
-            'extra_max':         MAX_PERSONAS_EXTRA_POR_HABITACION,
-            'maximo_habitacion': capacidad + MAX_PERSONAS_EXTRA_POR_HABITACION,
-            'ish_str':           self._fmt_money(ish) if ish > 0 else None,
-            'dias_pago_total':   Cotizacion.DIAS_PAGO_TOTAL['HOSPEDAJE'],
-            'tiene_deposito':    self.dep > 0,
-            'registro_profeco':  settings.ERP_PROFECO_REGISTRO_HOSPEDAJE,
-        }
-
     def _registro_propio(self):
         """Número de registro PROFECO del contrato propio de este tipo, o ''.
 
         La NOM-174-SCFI-2007 (numeral 5.1) obliga a registrar el contrato de
         adhesión de eventos sociales. El propietario decidió emitirlo mientras
         el registro está en trámite (2026-09-25), así que sin número el
-        contrato sale sin leyenda; Hospedaje no está en esa lista.
+        contrato sale sin leyenda.
         """
-        if self.tipo == 'HOSPEDAJE':
-            return settings.ERP_PROFECO_REGISTRO_HOSPEDAJE
         return settings.ERP_PROFECO_REGISTRO_EVENTOS
 
     def _contexto_propio(self):
@@ -760,11 +729,6 @@ class ContratoService:
         from .models import Cotizacion
         from .reglas_eventos import MAX_PERSONAS_EVENTO, MAX_PERSONAS_PASADIA
 
-        habitaciones = sorted({
-            i.producto.nombre for i in self.cot.items.select_related('producto')
-            if i.producto and i.producto.rol_cotizador == 'HABITACION_HOSPEDAJE'
-        })
-        tabla = 'HOSPEDAJE' if self.tipo == 'HOSPEDAJE' else 'SERVICIO'
         return {
             'vista_previa':                 self.vista_previa,
             'version_modelo':               rc.VERSION_MODELO,
@@ -773,20 +737,13 @@ class ContratoService:
             'tiene_deposito':               self.dep > 0,
             'dias_devolucion_deposito':     rc.DIAS_DEVOLUCION_DEPOSITO,
             'porcentaje_deposito_evento':   int(rc.PORCENTAJE_DEPOSITO_EVENTO * 100),
-            'deposito_por_habitacion_str':  self._fmt_money(rc.DEPOSITO_POR_HABITACION),
-            'deposito_mascota_str':         self._fmt_money(rc.DEPOSITO_POR_MASCOTA),
             'recargo_persona_no_declarada': rc.RECARGO_PERSONA_NO_DECLARADA,
             'dias_registro_proveedores':    rc.DIAS_REGISTRO_PROVEEDORES,
             'aforo_maximo_evento':          MAX_PERSONAS_EVENTO,
             'aforo_maximo_pasadia':         MAX_PERSONAS_PASADIA,
             'dias_reprogramacion_clima':    rc.DIAS_REPROGRAMACION_CLIMA,
-            'tolerancia_salida_min':        rc.TOLERANCIA_SALIDA_MIN,
-            'cargo_hora_salida_tardia':     rc.CARGO_HORA_SALIDA_TARDIA,
-            'hora_noche_completa':          rc.HORA_NOCHE_COMPLETA,
-            'habitaciones':                 ', '.join(habitaciones) or '—',
-            'tabla_cancelacion':            rc.TABLA_CANCELACION[tabla],
+            'tabla_cancelacion':            rc.TABLA_CANCELACION['SERVICIO'],
             'registro_profeco':             self._registro_propio(),
-            'registro_obligatorio':         self.tipo != 'HOSPEDAJE',
         }
 
     def generar(self):
@@ -835,9 +792,6 @@ class ContratoService:
             'fecha_evento':      self._fmt_fecha(self.cot.fecha_evento),
             'hora_ini':          self._fmt_hora(self.cot.hora_inicio),
             'hora_fin':          self._fmt_hora(self.cot.hora_fin),
-            # Solo HOSPEDAJE: check-out real y noches (contrato_hospedaje_pdf.html).
-            'fecha_salida':      self._fmt_fecha(self.cot.fecha_salida) if self.cot.fecha_salida else None,
-            'noches':            self.cot.noches,
             'servicios_incluidos': self._servicios_incluidos(),
             'precio_total':      self._fmt_money(self.cot.precio_final),
             'anticipo_str':      anticipo_str,
@@ -847,16 +801,12 @@ class ContratoService:
             'clausulas_tipo':    self._clausulas_tipo(),
         }
 
-        if self.tipo == 'HOSPEDAJE':
-            context.update(self._contexto_hospedaje())
         if self.propio:
             context.update(self._contexto_propio())
             if self.vista_previa:
                 context['numero'] = numero = f"VP-{folio}"
                 context['marca_agua'] = 'BORRADOR'
             plantilla = 'contratos/propio/contrato.html'
-        elif self.tipo == 'HOSPEDAJE':
-            plantilla = 'contratos/contrato_hospedaje_pdf.html'
         else:
             plantilla = 'contratos/contrato_pdf.html'
         context['titulo'] = f"Contrato {numero}"
