@@ -33,9 +33,11 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
 
 ## Contexto del negocio
 
-- **Negocio**: Quinta Ko'ox Tanil (QKT), Umán, Yucatán — eventos, pasadía
-  (con alberca) y hospedaje corto **solo en Ka'an Room y Otoch Room**, dentro
-  de la Quinta y por reserva directa. Aforo máximo de eventos: 150 personas.
+- **Negocio**: Quinta Ko'ox Tanil (QKT), Umán, Yucatán — eventos y pasadía
+  (con alberca). Aforo máximo de eventos: 150 personas. **No se ofrece
+  hospedaje** (Issue #567): nadie se queda a dormir, ni como extra ni de
+  cortesía; Ka'an y Otoch se usan solo durante el servicio contratado. Las
+  reservaciones de hospedaje ya hechas se atienden y su historial se conserva.
   **Airbnb y Honey Sea House ya no forman parte del portafolio** (ver Memoria
   2026-09-23): se retiraron del ERP por completo, datos incluidos (Issue #311).
   La contabilidad oficial la lleva el contador fuera del ERP, por eso borrar
@@ -324,6 +326,18 @@ salvo que queden obsoletas.
   centavos. `0134` recupera el precio tecleado: una base a centavos cuyo total queda a un centavo de pesos cerrados toma esos
   pesos; lo demás conserva lo que mostraba el admin. Idempotente y no toca cotizaciones: las existentes guardan su precio de
   concepto y su total no cambia al reguardarlas.
+
+- 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
+  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0135`: datos + baja del proxy
+  `ProductoHospedaje`, no borra registros). **Nada se borra** (mismo criterio que Arrendamiento, no el de Airbnb: aquí hay cobros,
+  CFDI y pólizas propios). Fuera de landing, cotizador (`SERVICIO_CHOICES`, sin selector de habitaciones ni su API), Kooxi
+  (`SERVICIOS`; el prompt lo niega claro y no lo pasa a una persona) y altas del admin (`CotizacionAdmin.get_form` quita la opción
+  salvo en una cotización que ya era de Hospedaje). `Cotizacion.venta_retirada` = Hospedaje en BORRADOR/COTIZADA: no admite pago en
+  línea ni recibe seguimientos; vence sola con `cerrar_cotizaciones`. Lo CONFIRMADO sigue bloqueando fechas, cobrando y con portal,
+  contrato, guía y recordatorios. **No quitar todavía** el choice, `fecha_salida`, el ISH ni `TASA_ISH`: los usa el historial y
+  un borrador re-sella la tasa. `diagnosticar_retiro_hospedaje` (solo lectura, corre en el `CMD`; quitarlo en el cierre) lista en el
+  log del deploy los folios por decidir y los textos que aún lo ofrecen. Faltan: contratos y documentos legales, Indicadores/Marketing y
+  cierre. Cambió `AVISO_INICIAL`: las conversaciones abiertas lo reciben una vez más.
 
 - 2026-12-22 — **Recorte automático de fotos (enfoque)** (pedido del propietario: una sola foto que se vea bien en la
   landing horizontal y en la portada vertical del PDF, sin elegir recortes a mano; sin zonas restringidas; migración

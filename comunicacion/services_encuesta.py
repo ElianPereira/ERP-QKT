@@ -199,6 +199,7 @@ def cotizaciones_para_reactivacion(hoy=None):
                   .filter(estado__in=ESTADOS_EVENTO_OCURRIDO,
                           fecha_evento__gte=hoy - timedelta(days=366 + MARGEN_DIAS),
                           fecha_evento__lte=hoy - timedelta(days=364))
+                  .exclude(tipo_servicio='HOSPEDAJE')  # ya no se ofrece (Issue #567)
                   .select_related('cliente').order_by('id'))
     return [c for c in candidatas
             if hoy - timedelta(days=MARGEN_DIAS) <= _mas_un_anio(c.fecha_evento) <= hoy]

@@ -626,7 +626,6 @@ JAZZMIN_SETTINGS = {
         "comercial.Producto":               "fas fa-box-open",
         "comercial.ProductoEventos":        "fas fa-glass-cheers",
         "comercial.ProductoPasadia":        "fas fa-umbrella-beach",
-        "comercial.ProductoHospedaje":      "fas fa-bed",
         "comercial.SubProducto":            "fas fa-cubes",
         "comercial.Insumo":                 "fas fa-tools",
         "comercial.PlantillaBarra":         "fas fa-cocktail",
@@ -779,7 +778,7 @@ JAZZMIN_SETTINGS = {
         # Solo para la acción «Cambiar cuenta bancaria» sobre un movimiento de depósito (corrección).
         "comercial.MovimientoDeposito",
         # El catálogo plano de Productos se reorganizó en 3 submódulos por
-        # línea de negocio (Eventos/Pasadía/Hospedaje, ver
+        # línea de negocio (Eventos/Pasadía, ver
         # admin_lineas_negocio.py) — son proxies del mismo modelo/tabla, así
         # que se oculta el "Producto" sin filtrar para no duplicar el menú.
         "comercial.Producto",
@@ -814,7 +813,6 @@ JAZZMIN_SETTINGS = {
         "comercial.Gasto",
         "comercial.ProductoEventos",
         "comercial.ProductoPasadia",
-        "comercial.ProductoHospedaje",
         "comercial.Producto",
         "comercial.SubProducto",
         "comercial.Insumo",

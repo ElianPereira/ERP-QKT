@@ -25,7 +25,6 @@ from comercial.views_cotizador import (
     api_csrf_cotizador,
     api_disponibilidad_fecha,
     api_fechas_ocupadas,
-    api_habitaciones_cotizador,
     api_paquetes_evento,
     api_productos_cotizador,
     api_total_cotizador,
@@ -232,7 +231,6 @@ urlpatterns = [
     path('api/disponibilidad/', api_disponibilidad_fecha, name='api_disponibilidad_fecha'),
     path('api/fechas-ocupadas/', api_fechas_ocupadas, name='api_fechas_ocupadas'),
     path('api/cotizador/productos/', api_productos_cotizador, name='api_productos_cotizador'),
-    path('api/cotizador/habitaciones/', api_habitaciones_cotizador, name='api_habitaciones_cotizador'),
     path('api/cotizador/total/', api_total_cotizador, name='api_total_cotizador'),
     path('api/cotizador/paquetes-evento/', api_paquetes_evento, name='api_paquetes_evento'),
 

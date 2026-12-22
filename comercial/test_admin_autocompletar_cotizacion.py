@@ -1,6 +1,6 @@
 """Tests de CotizacionAdmin.autocompletar_cotizacion_nueva.
 
-Al crear una Cotizacion desde el admin: (1) Pasadía/Hospedaje reciben su
+Al crear una Cotizacion desde el admin: (1) Pasadía recibe su
 horario fijo si se dejó en blanco, sin caer en "Por definir"; (2)
 nombre_evento se arma con tipo de servicio + tipo de evento (solo EVENTO) +
 primer nombre del cliente, en vez del "Evento General" genérico.
@@ -12,9 +12,7 @@ from django.test import TestCase
 from comercial.admin import autocompletar_cotizacion_nueva
 from comercial.models import Cliente, Cotizacion, TipoEvento
 from comercial.views_cotizador import (
-    HORA_FIN_HOSPEDAJE,
     HORA_FIN_PASADIA,
-    HORA_INICIO_HOSPEDAJE,
     HORA_INICIO_PASADIA,
 )
 
@@ -33,12 +31,6 @@ class AutocompletarCotizacionNuevaTest(TestCase):
         autocompletar_cotizacion_nueva(obj)
         self.assertEqual(obj.hora_inicio, HORA_INICIO_PASADIA)
         self.assertEqual(obj.hora_fin, HORA_FIN_PASADIA)
-
-    def test_hospedaje_recibe_horario_fijo_si_esta_vacio(self):
-        obj = self._cotizacion(tipo_servicio='HOSPEDAJE')
-        autocompletar_cotizacion_nueva(obj)
-        self.assertEqual(obj.hora_inicio, HORA_INICIO_HOSPEDAJE)
-        self.assertEqual(obj.hora_fin, HORA_FIN_HOSPEDAJE)
 
     def test_pasadia_no_pisa_un_horario_ya_capturado_a_mano(self):
         obj = self._cotizacion(

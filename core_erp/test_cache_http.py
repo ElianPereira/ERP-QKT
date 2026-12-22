@@ -19,7 +19,6 @@ PUBLICAS = {
     '/cotizar/': 's-maxage=300',
     '/aviso-de-privacidad/': 's-maxage=300',
     '/api/cotizador/productos/?servicio=EVENTO': 's-maxage=300',
-    '/api/cotizador/habitaciones/': 's-maxage=300',
     '/api/cotizador/paquetes-evento/': 's-maxage=300',
     '/api/fechas-ocupadas/': 's-maxage=60',
 }

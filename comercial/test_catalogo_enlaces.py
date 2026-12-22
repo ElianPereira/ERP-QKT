@@ -35,7 +35,7 @@ class EnlacesCatalogoTest(TestCase):
             self.assertEqual(html.count(f'href="/catalogo/{slug}/" class="srv-'), 2, tipo)
             self.assertIn(f'class="srv-lnk">Ver catálogo de {texto} ', html)
             self.assertIn(f'href="{cotizador}?servicio={tipo}" class="srv-cot">Cotizar {corto}</a>', html)
-        self.assertIn(f'href="{cotizador}?servicio=HOSPEDAJE" class="srv-card"', html)
+        self.assertNotIn('servicio=HOSPEDAJE', html)
 
     def _portal(self, tipo):
         cliente = Cliente.objects.create(nombre='Ana Pech', telefono='5555550001', email='ana@example.com')

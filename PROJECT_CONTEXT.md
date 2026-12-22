@@ -6,8 +6,8 @@ Projects — ver `.claudeignore` para lo que se excluye de lectura.
 
 ## Qué es
 
-ERP interno de **Quinta Ko'ox Tanil** (eventos, pasadía y hospedaje
-directo en Ka'an/Otoch Room; Airbnb se retiró en 2026-09, Issue #311),
+ERP interno de **Quinta Ko'ox Tanil** (eventos y pasadía; Hospedaje
+se retiró en 2026-12, Issue #567, y Airbnb en 2026-09, Issue #311),
 construido sobre **Django 6** con el admin de Django (tema **Jazzmin**) como interfaz principal — no hay frontend
 separado tipo SPA. Incluye además un cotizador público y un portal de
 cliente, ambos servidos con templates Django normales.

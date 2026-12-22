@@ -33,7 +33,6 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from core_erp import impuestos
-from core_erp.horarios import formato_hora_ampm
 from core_erp.ratelimit import rate_limit
 from facturacion.choices import uso_cfdi_compatible
 
@@ -50,7 +49,6 @@ from .models import (
 from .reglas_eventos import (
     DESCRIPCION_NIVEL_PASADIA,
     MAX_PERSONAS_EVENTO,
-    MAX_PERSONAS_EXTRA_POR_HABITACION,
     MAX_PERSONAS_PASADIA,
     MIN_PERSONAS_PERSONALIZADO_EVENTO,
 )
@@ -68,14 +66,6 @@ HORAS_MAX_EVENTO = HORAS_BASE_EVENTO + MAX_HORAS_EXTRA_EVENTO
 HORA_INICIO_PASADIA = dt_time(11, 0)
 HORA_FIN_PASADIA = dt_time(19, 0)
 HORAS_PASADIA = 8
-
-# Check-in/check-out de Hospedaje: coincide con lo ya publicado y vigente en
-# el Reglamento y los Términos y Condiciones (sección de hospedaje) — no
-# cambiar sin actualizar esos documentos también.
-HORA_INICIO_HOSPEDAJE = dt_time(14, 0)
-HORA_FIN_HOSPEDAJE = dt_time(10, 0)
-NOCHES_HOSPEDAJE_MIN = 1
-NOCHES_HOSPEDAJE_MAX = 30
 
 
 # ─── Helpers (reutilizados del webhook) ─────────────────────────────────────────────────────
@@ -151,17 +141,9 @@ def _detectar_clima(fecha):
 
 def _redondear_personas(n, servicio=''):
     # Pasadía: tope simple, sin redondear a múltiplos de 10 (ese redondeo es
-    # para los tramos de precio por 10 personas de Evento, que no aplican
-    # aquí). Hospedaje **no tiene tope propio a propósito**: más huéspedes que
-    # la capacidad base de las habitaciones elegidas es válido y cobra el
-    # recargo de personas extra (ver PERSONA_EXTRA_HOSPEDAJE en
-    # `_lineas_cotizador`); el tope real depende de cuántas habitaciones se
-    # eligieron y se valida en `cotizador_enviar`
-    # (MAX_PERSONAS_EXTRA_POR_HABITACION).
+    # para los tramos de precio por 10 personas de Evento, que no aplican aquí).
     if servicio == 'PASADIA':
         return min(int(n), MAX_PERSONAS_PASADIA)
-    if servicio == 'HOSPEDAJE':
-        return int(n)
     return max(20, math.ceil(int(n) / 10) * 10)
 
 
@@ -234,10 +216,9 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
     nombre    = limpio['nombre'].strip()
     telefono  = limpio['telefono'].strip()
     email     = limpio['email'].strip()
-    servicio  = limpio['servicio'].strip()      # EVENTO|PASADIA|HOSPEDAJE
+    servicio  = limpio['servicio'].strip()      # EVENTO|PASADIA
     fecha_str = limpio['fecha'].strip()
     personas  = limpio['personas'].strip()
-    noches_str = limpio['noches'].strip()
     hora_ini  = limpio['hora_inicio'].strip()
     hora_fin  = limpio['hora_fin'].strip()
     tipo_ev   = limpio['tipo_evento'].strip() or 'Evento General'
@@ -257,9 +238,6 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
 
     # Extras dinámicos (IDs de Producto con visible_cotizador=True)
     extras_ids_raw = data.get('extras_ids', [])
-    # Habitaciones elegidas (solo HOSPEDAJE) — mismo patrón que extras_ids: no
-    # forman parte de CotizadorEnviarForm porque son una lista de ids libre.
-    habitaciones_ids_raw = data.get('habitaciones_ids', [])
 
     # Nivel del toggle Básico/Premium (solo PASADIA) — no forma parte de
     # CotizadorEnviarForm por el mismo motivo que paquete_id: la validación
@@ -311,30 +289,11 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
     hora_inicio_obj = _parsear_hora(hora_ini)
     hora_fin_obj    = _parsear_hora(hora_fin)
 
-    # ── Noches y fecha de salida (solo HOSPEDAJE) ────────────────────────────────
-    fecha_salida = None
-    if servicio == 'HOSPEDAJE':
-        try:
-            noches = int(noches_str)
-        except ValueError:
-            noches = NOCHES_HOSPEDAJE_MIN
-        noches = max(NOCHES_HOSPEDAJE_MIN, min(noches, NOCHES_HOSPEDAJE_MAX))
-        fecha_salida = fecha_evento + timedelta(days=noches)
-    else:
-        noches = None
-
     if servicio == 'PASADIA':
         # Horario fijo: la pasadía no ofrece elegir horas en el formulario.
         hora_inicio_obj = HORA_INICIO_PASADIA
         hora_fin_obj    = HORA_FIN_PASADIA
         horas_evento    = HORAS_PASADIA
-    elif servicio == 'HOSPEDAJE':
-        # Horario fijo, mismo criterio que Pasadía. No hay concepto de "hora
-        # extra" en Hospedaje: horas_servicio queda neutro, no alimenta ningún
-        # cálculo (la barra es exclusiva de Evento).
-        hora_inicio_obj = HORA_INICIO_HOSPEDAJE
-        hora_fin_obj    = HORA_FIN_HOSPEDAJE
-        horas_evento    = 0
     elif hora_inicio_obj and hora_fin_obj:
         from datetime import date as dt_date
         from datetime import datetime as dt
@@ -379,37 +338,11 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
             f'{MIN_PERSONAS_PERSONALIZADO_EVENTO} personas. Con menos, elige uno de nuestros paquetes.'
         ])
 
-    # ── Habitaciones (solo HOSPEDAJE) ────────────────────────────────────────────────────
-    # No hay línea base automática como en Evento/Pasadía: el cliente elige
-    # una o varias habitaciones reales del catálogo. Sin al menos una, no hay
-    # nada que cobrar — se rechaza aquí, antes de crear Cliente/Cotizacion,
-    # igual que las demás validaciones de CotizadorEnviarForm.
-    habitaciones_ids = [int(x) for x in habitaciones_ids_raw if str(x).isdigit()]
-    if servicio == 'HOSPEDAJE':
-        habitaciones_validas = list(Producto.objects.filter(
-            id__in=habitaciones_ids, rol_cotizador='HABITACION_HOSPEDAJE', visible_cotizador=True,
-        ).values_list('capacidad_base_hospedaje', flat=True))
-        if not habitaciones_validas:
-            raise SolicitudInvalida(["Selecciona al menos una habitación."])
-        # Tope duro por habitación: capacidad base (comodidad garantizada)
-        # + MAX_PERSONAS_EXTRA_POR_HABITACION con recargo. Igual que en
-        # Evento, no se recorta en silencio.
-        max_huespedes = sum(c + MAX_PERSONAS_EXTRA_POR_HABITACION for c in habitaciones_validas)
-        if num_personas > max_huespedes:
-            raise SolicitudInvalida([
-                f"Las habitaciones elegidas admiten como máximo {max_huespedes} huéspedes. "
-                "Elige otra habitación o reduce el número de huéspedes."
-            ])
-
     # ── Disponibilidad de fecha ────────────────────────────────────────────────────────────
     aviso_fecha = None
     try:
-        if servicio == 'HOSPEDAJE':
-            from .disponibilidad import verificar_disponibilidad_hospedaje
-            disponible, msg_disp = verificar_disponibilidad_hospedaje(fecha_evento, fecha_salida)
-        else:
-            from .disponibilidad import verificar_disponibilidad_fecha
-            disponible, msg_disp = verificar_disponibilidad_fecha(fecha_evento)
+        from .disponibilidad import verificar_disponibilidad_fecha
+        disponible, msg_disp = verificar_disponibilidad_fecha(fecha_evento)
         if not disponible:
             aviso_fecha = msg_disp
     except Exception:
@@ -456,12 +389,8 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
     # ── Nombre del evento ──────────────────────────────────────────────────────────────
     if servicio == 'EVENTO':
         nombre_evento = f"{tipo_ev} — {nombre}"
-    elif servicio == 'PASADIA':
-        nombre_evento = f"Pasadía — {nombre}"
-    elif servicio == 'HOSPEDAJE':
-        nombre_evento = f"Hospedaje ({noches} noche{'s' if noches != 1 else ''}) — {nombre}"
     else:
-        nombre_evento = f"Arrendamiento de Mobiliario — {nombre}"
+        nombre_evento = f"Pasadía — {nombre}"
 
     # ── Crear Cotización ──────────────────────────────────────────────────────────────
     clima = _detectar_clima(fecha_evento)
@@ -479,7 +408,6 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
         notas_cliente=notas,
         como_nos_encontro=como_nos_encontro[:30],
         fecha_evento=fecha_evento,
-        fecha_salida=fecha_salida,
         num_personas=num_personas,
         horas_servicio=horas_evento,
         hora_inicio=hora_inicio_obj,
@@ -513,8 +441,6 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
         num_personas=num_personas,
         horas_evento=horas_evento,
         tipo_ev=tipo_ev,
-        noches=noches or 1,
-        habitaciones_ids=habitaciones_ids,
         nivel_pasadia=nivel_pasadia,
     )
     for prod, qty, desc in lineas:
@@ -623,9 +549,8 @@ def cotizador_enviar(request):
 
 @rate_limit(key='api_disponibilidad_fecha', limit=60, window=60)
 def api_disponibilidad_fecha(request):
-    """GET /api/disponibilidad/?fecha=YYYY-MM-DD[&noches=N]
-    Responde si la fecha (o, con `noches`, el rango completo de una estancia
-    de Hospedaje) está libre o ya apartada por una cotización confirmada."""
+    """GET /api/disponibilidad/?fecha=YYYY-MM-DD
+    Responde si la fecha está libre o ya apartada por una cotización confirmada."""
     fecha_str = (request.GET.get('fecha') or '').strip()
     fecha = None
     for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
@@ -637,21 +562,9 @@ def api_disponibilidad_fecha(request):
     if not fecha:
         return JsonResponse({'ok': False, 'error': 'Fecha inválida'}, status=400)
 
-    noches_str = (request.GET.get('noches') or '').strip()
     try:
-        from .disponibilidad import (
-            verificar_disponibilidad_fecha,
-            verificar_disponibilidad_hospedaje,
-        )
-        if noches_str:
-            noches = max(NOCHES_HOSPEDAJE_MIN, min(int(noches_str), NOCHES_HOSPEDAJE_MAX))
-            disponible, mensaje = verificar_disponibilidad_hospedaje(
-                fecha, fecha + timedelta(days=noches),
-            )
-        else:
-            disponible, mensaje = verificar_disponibilidad_fecha(fecha)
-    except ValueError:
-        return JsonResponse({'ok': False, 'error': 'Número de noches inválido'}, status=400)
+        from .disponibilidad import verificar_disponibilidad_fecha
+        disponible, mensaje = verificar_disponibilidad_fecha(fecha)
     except Exception:
         logger.exception("Error al verificar disponibilidad de la fecha %s.", fecha)
         return JsonResponse({'ok': False, 'error': 'No se pudo verificar la disponibilidad.'}, status=500)
@@ -701,7 +614,7 @@ def api_fechas_ocupadas(request):
 
 @rate_limit(key='api_productos_cotizador', limit=60, window=60)
 def api_productos_cotizador(request):
-    """GET /api/cotizador/productos/?servicio=EVENTO|PASADIA|HOSPEDAJE[&paquete_id=N]
+    """GET /api/cotizador/productos/?servicio=EVENTO|PASADIA[&paquete_id=N]
     Devuelve los productos visibles en el cotizador, agrupados por grupo_cotizador.
 
     `paquete_id` (opcional, solo aplica a Evento con paquete elegido): excluye
@@ -717,15 +630,10 @@ def api_productos_cotizador(request):
         filtro['cotizador_evento'] = True
     elif servicio == 'PASADIA':
         filtro['cotizador_pasadia'] = True
-    elif servicio == 'HOSPEDAJE':
-        filtro['cotizador_hospedaje'] = True
 
-    # Los paquetes se eligen en su propio paso, las líneas base (`rol_cotizador`)
-    # las agrega el cotizador solo al elegir el servicio, y las habitaciones de
-    # Hospedaje se eligen en su propio selector (api_habitaciones_cotizador,
-    # también vía `rol_cotizador`): ninguno de los tres debe aparecer como
-    # extra, o el cliente podría marcarlo y pagarlo dos veces. El filtro
-    # `rol_cotizador=''` ya excluye a los tres por igual.
+    # Los paquetes se eligen en su propio paso y las líneas base (`rol_cotizador`)
+    # las agrega el cotizador solo al elegir el servicio: ninguno de los dos
+    # debe aparecer como extra, o el cliente podría marcarlo y pagarlo dos veces.
     productos = (Producto.objects.filter(**filtro, rol_cotizador='')
                  .exclude(es_paquete=True)
                  .order_by('grupo_cotizador', 'orden_cotizador', 'nombre'))
@@ -783,9 +691,7 @@ def api_productos_cotizador(request):
     respuesta = {'ok': True, 'grupos': grupos_ordenados}
 
     # El frontend necesita el importe real del recargo por aforo ampliado
-    # ANTES de enviar (mismo criterio que api_habitaciones_cotizador con
-    # PERSONA_EXTRA_HOSPEDAJE): si nadie ha dado de alta el producto todavía,
-    # no hay recargo que anunciar — _lineas_cotizador tampoco lo cobra.
+    # ANTES de enviar: si nadie ha dado de alta el producto todavía, no hay recargo que anunciar — _lineas_cotizador tampoco lo cobra.
     if servicio == 'PASADIA':
         prod_extra = Producto.objects.filter(rol_cotizador='PERSONA_EXTRA_PASADIA').first()
         respuesta['precio_persona_extra'] = (
@@ -833,8 +739,7 @@ def _lineas_paquete(paquete, num_personas, horas_evento):
 
 
 def _lineas_cotizador(*, servicio, paquete_id, extras_ids, num_personas, horas_evento,
-                      tipo_ev='Evento General', noches=1, habitaciones_ids=None,
-                      nivel_pasadia='BASICO'):
+                      tipo_ev='Evento General', nivel_pasadia='BASICO'):
     """
     Lista de (producto, cantidad, descripcion) que compone una cotización del
     cotizador público.
@@ -845,7 +750,7 @@ def _lineas_cotizador(*, servicio, paquete_id, extras_ids, num_personas, horas_e
     lista por separado, el total exhibido podría quedar por debajo del
     cobrado, que es justo lo que prohíbe el art. 7 BIS de la LFPC.
 
-    Evento tiene dos caminos, igual que Pasadía/Hospedaje (Issue #287):
+    Evento tiene dos caminos (Issue #287):
     `paquete_id` apunta a un `Producto(es_paquete=True)` con precio cerrado
     (armado en el admin con `ProductoComponente` reales, nunca un precio
     suelto), o —sin paquete— la línea base (`rol_cotizador='BASE_EVENTO'`)
@@ -905,42 +810,6 @@ def _lineas_cotizador(*, servicio, paquete_id, extras_ids, num_personas, horas_e
                                f"Persona Extra Pasadía — incluye mobiliario "
                                f"({extra_qty} persona{'s' if extra_qty != 1 else ''} "
                                f"adicional{'es' if extra_qty != 1 else ''} sobre el aforo base de 20)"))
-
-    elif servicio == 'HOSPEDAJE':
-        # Sin línea base automática: el cliente elige una o varias habitaciones
-        # reales del catálogo (rol_cotizador='HABITACION_HOSPEDAJE'), cada una
-        # se cobra por noche. Sin al menos una no hay nada que cobrar —
-        # cotizador_enviar ya rechaza esa solicitud antes de llegar aquí; esta
-        # función puede devolver una lista vacía sin problema (la usa también
-        # api_total_cotizador, que solo exhibe un estimado).
-        checkin = formato_hora_ampm(HORA_INICIO_HOSPEDAJE)
-        checkout = formato_hora_ampm(HORA_FIN_HOSPEDAJE)
-        habitaciones = Producto.objects.filter(
-            id__in=(habitaciones_ids or []),
-            rol_cotizador='HABITACION_HOSPEDAJE', visible_cotizador=True,
-        )
-        for hab in habitaciones:
-            lineas.append((hab, noches,
-                           f"{hab.nombre} ({noches} noche{'s' if noches != 1 else ''}, "
-                           f"check-in {checkin} — check-out {checkout})"))
-
-        # Personas extra sobre la capacidad base de las habitaciones elegidas
-        # (pedido explícito del propietario): no hay tope duro de huéspedes,
-        # pero cada persona por encima de la capacidad de las habitaciones
-        # elegidas se cobra aparte, por noche, se quede o no a dormir — mismo
-        # importe sin distinguir ese caso. `habitaciones` ya está evaluado por
-        # el for de arriba, así que sumar su capacidad no repite la consulta.
-        capacidad_total = sum(h.capacidad_base_hospedaje for h in habitaciones)
-        personas_extra = max(0, num_personas - capacidad_total)
-        if personas_extra > 0:
-            prod_extra = _producto_por_rol(
-                'PERSONA_EXTRA_HOSPEDAJE', 'Persona Extra Hospedaje', 'Persona Extra',
-            )
-            if prod_extra:
-                lineas.append((prod_extra, personas_extra * noches,
-                               f"Persona extra en Hospedaje ({personas_extra} "
-                               f"persona{'s' if personas_extra != 1 else ''} × {noches} "
-                               f"noche{'s' if noches != 1 else ''})"))
 
     # Horas extra: solo el evento tiene horario elegible. La pasadía es de
     # duración fija y el arrendamiento de mobiliario no se cobra por horas.
@@ -1006,9 +875,6 @@ def api_total_cotizador(request):
         paquete_id=request.GET.get('paquete'),
         extras_ids=[int(x) for x in (request.GET.get('extras') or '').split(',')
                     if x.strip().isdigit()],
-        noches=_entero('noches', 1),
-        habitaciones_ids=[int(x) for x in (request.GET.get('habitaciones') or '').split(',')
-                          if x.strip().isdigit()],
         nivel_pasadia=request.GET.get('nivel_pasadia') or 'BASICO',
         tipo_ev=request.GET.get('tipo') or '',
         fecha=fecha,
@@ -1040,9 +906,9 @@ def api_total_cotizador(request):
 
 
 def estimar_total(*, servicio, num_personas=50, horas_evento=HORAS_BASE_EVENTO, paquete_id=None,
-                  extras_ids=None, noches=1, habitaciones_ids=None, nivel_pasadia='BASICO',
+                  extras_ids=None, nivel_pasadia='BASICO',
                   tipo_ev='', fecha=None):
-    """Total con IVA (e ISH si aplica) de una selección del cotizador, sin guardar nada.
+    """Total con IVA de una selección del cotizador, sin guardar nada.
 
     Fuente única del precio exhibido antes de cotizar: la usan
     `api_total_cotizador` (cotizador web) y el agente de WhatsApp, con los
@@ -1061,7 +927,6 @@ def estimar_total(*, servicio, num_personas=50, horas_evento=HORAS_BASE_EVENTO, 
         # Mismo tope que cotizador_enviar: el total exhibido no debe insinuar
         # un cobro que la solicitud real va a rechazar.
         horas_evento = min(horas_evento, HORAS_MAX_EVENTO)
-    noches = max(NOCHES_HOSPEDAJE_MIN, min(int(noches or 1), NOCHES_HOSPEDAJE_MAX))
     nivel_pasadia = str(nivel_pasadia or 'BASICO').upper()
     if nivel_pasadia not in ('BASICO', 'PREMIUM'):
         nivel_pasadia = 'BASICO'
@@ -1083,8 +948,6 @@ def estimar_total(*, servicio, num_personas=50, horas_evento=HORAS_BASE_EVENTO, 
         num_personas=num_personas,
         horas_evento=horas_evento,
         tipo_ev=tipo_ev,
-        noches=noches,
-        habitaciones_ids=habitaciones_ids,
         nivel_pasadia=nivel_pasadia,
     )
     bases = [Decimal(str(prod.sugerencia_precio())) * Decimal(qty)
@@ -1107,18 +970,6 @@ def estimar_total(*, servicio, num_personas=50, horas_evento=HORAS_BASE_EVENTO, 
     total_sin_descuento = impuestos.total_desde_bases(bases)
     total = impuestos.total_desde_bases([base_neta])
 
-    # ISH: mismo criterio que `Cotizacion.calcular_totales()` — solo hospedaje
-    # directo y solo con tasa configurada, sobre la base ya descontada. Se
-    # suma al total exhibido, no se muestra aparte: la LFPC (art. 7 BIS) exige
-    # que el precio que ve el consumidor ya traiga todos los impuestos incluidos.
-    ish = Decimal('0.00')
-    if servicio == 'HOSPEDAJE' and impuestos.ish_aplica():
-        ish = impuestos.ish_de(base_neta)
-        total = impuestos.centavos(total + ish)
-        total_sin_descuento = impuestos.centavos(
-            total_sin_descuento + impuestos.ish_de(sum(bases, Decimal('0'))))
-    leyenda = ('Precios en MXN, IVA e ISH incluidos' if ish
-               else 'Precios en MXN, IVA incluido')
     ahorro = total_sin_descuento - total if promociones else Decimal('0.00')
 
     return {
@@ -1127,11 +978,10 @@ def estimar_total(*, servicio, num_personas=50, horas_evento=HORAS_BASE_EVENTO, 
         'total_sin_descuento': total_sin_descuento,
         'ahorro': ahorro,
         'descuentos': [d.nombre for d, m in promociones if m > 0],
-        'leyenda': leyenda,
+        'leyenda': 'Precios en MXN, IVA incluido',
         'conceptos': [desc or prod.nombre for prod, _, desc in lineas],
         'personas': num_personas,
         'horas': horas_evento,
-        'noches': noches,
     }
 
 
@@ -1155,8 +1005,7 @@ def _imagen_zonas_restringidas():
 def api_paquetes_evento(request):
     """GET /api/cotizador/paquetes-evento/?personas=N
     Paquetes cerrados de Evento (`Producto(es_paquete=True)`, visibles y
-    marcados `cotizador_evento`), precio con IVA incluido — mismo criterio
-    que `api_habitaciones_cotizador`. El "qué incluye" de cada paquete es su
+    marcados `cotizador_evento`), precio con IVA incluido. El "qué incluye" de cada paquete es su
     `descripcion`, capturada en el admin junto al paquete.
 
     `precio` es el TOTAL para `personas` (unitario × cantidad), no el precio
@@ -1195,46 +1044,6 @@ def api_paquetes_evento(request):
         })
 
     return JsonResponse({'ok': True, 'paquetes': resultado, 'max_personas': MAX_PERSONAS_EVENTO})
-
-
-@rate_limit(key='api_habitaciones_cotizador', limit=60, window=60)
-def api_habitaciones_cotizador(request):
-    """GET /api/cotizador/habitaciones/
-    Devuelve las habitaciones de Hospedaje (rol_cotizador='HABITACION_HOSPEDAJE')
-    disponibles para elegir — selección múltiple, precio por noche."""
-    habitaciones = Producto.objects.filter(
-        rol_cotizador='HABITACION_HOSPEDAJE', visible_cotizador=True,
-    ).order_by('orden_cotizador', 'nombre')
-
-    resultado = []
-    for hab in habitaciones:
-        # Con IVA incluido — mismo criterio que api_paquetes_cotizador, para
-        # que lo que ve el cliente coincida con lo que factura el total real.
-        precio_con_iva = impuestos.con_iva(Decimal(str(hab.sugerencia_precio())))
-        resultado.append({
-            'id': hab.id,
-            'nombre': hab.nombre,
-            'icono': hab.icono,
-            'descripcion': hab.descripcion_corta,
-            'precio_noche': str(precio_con_iva),
-            'capacidad': hab.capacidad_base_hospedaje,
-            'imagen_url': hab.imagen_promocional.url if hab.imagen_promocional else None,
-        })
-
-    # El frontend necesita el importe real del recargo para avisarle al
-    # cliente ANTES de enviar (mismo criterio que el resto del cotizador: el
-    # total exhibido no debe insinuar un cobro distinto al que el servidor va
-    # a aplicar). Si nadie ha dado de alta el producto todavía, no hay recargo
-    # que anunciar — `_lineas_cotizador` tampoco lo cobra en ese caso.
-    prod_extra = Producto.objects.filter(rol_cotizador='PERSONA_EXTRA_HOSPEDAJE').first()
-    precio_persona_extra = (
-        str(impuestos.con_iva(Decimal(str(prod_extra.sugerencia_precio()))))
-        if prod_extra else None
-    )
-
-    return JsonResponse({
-        'ok': True, 'habitaciones': resultado, 'precio_persona_extra': precio_persona_extra,
-    })
 
 
 def cotizador_gracias(request):

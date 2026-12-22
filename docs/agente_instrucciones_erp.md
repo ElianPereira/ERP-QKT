@@ -1,7 +1,7 @@
 # Sistema de Mejora Continua e Inteligencia de Negocio — ERP-QKT
 
 ## 0. Contexto del Proyecto
-- **Negocio:** Quinta Ko'ox Tanil (QKT) — eventos, pasadía, hospedaje corto directo (Ka'an, Otoch). Unidad de negocio: QUINTA. Airbnb y Honey Sea House se retiraron del portafolio y del ERP (Issue #311).
+- **Negocio:** Quinta Ko'ox Tanil (QKT) — eventos y pasadía. Hospedaje se retiró de la venta (Issue #567); solo se atienden las reservaciones ya hechas. Unidad de negocio: QUINTA. Airbnb y Honey Sea House se retiraron del portafolio y del ERP (Issue #311).
 - **Stack:** Django + PostgreSQL, Railway (`erp.quintakooxtanil.com`, `quintakooxtanil.com`), Cloudflare Pages (`quintakooxtanil.com`), Cloudflare R2 (storage de archivos), Openpay/BBVA, WhatsApp Cloud API, GitHub.
 - **Apps relevantes:** ERP interno, portal cliente, landing pública.
 - **Cuentas bancarias:** BBVA Maestra PYME → QUINTA.

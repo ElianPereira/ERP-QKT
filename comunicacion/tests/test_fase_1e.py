@@ -373,8 +373,9 @@ class FaqPorWhatsAppTest(MocksWA, TestCase):
 
     def test_envia_hasta_cinco_propuestas_a_direccion_con_boton_y_enlace(self):
         from comercial.models import PreguntaFrecuente
+        antes = PreguntaFrecuente.objects.filter(activo=False).count()
         self._aplicar()
-        self.assertEqual(PreguntaFrecuente.objects.filter(activo=False).count(), 7)
+        self.assertEqual(PreguntaFrecuente.objects.filter(activo=False).count(), antes + 7)
         llamadas = self.enviar_whatsapp_template.call_args_list
         self.assertEqual(len(llamadas), 5)
         self.assertTrue(all(c.kwargs['telefono'] == TEL_DIR for c in llamadas))

@@ -15,7 +15,7 @@ from .models import EspacioLanding, ImagenLanding, PreguntaFrecuente, Testimonio
 CLAVE = 'landing:contexto:v1'
 SEGUNDOS = 3600
 MODELOS = (ImagenLanding, TestimonioLanding, EspacioLanding, PreguntaFrecuente)
-SECCIONES = ('HERO', 'NOSOTROS', 'EVENTO', 'PASADIA', 'HOSPEDAJE')
+SECCIONES = ('HERO', 'NOSOTROS', 'EVENTO', 'PASADIA')
 
 
 def _armar():

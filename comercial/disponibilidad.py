@@ -98,13 +98,6 @@ def verificar_disponibilidad_fecha(fecha_evento: date, cotizacion_id: int = None
     )
 
 
-def verificar_disponibilidad_hospedaje(
-    fecha_entrada: date, fecha_salida: date, cotizacion_id: int = None,
-) -> Tuple[bool, Optional[str]]:
-    """Verifica disponibilidad para una estancia de Hospedaje de varias noches."""
-    return verificar_disponibilidad_rango(fecha_entrada, fecha_salida, cotizacion_id)
-
-
 def obtener_fechas_bloqueadas(fecha_inicio: date, fecha_fin: date) -> List[dict]:
     """
     Bloqueos (cotizaciones apartadas y BloqueoFecha activos) que traslapan
