@@ -1195,6 +1195,8 @@ def motivo_para_no_seguir(cotizacion) -> str:
 
     from .services_bajas import dado_de_baja
 
+    if cotizacion.venta_retirada:
+        return 'el servicio ya no se ofrece'
     cliente = cotizacion.cliente
     if not _telefono(cliente):
         return 'sin teléfono'

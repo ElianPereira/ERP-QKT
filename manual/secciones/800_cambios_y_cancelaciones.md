@@ -27,7 +27,7 @@ La penalización depende de cuánto falta para la fecha.
 {% for tramo, pena, reembolso in tabla_cancelacion.SERVICIO %}| {{ tramo }} | {{ pena }} | {{ reembolso }} |
 {% endfor %}
 
-**Hospedaje** (el reembolso es sobre lo que el cliente ya pagó):
+**Hospedaje**, solo para reservaciones anteriores (el reembolso es sobre lo que el cliente ya pagó):
 
 | Cuándo cancela | Penalización | Reembolso |
 |---|---|---|

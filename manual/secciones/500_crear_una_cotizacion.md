@@ -10,15 +10,15 @@ La cotización es el documento con el que el cliente decide. Cuando la creas tú
 
 - Confirma la **fecha** con el cliente y revisa que esté libre (ver *Los servicios de la Quinta*).
 - Ten a la mano nombre y teléfono del cliente. El correo es muy útil, pero no es obligatorio.
-- Decide el **servicio**: Evento, Pasadía u Hospedaje.
+- Decide el **servicio**: Evento o Pasadía.
 
 ### Crear la cotización
 
 1. Entra a **Eventos → Cotizaciones** y toca **Agregar Cotización**.
 2. En **Cliente** busca al cliente. Si es nuevo, toca el **+** junto al campo y captura su nombre, teléfono y correo.
 3. Elige el **Tipo de servicio**, el **Tipo de evento** y escribe un **Nombre del evento** corto (por ejemplo, "XV años de Ana").
-4. Captura la **Fecha del evento**, la **hora de inicio y fin** y el **número de personas**. En Hospedaje, captura también la **Fecha de salida** (el checkout).
-5. Más abajo, en **Conceptos**, agrega una línea por cada producto o paquete: elige el producto, la cantidad y el precio se llena solo. En Hospedaje la cantidad son las **noches** de cada habitación.
+4. Captura la **Fecha del evento**, la **hora de inicio y fin** y el **número de personas**.
+5. Más abajo, en **Conceptos**, agrega una línea por cada producto o paquete: elige el producto, la cantidad y el precio se llena solo.
 6. Guarda. El sistema calcula el subtotal, el IVA y el **precio final con IVA incluido**: ese es el importe que le dices al cliente.
 
 :::correcto

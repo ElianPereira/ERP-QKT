@@ -162,7 +162,7 @@ class CotizacionEnElChatTest(TestCase):
         with self._sin_red():
             self.assertIn('error', _ejecutar(self.conv, **{**self.datos, 'correo': 'no-es-correo'})[0])
             self.assertIn('error', _ejecutar(self.conv, **{**self.datos, 'personas': 31})[0])
-            with patch.object(herramientas_agente, 'verificar_disponibilidad_rango', return_value=(False, '')):
+            with patch.object(herramientas_agente, 'verificar_disponibilidad_fecha', return_value=(False, '')):
                 self.assertIn('error', _ejecutar(self.conv, **self.datos)[0])
             # Para hoy, aunque esté libre, lo confirma una persona.
             hoy = {**self.datos, 'fecha': timezone.localdate().isoformat()}

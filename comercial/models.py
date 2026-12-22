@@ -493,13 +493,6 @@ class ProductoPasadia(Producto):
         verbose_name_plural = 'Pasadía'
 
 
-class ProductoHospedaje(Producto):
-    class Meta:
-        proxy = True
-        verbose_name = 'Hospedaje'
-        verbose_name_plural = 'Hospedaje'
-
-
 class ComponenteProducto(models.Model):
     producto = models.ForeignKey(Producto, related_name='componentes', on_delete=models.CASCADE)
     subproducto = models.ForeignKey(SubProducto, on_delete=models.PROTECT)
@@ -834,6 +827,12 @@ class Cotizacion(models.Model):
         'fecha_cancelacion', 'fecha_reactivacion', 'identificacion_oficial',
     })
 
+    @property
+    def venta_retirada(self):
+        """Hospedaje se retiró de la venta (Issue #567): una reservación ya apartada se
+        sigue atendiendo y cobrando; una cotización que nunca se apartó ya no se vende."""
+        return self.tipo_servicio == 'HOSPEDAJE' and self.estado in self.ESTADOS_SIN_APARTAR
+
     def admite_pago_detalle(self):
         """¿Se puede cobrar esta cotización? -> (bool, motivo para el cliente).
 
@@ -845,6 +844,11 @@ class Cotizacion(models.Model):
             return False, (
                 f"Esta cotización está {self.get_estado_display().lower()} y ya no "
                 "admite pagos. Escríbenos si necesitas retomarla."
+            )
+        if self.venta_retirada:
+            return False, (
+                "Ya no ofrecemos el servicio de hospedaje, así que esta cotización "
+                "no admite pagos. Escríbenos y te ayudamos."
             )
         # Si otra reservación ya apartó la fecha, cobrar aquí sería vender dos
         # veces el mismo día. No se dice quién la apartó: es dato de otro cliente.
@@ -2542,7 +2546,7 @@ class ImagenLanding(ImagenPublicaMixin, models.Model):
         ('NOSOTROS', 'Quiénes Somos'),
         ('EVENTO', 'Servicio — Eventos'),
         ('PASADIA', 'Servicio — Pasadía'),
-        ('HOSPEDAJE', 'Servicio — Hospedaje'),
+        ('HOSPEDAJE', 'Servicio — Hospedaje (retirado, ya no se muestra)'),
         ('GALERIA', 'Galería de fotos'),
         # Plano que el cotizador de Eventos le muestra al cliente antes de
         # confirmar: qué áreas de la quinta NO entran en el arrendamiento.

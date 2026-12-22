@@ -11,7 +11,7 @@ El cliente va a preguntar qué firma y cuánto deja de depósito. Tú no generas
 - El contrato se **genera solo** en cuanto la cotización queda *Confirmada* (el cliente ya pagó el anticipo). Al cliente le llega un correo "listo para firmar".
 - Lo firma **desde su portal**: lee el contrato, el sistema le manda un **código de 6 dígitos** a su correo (o a su WhatsApp, si no dio correo), lo escribe y firma con el dedo o el mouse. El contrato firmado queda guardado en el sistema.
 - Antes de firmar, el portal le pide aceptar el **Aviso de Privacidad**; sin eso no puede firmar ni pagar en línea.
-- Hay un contrato propio para cada servicio: Evento, Pasadía y Hospedaje.
+- Hay un contrato propio para cada servicio: Evento y Pasadía. Las reservaciones de hospedaje anteriores conservan el suyo.
 
 ### El depósito en garantía
 
@@ -20,7 +20,7 @@ El depósito **no es un pago de la venta**: es dinero que se devuelve si no hay 
 | Servicio | Depósito |
 |---|---|
 | Evento | {{ deposito_evento_pct }}% del precio final |
-| Hospedaje | ${{ deposito_por_habitacion }} por cada habitación contratada (más el recargo por mascota que marca el contrato, si aplica) |
+| Hospedaje (solo reservaciones anteriores) | ${{ deposito_por_habitacion }} por cada habitación contratada (más el recargo por mascota que marca el contrato, si aplica) |
 | Pasadía | No lleva |
 
 - Se devuelve dentro de **{{ dias_devolucion_deposito }} días naturales** después del servicio, una vez que el encargado revisa la Quinta.

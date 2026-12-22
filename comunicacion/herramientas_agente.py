@@ -22,19 +22,17 @@ from django.core.validators import validate_email
 from django.utils import timezone
 
 from comercial import datos_bancarios
-from comercial.disponibilidad import verificar_disponibilidad_rango
+from comercial.disponibilidad import verificar_disponibilidad_fecha
 from comercial.forms_cotizador import TIPO_EVENTO_CHOICES
 from comercial.models import Cotizacion, PreguntaFrecuente, Producto
 from comercial.reglas_eventos import (
     MAX_PERSONAS_EVENTO,
-    MAX_PERSONAS_EXTRA_POR_HABITACION,
     MAX_PERSONAS_PASADIA,
     MIN_PERSONAS_PERSONALIZADO_EVENTO,
 )
 from comercial.views_cotizador import (
     HORAS_BASE_EVENTO,
     HORAS_MAX_EVENTO,
-    NOCHES_HOSPEDAJE_MAX,
     SolicitudInvalida,
     crear_cotizacion_solicitud,
     estimar_total,
@@ -43,7 +41,7 @@ from comercial.views_cotizador import (
 logger = logging.getLogger(__name__)
 
 URL_COTIZADOR = 'https://quintakooxtanil.com/cotizar/'
-# Catálogo público por servicio (Issue #563): página en vivo y su PDF. Hospedaje no tiene.
+# Catálogo público por servicio (Issue #563): página en vivo y su PDF.
 URL_CATALOGO = 'https://quintakooxtanil.com/catalogo/'
 SLUG_CATALOGO = {'EVENTO': 'eventos', 'PASADIA': 'pasadia'}
 
@@ -53,24 +51,21 @@ def _catalogo(servicio):
     return {'pagina': f'{URL_CATALOGO}{slug}/', 'pdf': f'{URL_CATALOGO}descargar/{slug}/'}
 # Entrada al portal con código + 4 dígitos: la salida de un enlace vencido.
 URL_PORTAL_ACCESO = 'https://quintakooxtanil.com/mi-evento/'
-SERVICIOS = ('EVENTO', 'PASADIA', 'HOSPEDAJE')
+SERVICIOS = ('EVENTO', 'PASADIA')  # Hospedaje se retiró (Issue #567)
+SERVICIO_NO_VALIDO = (
+    'Servicio no válido: solo EVENTO o PASADIA. La Quinta no ofrece hospedaje ni quedarse a dormir.')
 
 HERRAMIENTAS = [
     {
         'name': 'consultar_disponibilidad',
         'description': (
-            'Revisa si una fecha (o una estancia de hospedaje de varias noches) '
-            'está libre. Úsala siempre antes de decir que una fecha está disponible. '
+            'Revisa si una fecha está libre. Úsala siempre antes de decir que una fecha está disponible. '
             'Una fecha libre NO queda apartada: se aparta al pagar el anticipo.'
         ),
         'input_schema': {
             'type': 'object',
             'properties': {
-                'fecha': {'type': 'string', 'description': 'Fecha de inicio, formato AAAA-MM-DD.'},
-                'noches': {
-                    'type': 'integer',
-                    'description': 'Solo hospedaje: número de noches. Omitir para evento o pasadía.',
-                },
+                'fecha': {'type': 'string', 'description': 'Fecha, formato AAAA-MM-DD.'},
             },
             'required': ['fecha'],
             'additionalProperties': False,
@@ -81,9 +76,8 @@ HERRAMIENTAS = [
         'description': (
             'Lista lo que se puede contratar de un servicio, con precio total IVA incluido '
             'y lo que incluye cada opción, tal como lo ofrece la Quinta: paquetes de '
-            'evento y la renta del lugar sola, niveles de pasadía (Básico/Premium) o '
-            'habitaciones de hospedaje. En Evento y Pasadía trae también el enlace a su '
-            'catálogo («catalogo»: página y PDF).'
+            'evento y la renta del lugar sola, o niveles de pasadía (Básico/Premium). '
+            'Trae también el enlace a su catálogo («catalogo»: página y PDF).'
         ),
         'input_schema': {
             'type': 'object',
@@ -123,11 +117,6 @@ HERRAMIENTAS = [
                                    f'máximo {HORAS_MAX_EVENTO}).',
                 },
                 'nivel_pasadia': {'type': 'string', 'enum': ['BASICO', 'PREMIUM']},
-                'habitaciones_ids': {
-                    'type': 'array', 'items': {'type': 'integer'},
-                    'description': 'Hospedaje: ids de las habitaciones (salen de ver_opciones).',
-                },
-                'noches': {'type': 'integer', 'description': 'Hospedaje: número de noches.'},
             },
             'required': ['servicio', 'personas'],
             'additionalProperties': False,
@@ -139,7 +128,7 @@ HERRAMIENTAS = [
             'Reglas de pago de la Quinta: cuánto se paga para apartar, cuándo se liquida y cómo se '
             'paga. Úsala para cualquier pregunta de anticipo, liquidación o formas de pago. '
             'Con la fecha del cliente da también su fecha límite para liquidar. El servicio es '
-            'opcional: si no lo dijo, llámala sin él y recibes las condiciones de los tres.'
+            'opcional: si no lo dijo, llámala sin él y recibes las condiciones de ambos.'
         ),
         'input_schema': {
             'type': 'object',
@@ -176,7 +165,7 @@ HERRAMIENTAS = [
             'Crea la cotización formal, igual que el cotizador web, y le manda al cliente '
             'por WhatsApp y correo el enlace a su portal para pagar. Úsala solo cuando el cliente '
             'pida que le prepares la cotización y ya tengas servicio, fecha libre, personas, la '
-            'opción elegida (paquete, nivel u habitaciones), su nombre y su correo. La primera vez '
+            'opción elegida (paquete o nivel), su nombre y su correo. La primera vez '
             'el sistema le manda un mensaje con botones para aceptar el aviso de privacidad: si la '
             'herramienta responde que falta la autorización, díselo y espera su respuesta.'
         ),
@@ -193,8 +182,6 @@ HERRAMIENTAS = [
                 'hora_fin': {'type': 'string', 'description': 'Evento: HH:MM en 24 h.'},
                 'tipo_evento': {'type': 'string', 'enum': [v for v, _ in TIPO_EVENTO_CHOICES]},
                 'nivel_pasadia': {'type': 'string', 'enum': ['BASICO', 'PREMIUM']},
-                'habitaciones_ids': {'type': 'array', 'items': {'type': 'integer'}},
-                'noches': {'type': 'integer'},
                 'notas': {'type': 'string', 'description': 'Lo que el cliente pidió anotar (máx. 300).'},
                 'quien_recomendo': {'type': 'string', 'description': 'Solo si el cliente lo dijo por sí mismo: nombre o '
                                     'celular de quien lo recomendó, tal como lo escribió. No lo preguntes, no confirmes '
@@ -405,15 +392,13 @@ def requiere_confirmacion_del_equipo(inicio: date) -> bool:
     return inicio <= timezone.localdate()
 
 
-def _disponibilidad(inicio: date, noches: int = 0) -> dict:
-    fin = inicio + timedelta(days=max(noches, 1))
-    libre, _ = verificar_disponibilidad_rango(inicio, fin)
+def _disponibilidad(inicio: date) -> dict:
+    libre, _ = verificar_disponibilidad_fecha(inicio)
     # El mensaje de disponibilidad del ERP menciona el folio y el servicio de
     # la otra reservación: al cliente solo le importa si está libre o no.
     if libre and requiere_confirmacion_del_equipo(inicio):
         return {
             'fecha': inicio.isoformat(),
-            'noches': noches or None,
             'disponible': False,
             'requiere_confirmacion_del_equipo': True,
             'nota': ('Es para hoy: no digas que está disponible. Contratar el mismo día solo es '
@@ -423,21 +408,17 @@ def _disponibilidad(inicio: date, noches: int = 0) -> dict:
         }
     return {
         'fecha': inicio.isoformat(),
-        'noches': noches or None,
         'disponible': libre,
         'nota': ('Libre por ahora; se aparta al pagar el anticipo.' if libre
                  else 'Ocupada: sugiere otra fecha.'),
     }
 
 
-def consultar_disponibilidad(fecha=None, noches=None):
+def consultar_disponibilidad(fecha=None):
     inicio, error = _fecha(fecha)
     if error:
         return {'error': error}
-    noches = _entero(noches, 0) or 0
-    if noches > NOCHES_HOSPEDAJE_MAX:
-        return {'error': f'Máximo {NOCHES_HOSPEDAJE_MAX} noches por reservación.'}
-    return _disponibilidad(inicio, noches)
+    return _disponibilidad(inicio)
 
 
 def _solo_renta(personas):
@@ -515,37 +496,15 @@ def ver_opciones(servicio=None, personas=None):
             'catalogo': _catalogo('PASADIA'),
         }
 
-    if servicio == 'HOSPEDAJE':
-        habitaciones = Producto.objects.filter(
-            rol_cotizador='HABITACION_HOSPEDAJE', visible_cotizador=True,
-        ).order_by('orden_cotizador', 'nombre')
-        return {
-            'servicio': 'HOSPEDAJE',
-            'habitaciones': [{
-                'habitacion_id': h.id,
-                'nombre': h.nombre,
-                'precio_por_noche': _formato(estimar_total(
-                    servicio='HOSPEDAJE', habitaciones_ids=[h.id], noches=1,
-                    num_personas=h.capacidad_base_hospedaje or 1)['total']),
-                'capacidad_incluida': h.capacidad_base_hospedaje,
-                'descripcion': h.descripcion or h.descripcion_corta,
-            } for h in habitaciones],
-            'reglas': (
-                'Check-in 2:00 p.m., check-out 10:00 a.m. Por habitación se admiten hasta '
-                f'{MAX_PERSONAS_EXTRA_POR_HABITACION} personas extra sobre su capacidad, con cargo por noche.'
-            ),
-            'cotizador_web': f'{URL_COTIZADOR}?servicio=HOSPEDAJE',
-        }
-
-    return {'error': 'Servicio no válido: EVENTO, PASADIA u HOSPEDAJE.'}
+    return {'error': SERVICIO_NO_VALIDO}
 
 
 def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, horas=None,
-                     nivel_pasadia=None, habitaciones_ids=None, noches=None):
+                     nivel_pasadia=None):
     """Mismas validaciones de aforo que `cotizador_enviar`, y el total de `estimar_total`."""
     servicio = str(servicio or '').upper()
     if servicio not in SERVICIOS:
-        return {'error': 'Servicio no válido: EVENTO, PASADIA u HOSPEDAJE.'}
+        return {'error': SERVICIO_NO_VALIDO}
     personas = _entero(personas)
     if not personas or personas < 1:
         return {'error': 'Falta el número de personas: pídeselo al cliente.'}
@@ -557,8 +516,6 @@ def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, 
             return {'error': error}
 
     horas_ev = _entero(horas, HORAS_BASE_EVENTO) or HORAS_BASE_EVENTO
-    noches_n = _entero(noches, 1) or 1
-    hab_ids = [i for i in (_entero(x) for x in (habitaciones_ids or [])) if i]
 
     if servicio == 'EVENTO':
         if personas > MAX_PERSONAS_EVENTO:
@@ -579,25 +536,12 @@ def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, 
         if personas > MAX_PERSONAS_PASADIA:
             return {'error': f'La pasadía admite como máximo {MAX_PERSONAS_PASADIA} personas; '
                              'para más, ofrece un evento.'}
-    elif servicio == 'HOSPEDAJE':
-        habitaciones = list(Producto.objects.filter(
-            id__in=hab_ids, rol_cotizador='HABITACION_HOSPEDAJE', visible_cotizador=True,
-        ).values_list('capacidad_base_hospedaje', flat=True))
-        if not habitaciones:
-            return {'error': 'Falta elegir habitación (usa ver_opciones).'}
-        tope = sum(c + MAX_PERSONAS_EXTRA_POR_HABITACION for c in habitaciones)
-        if personas > tope:
-            return {'error': f'Esas habitaciones admiten como máximo {tope} huéspedes.'}
-        if noches_n > NOCHES_HOSPEDAJE_MAX:
-            return {'error': f'Máximo {NOCHES_HOSPEDAJE_MAX} noches por reservación.'}
 
     r = estimar_total(
         servicio=servicio,
         num_personas=personas,
         horas_evento=horas_ev,
         paquete_id=paquete_id,
-        noches=noches_n,
-        habitaciones_ids=hab_ids,
         nivel_pasadia=nivel_pasadia or 'BASICO',
         fecha=inicio,
     )
@@ -614,8 +558,7 @@ def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, 
         resultado['promociones'] = r['descuentos']
         resultado['precio_regular'] = _formato(r['total_sin_descuento'])
     if inicio:
-        resultado['disponibilidad'] = _disponibilidad(
-            inicio, r['noches'] if servicio == 'HOSPEDAJE' else 0)
+        resultado['disponibilidad'] = _disponibilidad(inicio)
     return resultado
 
 
@@ -627,7 +570,7 @@ def condiciones_de_pago(conv=None, servicio=None, fecha=None):
     no se da ninguna cuenta: el folio en el concepto es lo que identifica el pago."""
     servicio = str(servicio or '').upper()
     if servicio and servicio not in SERVICIOS:
-        return {'error': 'Servicio no válido: EVENTO, PASADIA u HOSPEDAJE.'}
+        return {'error': SERVICIO_NO_VALIDO}
     inicio = None
     if fecha:
         inicio, error = _fecha(fecha)
@@ -638,7 +581,8 @@ def condiciones_de_pago(conv=None, servicio=None, fecha=None):
     else:
         resultado = {'por_servicio': [_condiciones_de_servicio(sv, inicio) for sv in SERVICIOS]}
     transferencias = [datos_bancarios.datos_transferencia(c)
-                      for c in cotizaciones_del_telefono(getattr(conv, 'telefono', '')) if c.saldo_pendiente() > 0]
+                      for c in cotizaciones_del_telefono(getattr(conv, 'telefono', ''))
+                      if c.saldo_pendiente() > 0 and not c.venta_retirada]
     if transferencias:
         resultado['datos_transferencia'] = transferencias
     return resultado
@@ -717,7 +661,10 @@ def mi_reservacion(conv=None):
         }
         if c.fecha_salida:
             datos['fecha_salida'] = c.fecha_salida.isoformat()
-        if saldo > 0:
+        if c.venta_retirada:
+            datos['nota'] = ('La Quinta ya no ofrece hospedaje: esta cotización no se puede pagar ni '
+                             'apartar. Dilo y, si ya había pagado algo, usa pasar_a_humano.')
+        elif saldo > 0:
             datos['datos_transferencia'] = datos_bancarios.datos_transferencia(c)
             datos['minimo_a_pagar_hoy'] = _formato(minimo)
             if motivo:
@@ -742,7 +689,7 @@ MAX_COTIZACIONES_CHAT_DIA = 3
 
 def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre=None, correo=None,
                      paquete_id=None, hora_inicio=None, hora_fin=None, tipo_evento=None,
-                     nivel_pasadia=None, habitaciones_ids=None, noches=None, notas=None, quien_recomendo=None):
+                     nivel_pasadia=None, notas=None, quien_recomendo=None):
     """Crea la cotización con la misma función que el cotizador web.
 
     El teléfono sale de la conversación (nunca del modelo) y la evidencia del
@@ -772,8 +719,7 @@ def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre
     if error:
         return {'error': error}
     servicio = str(servicio or '').upper()
-    noches_n = _entero(noches, 1) or 1
-    # Mismos topes de aforo, paquete y habitaciones que el estimado: el
+    # Mismos topes de aforo y paquete que el estimado: el
     # cotizador web los aplica en su formulario, no en la función compartida.
     horas = None
     if hora_inicio and hora_fin:
@@ -784,8 +730,7 @@ def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre
             return {'error': 'Horario no válido: usa HH:MM en 24 h.'}
         horas = int(((h_f - h_i).total_seconds() % 86400) / 3600) or 24
     estimado = cotizar_estimado(servicio=servicio, personas=personas, fecha=inicio.isoformat(),
-                                paquete_id=paquete_id, horas=horas, nivel_pasadia=nivel_pasadia,
-                                habitaciones_ids=habitaciones_ids, noches=noches_n)
+                                paquete_id=paquete_id, horas=horas, nivel_pasadia=nivel_pasadia)
     if 'error' in estimado:
         return estimado
     if estimado['disponibilidad'].get('requiere_confirmacion_del_equipo'):
@@ -802,9 +747,9 @@ def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre
     datos = {
         'nombre': str(nombre or '').strip(), 'telefono': conv.telefono, 'email': correo,
         'servicio': servicio, 'fecha': inicio.isoformat(), 'personas': str(_entero(personas, '') or ''),
-        'noches': str(noches_n), 'hora_inicio': hora_inicio or '', 'hora_fin': hora_fin or '',
+        'hora_inicio': hora_inicio or '', 'hora_fin': hora_fin or '',
         'tipo_evento': tipo_evento or '', 'notas': str(notas or '')[:300], 'acepta_legales': True,
-        'paquete_id': paquete_id or '', 'habitaciones_ids': habitaciones_ids or [],
+        'paquete_id': paquete_id or '',
         'nivel_pasadia': nivel_pasadia or 'BASICO', 'quien_recomendo': str(quien_recomendo or '')[:120],
         'finalidades': ['MARKETING'] if conv.consentimiento_marketing else [],
     }

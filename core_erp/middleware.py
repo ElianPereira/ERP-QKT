@@ -327,7 +327,6 @@ CACHE_PUBLICA = {
     '/politica-de-cancelacion/': 300,
     '/reglamento/': 300,
     '/api/cotizador/productos/': 300,
-    '/api/cotizador/habitaciones/': 300,
     '/api/cotizador/paquetes-evento/': 300,
     '/api/fechas-ocupadas/': 60,
 }

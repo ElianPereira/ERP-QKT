@@ -62,7 +62,6 @@ GRUPOS_EXPLICITOS = {
         ('comercial', 'producto'): ('view',),
         ('comercial', 'productoeventos'): ('view',),
         ('comercial', 'productopasadia'): ('view',),
-        ('comercial', 'productohospedaje'): ('view',),
         ('comercial', 'bloqueofecha'): ('view',),
         ('comunicacion', 'horariovisita'): ('view',),
         ('ventas', 'comisioncontratacion'): ('=ver_mis_comisiones',),

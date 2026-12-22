@@ -4,7 +4,7 @@ capitulo: La Quinta
 orden: 120
 roles: [VENTAS, ENCARGADO, DIRECCION]
 ---
-El catálogo es la lista de productos y precios que ve el cliente. Hay uno por servicio: **Eventos** y **Pasadía** (Hospedaje no tiene). Se arma solo con lo que está en el sistema, así que nunca hay que editar un PDF a mano.
+El catálogo es la lista de productos y precios que ve el cliente. Hay uno por servicio: **Eventos** y **Pasadía**. Se arma solo con lo que está en el sistema, así que nunca hay que editar un PDF a mano.
 
 ### Dónde lo encuentra el cliente
 

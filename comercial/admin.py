@@ -382,7 +382,7 @@ class ProductoAdmin(admin.ModelAdmin):
         ('Cotizador público', {
             'fields': (
                 'visible_cotizador',
-                ('cotizador_evento', 'cotizador_pasadia', 'cotizador_hospedaje'),
+                ('cotizador_evento', 'cotizador_pasadia'),
                 ('grupo_cotizador', 'icono'),
                 ('descripcion_corta', 'orden_cotizador'),
                 'grupo_exclusion',
@@ -725,7 +725,7 @@ class PagoInline(admin.TabularInline):
 def autocompletar_cotizacion_nueva(obj):
     """Rellena horario y nombre_evento al crear una Cotizacion desde el admin.
 
-    Horario: Pasadía y Hospedaje tienen horario fijo y conocido de antemano
+    Horario: Pasadía tiene horario fijo y conocido de antemano
     (a diferencia de Evento/Arrendamiento, que varían por cotización), así
     que si se deja en blanco no debe quedar "Por definir" en el PDF/portal.
 
@@ -734,9 +734,7 @@ def autocompletar_cotizacion_nueva(obj):
     General" genérico que trae el campo por default.
     """
     from .views_cotizador import (
-        HORA_FIN_HOSPEDAJE,
         HORA_FIN_PASADIA,
-        HORA_INICIO_HOSPEDAJE,
         HORA_INICIO_PASADIA,
     )
     if obj.tipo_servicio == 'PASADIA':
@@ -744,11 +742,6 @@ def autocompletar_cotizacion_nueva(obj):
             obj.hora_inicio = HORA_INICIO_PASADIA
         if not obj.hora_fin:
             obj.hora_fin = HORA_FIN_PASADIA
-    elif obj.tipo_servicio == 'HOSPEDAJE':
-        if not obj.hora_inicio:
-            obj.hora_inicio = HORA_INICIO_HOSPEDAJE
-        if not obj.hora_fin:
-            obj.hora_fin = HORA_FIN_HOSPEDAJE
 
     primer_nombre = ''
     if obj.cliente_id and obj.cliente.nombre:
@@ -819,6 +812,12 @@ class CotizacionAdmin(admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         conjuntos = super().get_fieldsets(request, obj)
+        if not self._es_hospedaje(obj):
+            # Salida y evento dentro de la estancia: solo reservaciones de Hospedaje ya hechas.
+            conjuntos = [
+                (titulo, {'fields': tuple(c for c in opc['fields'] if c != 'fecha_salida')}
+                 if titulo == 'Información del Evento' else opc)
+                for titulo, opc in conjuntos if titulo != 'Evento durante la estancia']
         if obj is not None and obj.pk:
             conjuntos = [*conjuntos, ('Seguimiento', {'fields': ('seguimiento_venta',)})]
         if request.user.is_superuser and obj is not None and obj.vendedor_id:
@@ -827,6 +826,20 @@ class CotizacionAdmin(admin.ModelAdmin):
             return conjuntos
         return [(titulo, {**opc, 'fields': tuple(c for c in opc['fields'] if c not in self.CAMPOS_DE_COSTO)})
                 for titulo, opc in conjuntos if titulo not in self.SECCIONES_DE_COSTO]
+
+    def get_form(self, request, obj=None, **kwargs):
+        """Hospedaje se retiró de la venta (Issue #567): solo lo conserva una
+        cotización que ya era de Hospedaje. Al quitarlo de las opciones, el
+        servidor también lo rechaza si alguien lo manda a mano."""
+        form = super().get_form(request, obj, **kwargs)
+        campo = form.base_fields.get('tipo_servicio')
+        if campo is not None and not self._es_hospedaje(obj):
+            campo.choices = [(v, t) for v, t in campo.choices if v != 'HOSPEDAJE']
+        return form
+
+    @staticmethod
+    def _es_hospedaje(obj):
+        return obj is not None and obj.tipo_servicio == 'HOSPEDAJE'
 
     def get_actions(self, request):
         acciones = super().get_actions(request)

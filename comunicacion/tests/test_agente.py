@@ -431,7 +431,7 @@ class HerramientasTest(TestCase):
 
     def test_disponibilidad_no_revela_datos_de_otra_reservacion(self):
         manana = (timezone.localdate() + timedelta(days=10)).isoformat()
-        with patch.object(herramientas_agente, 'verificar_disponibilidad_rango',
+        with patch.object(herramientas_agente, 'verificar_disponibilidad_fecha',
                           return_value=(False, 'ya existe un evento COT-007 de Juan')):
             r = herramientas_agente.consultar_disponibilidad(fecha=manana)
         self.assertFalse(r['disponible'])
@@ -439,7 +439,7 @@ class HerramientasTest(TestCase):
 
     def test_el_mismo_dia_no_se_da_por_disponible_aunque_este_libre(self):
         hoy = timezone.localdate().isoformat()
-        with patch.object(herramientas_agente, 'verificar_disponibilidad_rango', return_value=(True, '')):
+        with patch.object(herramientas_agente, 'verificar_disponibilidad_fecha', return_value=(True, '')):
             r = herramientas_agente.consultar_disponibilidad(fecha=hoy)
             manana = herramientas_agente.consultar_disponibilidad(
                 fecha=(timezone.localdate() + timedelta(days=1)).isoformat())
@@ -486,7 +486,7 @@ class HerramientasTest(TestCase):
 
     def test_condiciones_de_pago_sin_servicio_trae_los_tres(self):
         r = herramientas_agente.condiciones_de_pago()
-        self.assertEqual([x['servicio'] for x in r['por_servicio']], ['EVENTO', 'PASADIA', 'HOSPEDAJE'])
+        self.assertEqual([x['servicio'] for x in r['por_servicio']], ['EVENTO', 'PASADIA'])
         self.assertNotIn('datos_transferencia', r)
 
     def test_el_apartado_no_contradice_el_minimo_del_primer_pago(self):

@@ -4,16 +4,17 @@ capitulo: La Quinta
 orden: 100
 roles: [VENTAS, ENCARGADO, OPERACION, DIRECCION]
 ---
-La Quinta Ko'ox Tanil, en Umán, Yucatán, vende tres servicios. Todos se contratan por reservación directa: el cliente siempre tiene una cotización con folio (COT-123).
+La Quinta Ko'ox Tanil, en Umán, Yucatán, vende dos servicios. Todos se contratan por reservación directa: el cliente siempre tiene una cotización con folio (COT-123).
 
 | Servicio | Qué es | Horario que maneja el sistema |
 |---|---|---|
 | **Evento** | Renta de la Quinta para una fiesta o celebración. Incluye 6 horas; cada hora extra se cobra aparte | El cliente elige hora de inicio y fin |
 | **Pasadía** | Día de alberca y convivencia | De 11:00 a.m. a 7:00 p.m. |
-| **Hospedaje** | Estancia de una o más noches **solo en las habitaciones Ka'an y Otoch** | Entrada a las 2:00 p.m. y salida a las 10:00 a.m. |
 
 :::nota
-La Quinta es **un solo espacio por día**: si un día ya tiene un evento, una pasadía o un hospedaje confirmado, no se puede apartar para otro servicio. Una fecha bloqueada por mantenimiento o uso propio tampoco se puede cotizar.
+**No ofrecemos hospedaje**: nadie se queda a dormir, ni pagando, ni como extra de un evento, ni de cortesía. Las habitaciones Ka'an y Otoch se usan solo durante el evento o la pasadía. Al cliente se le dice: «No contamos con hospedaje; la habitación se usa solo durante tu evento». Las reservaciones de hospedaje que ya estaban confirmadas se atienden normal.
+
+La Quinta es **un solo espacio por día**: si un día ya tiene un evento o una pasadía confirmados, no se puede apartar para otro servicio. Una fecha bloqueada por mantenimiento o uso propio tampoco se puede cotizar.
 :::
 
 ### Lo que conviene tener claro al hablar con un cliente

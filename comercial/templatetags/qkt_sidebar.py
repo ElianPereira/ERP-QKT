@@ -60,7 +60,6 @@ MODEL_SUBGROUPS = {
                     'model_strs': {
                         'comercial.productoeventos',
                         'comercial.productopasadia',
-                        'comercial.productohospedaje',
                     },
                 },
             ],
