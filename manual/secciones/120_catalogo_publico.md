@@ -50,3 +50,22 @@ Para ver el resultado sin esperar, entra a **Comercial → Catálogo** (vista pr
 
 Si un producto está marcado para el cotizador web pero su precio es $0.00, no se publica y te llega un pendiente «Producto visible en el catálogo sin precio». Captura el precio en el producto y el pendiente se puede cerrar.
 :::
+
+:::rol DIRECCION
+### Fotos: una sola, el sistema la recorta
+
+Cada foto se sube una vez y el sistema la recorta a la forma que necesita cada lugar: horizontal en la página web y vertical en la portada del PDF. Al subirla busca solo la zona con más detalle (gente, carpa, luces, mobiliario) y centra ahí cada recorte. La foto grande de arriba del catálogo es la de **Comercial → Imágenes de landing**, sección «Servicio — Eventos» o «Servicio — Pasadía»; la de cada producto, su foto promocional.
+
+En la vista previa de la imagen ves los dos recortes. Si alguno no te convence, cambia el **Enfoque vertical** (Centro deja que lo decida el sistema).
+
+Cómo tomarlas para que se vean bien en todos lados:
+
+1. **Celular acostado** (horizontal). Una horizontal sirve para los dos recortes; una vertical no sirve para la web.
+2. **Lo importante en la mitad central**: la portada vertical se queda con más o menos la mitad del ancho.
+3. **Aire arriba y abajo**: en la portada, el título va sobre la parte de abajo de la foto.
+4. **Cámara normal, sin zoom digital**: 3,000 px de ancho o más.
+5. **No las pases por WhatsApp**: llegan comprimidas. Usa Drive, AirDrop o súbelas directo desde el celular.
+6. **Buena luz**: atardecer, o luces encendidas al anochecer. Evita el sol de mediodía y el contraluz.
+7. **Horizonte derecho** y nadie cortado en la orilla.
+8. **Una idea por foto**: la carpa montada, la alberca o el mobiliario, no todo junto.
+:::
