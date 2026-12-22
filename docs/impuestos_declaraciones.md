@@ -31,6 +31,8 @@ Registro de la declaración mensual que presenta el contador, su línea de captu
 8. Pago: botón, «Registrar pago» en el admin o solo, cuando el estado de cuenta trae un cargo por el importe
    exacto con texto del SAT en el concepto (`asentar_pagos_desde_estado`, antes de las reglas para que no
    caiga en «Gastos – Impuestos»). El comprobante de BBVA se puede mandar por WhatsApp.
+   Si es el PDF «Pago Referenciado SAT», `leer_comprobante()` toma línea, importe, fecha y cuenta de cargo: en «Registrar
+   pago» cualquier diferencia detiene el registro; por WhatsApp se responde y queda un pendiente urgente.
 
 Dos fechas distintas: **vencimiento de la obligación** (después corren actualización y recargos) y
 **vigencia de la línea** (después el banco ya no la acepta).

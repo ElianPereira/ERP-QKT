@@ -296,6 +296,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-22 — **El comprobante de BBVA se compara con el pago de impuestos** (sin migración, sin zonas restringidas).
+  `services_acuses.leer_comprobante` lee el PDF «Pago Referenciado SAT» (texto: línea, importe, fecha, cuenta de cargo de 10
+  dígitos = `clabe[7:17]`). En «Registrar pago» llena el importe y cualquier diferencia detiene el registro; por WhatsApp
+  (`recibir_comprobante`) elige la declaración por la línea, no guarda uno de otra línea y, si el importe, la fecha o la cuenta
+  difieren, contesta y deja un pendiente URGENTE. Foto o formato desconocido = se guarda y se pide revisarlo a mano.
+
 - 2026-12-22 — **Importe equivocado en Declaraciones** (la complementaria de noviembre, $43, se registró y se «pagó» por $426;
   sin migración, sin zonas restringidas; **mueve contabilidad**). Dos fallas: (1) en el acuse real con texto la línea queda entre
   «Importe total» y el monto («Importe total / 0426 9628 … $43») y la expresión tomaba «0426» → $426; ahora se quita la línea, se exige
