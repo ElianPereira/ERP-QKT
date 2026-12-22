@@ -50,7 +50,8 @@ class Lectura:
     fecha_presentacion: Optional[datetime] = None
     vencimiento: Optional[date] = None
     linea: str = ''
-    importe: Optional[Decimal] = None
+    importe: Optional[Decimal] = None     # el del código de barras si se pudo leer; si no, el del texto o la IA
+    importe_leido: Optional[Decimal] = None  # el del texto o la IA, para contrastarlo
     vigencia: Optional[date] = None
     conceptos: List[dict] = field(default_factory=list)
     fuente: str = ''                      # TEXTO | IA
@@ -176,6 +177,14 @@ def _buscar(patron, texto, grupo=1):
     return m.group(grupo).strip() if m else ''
 
 
+def _importe_total(texto: str) -> Optional[Decimal]:
+    """«Importe total a pagar». En el acuse real la línea de captura queda entre la etiqueta y el monto
+    («Importe total / 0426 9628 5400 5214 3239 $43»): se quita antes de buscar y se exige el signo $, si no
+    los primeros dígitos de la línea pasan por importe («0426» → $426)."""
+    sin_lineas = RE_LINEA_TEXTO.sub(' ', texto)
+    return monto(_buscar(r'Importe total(?:\s+a\s+pagar)?:?\s*\$\s*([\d,]+(?:\.\d{2})?)', sin_lineas))
+
+
 def leer_texto(texto: str) -> Lectura:
     lectura = Lectura(fuente='TEXTO')
     if not texto.strip():
@@ -196,7 +205,7 @@ def leer_texto(texto: str) -> Lectura:
     lectura.vigencia = fecha(_buscar(r'Vigente hasta:\s*(\d{2}/\d{2}/\d{4})', texto))
     linea = RE_LINEA_TEXTO.search(texto)  # sensible a mayúsculas: el sello digital trae minúsculas
     lectura.linea = linea.group(1).replace(' ', '') if linea else ''
-    lectura.importe = monto(_buscar(r'Importe total(?:\s+a\s+pagar)?:?\s*\$?\s*([\d,]+(?:\.\d{2})?)', texto))
+    lectura.importe = _importe_total(texto)
     partes = re.split(r'Concepto de pago \d+:', texto, flags=re.IGNORECASE)[1:]
     for parte in partes:
         descripcion = parte.strip().splitlines()[0].strip() if parte.strip() else ''
@@ -325,7 +334,10 @@ def leer(contenido: bytes) -> Lectura:
     lectura.codigo_barras = leer_codigo_barras(contenido)
     if lectura.codigo_barras and not lectura.linea:
         lectura.linea = lectura.codigo_barras[0]
-    if lectura.codigo_barras and lectura.importe is None:
+    lectura.importe_leido = lectura.importe
+    if lectura.codigo_barras:
+        # Es el importe que cobra el banco: nunca se registra otro. Si el texto decía algo distinto,
+        # `validar` lo deja por revisar.
         lectura.importe = lectura.codigo_barras[1]
     lectura.problemas = validar(lectura)
     return lectura
@@ -355,8 +367,10 @@ def validar(lectura: Lectura) -> List[str]:
             linea_cb, importe_cb = lectura.codigo_barras
             if lectura.linea != linea_cb:
                 problemas.append("La línea de captura leída no coincide con la del código de barras.")
-            if total is None or total.quantize(Decimal('1')) != importe_cb.quantize(Decimal('1')):
-                problemas.append("El importe leído no coincide con el del código de barras.")
+            leido = lectura.importe_leido if lectura.importe_leido is not None else total
+            if leido is None or leido.quantize(Decimal('1')) != importe_cb.quantize(Decimal('1')):
+                problemas.append(f"El importe leído (${leido or CERO:,.2f}) no coincide con el del código de barras "
+                                 f"(${importe_cb:,.2f}), que es el que cobra el banco.")
         if not lectura.vigencia:
             problemas.append("No se leyó la fecha de vigencia de la línea.")
     if lectura.tipo_documento == 'ACUSE':

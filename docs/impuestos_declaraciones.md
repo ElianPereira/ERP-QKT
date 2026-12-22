@@ -18,6 +18,9 @@ Registro de la declaración mensual que presenta el contador, su línea de captu
    - `validar()`: línea e importe contra el código de barras, RFC del negocio, suma de conceptos contra el
      total, vencimiento y vigencia. Cualquier diferencia → **Por revisar** (pendiente urgente, sin mandar la
      línea dudosa).
+   - El importe que se registra es siempre el del código de barras (lo que cobra el banco) cuando se puede leer.
+     `incongruencias()` compara línea, declaración, conceptos y código de barras, y con cualquier diferencia no deja
+     confirmar ni registrar el pago (admin, botón de WhatsApp o estado de cuenta).
 5. Aviso a Dirección por WhatsApp con la línea, el importe, el vencimiento de la obligación, la vigencia de
    la línea y el botón **Ya la pagué** (`imp:<id>:ok`, solo el teléfono activo de Dirección). Se compara con
    el reporte «Impuestos del mes» y las diferencias van en el aviso (tolerancia $10: el SAT redondea a pesos).
@@ -41,7 +44,7 @@ Póliza E, origen `IMPUESTOS`, ligada a la declaración:
 | ISR RESICO | 114.01 Pagos provisionales de ISR (activo) | Acreditable en la anual (art. 113-F LISR), igual que el ISR retenido por clientes (113.02) |
 | IVA | 208.01 IVA trasladado | Liquida el pasivo neto del mes; la compensación trasladado/acreditable es la póliza de determinación del contador |
 | Retenciones de ISR / IVA a proveedores | 208.02 / 208.03 | Se enteran |
-| Actualización y recargos (línea mayor a lo declarado) | No deducible financiero | Art. 28-I LISR |
+| Actualización y recargos (del concepto, o línea mayor a lo declarado) | No deducible financiero | Art. 28-I LISR |
 | Salida | Bancos de la cuenta que pagó | |
 
 Si falta una cuenta configurada o la línea es menor que lo declarado, la póliza queda en BORRADOR con un

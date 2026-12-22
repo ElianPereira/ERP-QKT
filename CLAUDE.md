@@ -298,17 +298,16 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
-- 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
-  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0135`: datos + baja del proxy
-  `ProductoHospedaje`, no borra registros). **Nada se borra** (mismo criterio que Arrendamiento, no el de Airbnb: aquí hay cobros,
-  CFDI y pólizas propios). Fuera de landing, cotizador (`SERVICIO_CHOICES`, sin selector de habitaciones ni su API), Kooxi
-  (`SERVICIOS`; el prompt lo niega claro y no lo pasa a una persona) y altas del admin (`CotizacionAdmin.get_form` quita la opción
-  salvo en una cotización que ya era de Hospedaje). `Cotizacion.venta_retirada` = Hospedaje en BORRADOR/COTIZADA: no admite pago en
-  línea ni recibe seguimientos; vence sola con `cerrar_cotizaciones`. Lo CONFIRMADO sigue bloqueando fechas, cobrando y con portal,
-  contrato, guía y recordatorios. **No quitar todavía** el choice, `fecha_salida`, el ISH ni `TASA_ISH`: los usa el historial y
-  un borrador re-sella la tasa. `diagnosticar_retiro_hospedaje` (solo lectura, corre en el `CMD`; quitarlo en el cierre) lista en el
-  log del deploy los folios por decidir y los textos que aún lo ofrecen. Faltan: contratos y documentos legales, Indicadores/Marketing y
-  cierre. Cambió `AVISO_INICIAL`: las conversaciones abiertas lo reciben una vez más.
+- 2026-12-22 — **Importe equivocado en Declaraciones** (la complementaria de noviembre, $43, se registró y se «pagó» por $426;
+  sin migración, sin zonas restringidas; **mueve contabilidad**). Dos fallas: (1) en el acuse real con texto la línea queda entre
+  «Importe total» y el monto («Importe total / 0426 9628 … $43») y la expresión tomaba «0426» → $426; ahora se quita la línea, se exige
+  `$` y, si hay código de barras, **el importe registrado es siempre el del código**. (2) El importe vive en la declaración y en
+  `LineaCaptura`; corregir solo el primero dejaba el pago por el segundo. Ahora la ficha copia el cambio al otro y
+  `services_impuestos.incongruencias()` (línea = declaración = conceptos = código de barras) bloquea confirmar y pagar por cualquier vía;
+  una línea nueva con su propio documento queda exenta (puede traer recargos). «Registrar pago» pide teclear el importe. Acciones
+  «Regresar a revisión» y «Corregir importe pagado con el código de barras» (cancela y reemite la póliza). Los recargos dentro de un
+  concepto (`a_pagar − a_cargo`) van a no deducible, no a 114.01. Los PDF sintéticos de prueba no reproducían el acomodo real del
+  texto: `TEXTO_REAL` en `test_impuestos.py` sale del acuse verdadero.
 
 - 2026-12-22 — **Precio con IVA exacto ($2,400.01 → $2,400.00)** (precios e IVA; sin zonas restringidas; migraciones
   `comercial.0133`, más decimales, y `0134`, datos). El admin ya capturaba con IVA y guardaba 4 decimales, pero
@@ -321,6 +320,18 @@ salvo que queden obsoletas.
   centavos. `0134` recupera el precio tecleado: una base a centavos cuyo total queda a un centavo de pesos cerrados toma esos
   pesos; lo demás conserva lo que mostraba el admin. Idempotente y no toca cotizaciones: las existentes guardan su precio de
   concepto y su total no cambia al reguardarlas.
+
+- 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
+  extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0135`: datos + baja del proxy
+  `ProductoHospedaje`, no borra registros). **Nada se borra** (mismo criterio que Arrendamiento, no el de Airbnb: aquí hay cobros,
+  CFDI y pólizas propios). Fuera de landing, cotizador (`SERVICIO_CHOICES`, sin selector de habitaciones ni su API), Kooxi
+  (`SERVICIOS`; el prompt lo niega claro y no lo pasa a una persona) y altas del admin (`CotizacionAdmin.get_form` quita la opción
+  salvo en una cotización que ya era de Hospedaje). `Cotizacion.venta_retirada` = Hospedaje en BORRADOR/COTIZADA: no admite pago en
+  línea ni recibe seguimientos; vence sola con `cerrar_cotizaciones`. Lo CONFIRMADO sigue bloqueando fechas, cobrando y con portal,
+  contrato, guía y recordatorios. **No quitar todavía** el choice, `fecha_salida`, el ISH ni `TASA_ISH`: los usa el historial y
+  un borrador re-sella la tasa. `diagnosticar_retiro_hospedaje` (solo lectura, corre en el `CMD`; quitarlo en el cierre) lista en el
+  log del deploy los folios por decidir y los textos que aún lo ofrecen. Faltan: contratos y documentos legales, Indicadores/Marketing y
+  cierre. Cambió `AVISO_INICIAL`: las conversaciones abiertas lo reciben una vez más.
 
 - 2026-12-22 — **Recorte automático de fotos (enfoque)** (pedido del propietario: una sola foto que se vea bien en la
   landing horizontal y en la portada vertical del PDF, sin elegir recortes a mano; sin zonas restringidas; migración
@@ -344,10 +355,10 @@ salvo que queden obsoletas.
   aprieta a ≤1180 y ≤1000 px para que el octavo enlace no choque con el botón de WhatsApp. Portal: botón «Catálogo de
   Eventos/Pasadía» en *Documentos* según el servicio, con `rel="noreferrer"` (la URL del portal lleva el token). Kooxi:
   `ver_opciones` de Evento y Pasadía trae `catalogo` (`pagina` y `pdf`, `herramientas_agente.URL_CATALOGO`) y el prompt pide
-  mandarlos cuando piden catálogo, lista de precios o PDF; evals `catalogo_evento` y `catalogo_pasadia_pdf` **sin correr contra el
-  modelo real** (el contenedor no tiene la llave). Manual: sección nueva `120_catalogo_publico.md` y una línea en la de Kooxi.
-  Las tarjetas de Eventos y Pasadía
-  de la landing llevan a su catálogo, con «Cotizar» como acceso secundario (Hospedaje sigue yendo al cotizador).
+  mandarlos cuando piden catálogo, lista de precios o PDF; evals `catalogo_evento` y `catalogo_pasadia_pdf` corridos contra el modelo
+  real el 2026-12-22: 2/2, US$0.14 (servicio temporal de Railway sin credenciales de WhatsApp/correo/Openpay). Manual: sección nueva
+  `120_catalogo_publico.md` y una línea en la de Kooxi. Las tarjetas de Eventos y Pasadía de la landing llevan a su catálogo, con
+  «Cotizar» como acceso secundario (Hospedaje sigue yendo al cotizador).
 
 - 2026-12-21 — **Catálogo público, Fase 3: PDF por servicio** (Issue #563, PR #564; sin zonas restringidas; migración
   `comercial.0131`, aditiva: tabla `CatalogoPDF`, sin admin). `comercial/services_catalogo_pdf.publicar(servicio)` arma el PDF con
