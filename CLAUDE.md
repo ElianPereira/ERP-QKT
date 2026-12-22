@@ -332,7 +332,8 @@ salvo que queden obsoletas.
   `ver_opciones` de Evento y Pasadía trae `catalogo` (`pagina` y `pdf`, `herramientas_agente.URL_CATALOGO`) y el prompt pide
   mandarlos cuando piden catálogo, lista de precios o PDF; evals `catalogo_evento` y `catalogo_pasadia_pdf` **sin correr contra el
   modelo real** (el contenedor no tiene la llave). Manual: sección nueva `120_catalogo_publico.md` y una línea en la de Kooxi.
-  Las tarjetas de servicios de la landing siguen llevando al cotizador.
+  Las tarjetas de Eventos y Pasadía
+  de la landing llevan a su catálogo, con «Cotizar» como acceso secundario (Hospedaje sigue yendo al cotizador).
 
 - 2026-12-21 — **Catálogo público, Fase 3: PDF por servicio** (Issue #563, PR #564; sin zonas restringidas; migración
   `comercial.0131`, aditiva: tabla `CatalogoPDF`, sin admin). `comercial/services_catalogo_pdf.publicar(servicio)` arma el PDF con
