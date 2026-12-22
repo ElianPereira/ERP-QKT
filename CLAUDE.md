@@ -334,6 +334,15 @@ salvo que queden obsoletas.
   pesos; lo demás conserva lo que mostraba el admin. Idempotente y no toca cotizaciones: las existentes guardan su precio de
   concepto y su total no cambia al reguardarlas.
 
+- 2026-12-22 — **Hospedaje, etapa 3: fuera de Indicadores y Marketing** (Issue #567; sin migración, sin zonas restringidas).
+  `indicadores.services.base`: `TIPOS` (con histórico) contra **`TIPOS_VENTA`** (Evento y Pasadía); todo lo que mire hacia adelante
+  usa el segundo: precio y margen (`economia_servicios`), capacidad, equilibrio, plan anual, metas, topes de CAC y ciclos. Las
+  estancias pasadas siguen en venta, ocupación, tendencia y embudo de su mes; **el equilibrio de un mes pasado sí cambia**, porque
+  su mezcla ya no pondera Hospedaje. Los campos de `ParametrosNegocio`, `MetaMensual.meta_noches` y `ciclo_dias_hospedaje` se
+  conservan sin mostrarse (no se borra lo capturado; `pct_costo_variable_hospedaje` lo lee el histórico). Marketing: una campaña de
+  Hospedaje sigue contando su gasto, sin tope, y nunca se propone subirle presupuesto (`decisiones.RETIRADOS`; bajar o pausar sí).
+  Referidos: ya no da beneficio sobre Hospedaje; uno ganado sirve igual para Evento o Pasadía.
+
 - 2026-12-22 — **Hospedaje se retira de la venta, etapa 1** (Issue #567, decisión del propietario: permitir la pernocta, aun como
   extra o de cortesía, exigiría operar como hotel; sin zonas restringidas; migración `comercial.0135`: datos + baja del proxy
   `ProductoHospedaje`, no borra registros). **Nada se borra** (mismo criterio que Arrendamiento, no el de Airbnb: aquí hay cobros,

@@ -23,7 +23,18 @@ from typing import Dict, Optional
 from reportes.services.operacion import OcupacionService
 
 from ..models import MetaMensual, ParametrosNegocio
-from .base import D0, TIPOS, dividir, mes_rango, porcentaje, q2, venta_neta, ventana_promedio, ventas_reales
+from .base import (
+    D0,
+    TIPOS,
+    TIPOS_VENTA,
+    dividir,
+    mes_rango,
+    porcentaje,
+    q2,
+    venta_neta,
+    ventana_promedio,
+    ventas_reales,
+)
 from .embudo import EmbudoComercialService, gasto_marketing
 from .equilibrio import EquilibrioService, _hacia_arriba
 from .plan_anual import PlanAnualService
@@ -119,11 +130,11 @@ def valores_desde_plan(anio: int, mes: int, parametros: Optional[ParametrosNegoc
     """Venta, ocupación y unidades de ese mes en el plan anual, o `None` si el plan no vende nada (faltan precios)."""
     parte = PlanAnualService.del_mes(anio, mes, parametros, hoy)
     fila = parte['fila']
-    if parte['plan']['vacio'] or not (fila['eventos'] or fila['pasadias'] or fila['noches']):
+    if parte['plan']['vacio'] or not (fila['eventos'] or fila['pasadias']):
         return None
     return {
         'meta_venta_neta': fila['venta'], 'meta_ocupacion_pct': fila['ocupacion'],
-        'meta_eventos': fila['eventos'], 'meta_pasadias': fila['pasadias'], 'meta_noches': fila['noches'],
+        'meta_eventos': fila['eventos'], 'meta_pasadias': fila['pasadias'], 'meta_noches': 0,
     }
 
 
@@ -156,7 +167,7 @@ def proponer_meta(anio: int, mes: int, usuario=None, hoy: Optional[date] = None,
 def _campos_del_equilibrio(datos: dict) -> dict:
     """Metas por la cascada: ventas repartidas según la mezcla real de la ventana de promedio."""
     tipos = datos['equilibrio']['economia']['tipos']
-    total = sum(t['ventas'] for t in tipos.values())
+    total = sum(tipos[t]['ventas'] for t in TIPOS_VENTA)
     ventas = datos['ventas_necesarias'] or 0
 
     def reparto(tipo):
@@ -164,14 +175,9 @@ def _campos_del_equilibrio(datos: dict) -> dict:
             return 0
         return int((Decimal(ventas) * tipos[tipo]['ventas'] / total).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
-    hospedaje = tipos['HOSPEDAJE']
-    noches = 0
-    if hospedaje['ventas']:
-        noches = int((Decimal(reparto('HOSPEDAJE')) * hospedaje['noches_habitacion'] / hospedaje['ventas']).quantize(
-            Decimal('1'), rounding=ROUND_HALF_UP))
     ocupacion = datos['objetivo']['ocupacion_pct']
     return {
         'meta_venta_neta': datos['venta_necesaria'] or D0,
         'meta_ocupacion_pct': min(ocupacion, Decimal('100')) if ocupacion is not None else D0,
-        'meta_eventos': reparto('EVENTO'), 'meta_pasadias': reparto('PASADIA'), 'meta_noches': noches,
+        'meta_eventos': reparto('EVENTO'), 'meta_pasadias': reparto('PASADIA'), 'meta_noches': 0,
     }

@@ -58,12 +58,12 @@ class TableroConDatosTest(MesArmado):
         # Febrero 2026 (MesArmado): venta neta 75,000 (los 74,000 de eventos, pasadías y hospedajes + 1,000 de arrendamiento);
         # margen ponderado 65 %, costos fijos 32,500 → utilidad 75,000 × 0.65 − 32,500 = 16,250. Equilibrio: 32,500 / 0.65 = 50,000
         # (ya cubierto) y 32,500 / 3,006.25 = 10.81 → 11 días; vendidos 18 de 28 vendibles = 64.3 %. Meta = venta del plan, 148,000.
-        for esperado in ('$75,000.00', '$148,000.00', '$16,250.00', '18 de 11 días', 'Costos fijos cubiertos',
+        for esperado in ('$75,000.00', '$148,000.00', '$16,250.00', '18 de 9 días', 'Costos fijos cubiertos',
                          'Equilibrio alcanzado', '64.3 %', '28 días vendibles', 'Febrero 2026'):
             self.assertContains(r, esperado)
         mes = r.context['d']['mes']
         self.assertEqual((mes['utilidad'], mes['dias_equilibrio'], mes['dias_vendidos'], mes['falta_cf']),
-                         (D('16250.00'), 11, 18, D('0')))
+                         (D('16250.00'), 9, 18, D('0')))
 
     def test_la_meta_cae_al_plan_del_mes(self):
         r = self.client.get(reverse('indicadores:tablero'), {'mes': '2026-02'})
@@ -154,7 +154,7 @@ class ExportacionTest(MesArmado):
         with pdfplumber.open(io.BytesIO(r.content)) as pdf:
             texto = '\n'.join(p.extract_text() or '' for p in pdf.pages)
         # Plan de febrero a mano: 8 eventos (2 por semana, sáb-dom) y 20 pasadías; 8 × 11,000 + 20 × 3,000 = 148,000
-        for esperado in ('Indicadores del mes', '$50,000.00', '$148,000.00', '$63,700.00', '38.6 %', 'Plan óptimo · 02/2026'):
+        for esperado in ('Indicadores del mes', '$50,000.00', '$148,000.00', '$63,700.00', '28.8 %', 'Plan óptimo · 02/2026'):
             self.assertIn(esperado, texto)
 
     def test_excel(self):
@@ -190,7 +190,7 @@ class ProponerMetaTest(MesArmado):
         meta = proponer_meta(2026, 2, hoy=date(2026, 3, 5), parametros=self.p)
         fila = PlanAnualService.del_mes(2026, 2, self.p, date(2026, 3, 5))['fila']
         self.assertEqual((meta.meta_eventos, meta.meta_pasadias, meta.meta_noches, meta.meta_venta_neta),
-                         (fila['eventos'], fila['pasadias'], fila['noches'], fila['venta']))
+                         (fila['eventos'], fila['pasadias'], 0, fila['venta']))
         self.assertIn('Propuesta desde plan', meta.notas)
 
     def test_propone_y_actualiza_sin_duplicar(self):
@@ -202,8 +202,8 @@ class ProponerMetaTest(MesArmado):
         usuario = User.objects.create_superuser('dir', 'd@x.mx', 'clave-de-prueba-123')
         with mock.patch('indicadores.services.metas.valores_desde_plan', return_value=None):   # sin plan: cascada
             meta = proponer_meta(2026, 2, usuario, hoy=date(2026, 3, 5), parametros=self.p)
-        self.assertEqual((meta.meta_venta_neta, meta.meta_ocupacion_pct), (D('50000.00'), D('38.6')))
-        self.assertEqual((meta.meta_eventos, meta.meta_pasadias, meta.meta_noches), (3, 5, 12))   # 9 ventas repartidas 4:6:2 (half-up); 2 reservaciones × 6 habitaciones-noche
+        self.assertEqual((meta.meta_venta_neta, meta.meta_ocupacion_pct), (D('50000.00'), D('28.8')))
+        self.assertEqual((meta.meta_eventos, meta.meta_pasadias, meta.meta_noches), (4, 5, 0))   # 9 ventas repartidas 4:6 (half-up); hospedaje ya no recibe meta
         self.assertEqual(meta.presupuesto_marketing, D('4431.75'))
         self.assertEqual(meta.created_by, usuario)
         with mock.patch('indicadores.services.metas.valores_desde_plan', return_value=None):

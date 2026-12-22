@@ -13,16 +13,15 @@ from django.utils.html import format_html
 from core_erp import admin_ui as ui
 
 from .models import DIAS_ISO, MetaMensual, ParametrosNegocio
-from .services.base import ETIQUETAS, TIPOS
+from .services.base import ETIQUETAS, TIPOS_VENTA
 from .services.metas import valores_desde_plan
 from .services.plan_anual import PlanAnualService
 
-CAMPOS_DIAS = ('dias_evento', 'dias_pasadia', 'dias_hospedaje')
+CAMPOS_DIAS = ('dias_evento', 'dias_pasadia')
 # La tabla «un servicio por fila» de la plantilla; no están en `fieldsets` para no pintarse dos veces.
 CAMPOS_SERVICIOS = (
     'precio_venta_evento', 'costo_directo_evento', 'dias_evento',
     'precio_venta_pasadia', 'costo_directo_pasadia', 'dias_pasadia',
-    'precio_venta_hospedaje', 'costo_directo_hospedaje', 'dias_hospedaje',
 )
 
 
@@ -73,12 +72,11 @@ class ParametrosNegocioForm(forms.ModelForm):
     def clean_dias_pasadia(self):
         return self._dias('dias_pasadia')
 
-    def clean_dias_hospedaje(self):
-        return self._dias('dias_hospedaje')
-
     class Meta:
         model = ParametrosNegocio
-        fields = '__all__'
+        # Hospedaje ya no se vende (Issue #567): lo capturado antes se conserva, pero no se edita.
+        exclude = ('precio_venta_hospedaje', 'costo_directo_hospedaje', 'dias_hospedaje',
+                   'pct_costo_variable_hospedaje')
 
 
 @admin.register(ParametrosNegocio)
@@ -98,8 +96,8 @@ class ParametrosNegocioAdmin(SoloDireccionMixin, admin.ModelAdmin):
             'classes': ('collapse',),
             'description': 'Calendario del equipo, respaldos cuando falta información y vigencia. Casi nunca se tocan.',
             'fields': ('max_eventos_semana', 'dias_preparacion_evento', 'pct_costo_variable_evento',
-                       'pct_costo_variable_pasadia', 'pct_costo_variable_hospedaje', 'inicio_datos',
-                       'meses_promedio', 'vigente_desde', 'activo')}),
+                       'pct_costo_variable_pasadia', 'inicio_datos', 'meses_promedio',
+                       'vigente_desde', 'activo')}),
         ('Auditoría', {'fields': ('created_by', 'created_at', 'updated_by', 'updated_at')}),
     )
 
@@ -114,7 +112,7 @@ class ParametrosNegocioAdmin(SoloDireccionMixin, admin.ModelAdmin):
         """La respuesta del plan óptimo del año siguiente con estos parámetros: lo que se ve al guardar."""
         enlace = format_html('<a class="qkt-btn qkt-btn--secundario qkt-btn--sm" href="{}">Ver el plan completo</a>',
                              reverse('indicadores:plan'))
-        if obj is None or not obj.pk or all(obj.precio_de(t) is None for t in TIPOS):
+        if obj is None or not obj.pk or all(obj.precio_de(t) is None for t in TIPOS_VENTA):
             return format_html(
                 '<p class="qkt-aviso qkt-aviso--info">{}</p><p>{}</p>',
                 'Captura el precio y el costo directo de cada servicio y guarda: aquí verás qué conviene vender '
@@ -132,7 +130,7 @@ class ParametrosNegocioAdmin(SoloDireccionMixin, admin.ModelAdmin):
 
     @admin.display(description='Precios')
     def precios(self, obj):
-        capturados = [ETIQUETAS[t] for t in TIPOS if obj.precio_de(t) is not None]
+        capturados = [ETIQUETAS[t] for t in TIPOS_VENTA if obj.precio_de(t) is not None]
         return ', '.join(capturados) if capturados else ui.vacio()
 
     @admin.display(description='Vigencia', ordering='vigente_desde')
@@ -178,9 +176,8 @@ class MetaMensualAdmin(SoloDireccionMixin, admin.ModelAdmin):
                            'punto de equilibrio.',
             'fields': ('meta_venta_neta', 'meta_ocupacion_pct')}),
         ('Por servicio', {
-            'description': 'Cuántas unidades de cada servicio necesitas vender para llegar a la meta. El hospedaje '
-                           'se cuenta en noches-habitación.',
-            'fields': ('meta_eventos', 'meta_pasadias', 'meta_noches')}),
+            'description': 'Cuántas unidades de cada servicio necesitas vender para llegar a la meta.',
+            'fields': ('meta_eventos', 'meta_pasadias')}),
         ('Marketing y notas', {'fields': ('presupuesto_marketing', 'notas')}),
         ('Auditoría', {'fields': ('created_by', 'created_at', 'updated_by', 'updated_at')}),
     )
@@ -239,9 +236,9 @@ class MetaMensualAdmin(SoloDireccionMixin, admin.ModelAdmin):
     def ocupacion(self, obj):
         return f'{obj.meta_ocupacion_pct}%'
 
-    @admin.display(description='Eventos / pasadías / noches')
+    @admin.display(description='Eventos / pasadías')
     def unidades(self, obj):
-        return f'{obj.meta_eventos} / {obj.meta_pasadias} / {obj.meta_noches}'
+        return f'{obj.meta_eventos} / {obj.meta_pasadias}'
 
     @admin.display(description='Marketing')
     def marketing(self, obj):

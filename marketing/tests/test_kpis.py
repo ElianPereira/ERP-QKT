@@ -188,9 +188,28 @@ class RazonesTest(Base):
         self.assertEqual(d['por_servicio']['EVENTO']['gasto'], Decimal('900.00'))
         self.assertEqual(d['por_servicio']['EVENTO']['ganados'], 1)
         self.assertEqual(d['por_servicio']['PASADIA']['prospectos'], 1)
-        self.assertEqual(d['por_servicio']['HOSPEDAJE']['gasto'], Decimal('0.00'))
+        self.assertNotIn('HOSPEDAJE', d['por_servicio'])
         self.assertNotIn('', d['por_servicio'])
         self.assertEqual(d['total']['gasto'], Decimal('1000.00'))
+
+    def test_una_campana_de_hospedaje_conserva_su_gasto_pero_no_tiene_tope(self):
+        self.gasto(self.campana('HOSPEDAJE', 'C3', 'AD3'), '250.00')
+        r = kpis.resumen(HOY)
+        grupo = r['ventana']['por_servicio']['HOSPEDAJE']
+        self.assertEqual((grupo['gasto'], grupo['cac_tope']), (Decimal('250.00'), None))
+        self.assertEqual(grupo['tope_motivo'], 'Servicio que ya no se vende')
+        self.assertEqual(set(r['topes']), {'EVENTO', 'PASADIA'})
+
+    def test_al_capturar_una_campana_solo_se_eligen_servicios_vigentes(self):
+        from marketing.admin import CampanaForm
+
+        def opciones(campana):
+            from django.forms import modelform_factory
+            form = modelform_factory(type(campana), form=CampanaForm, fields=['tipo_servicio'])(instance=campana)
+            return {clave for clave, _ in form.fields['tipo_servicio'].choices}
+
+        self.assertEqual(opciones(self.campana('EVENTO', 'C4', 'AD4')), {'', 'EVENTO', 'PASADIA'})
+        self.assertIn('HOSPEDAJE', opciones(self.campana('HOSPEDAJE', 'C5', 'AD5')))
 
 
 class CohortesTest(Base):
@@ -200,7 +219,7 @@ class CohortesTest(Base):
         por_mes = {f['etiqueta']: f for f in filas}
         # Mayo termina el 31/05: +120 días = 28/09 <= hoy (madura), pasadía +30 también.
         self.assertTrue(por_mes['05/2026']['madura'])
-        # Julio termina el 31/07: +120 = 28/11 > hoy, pero pasadía/hospedaje (+30) ya maduró.
+        # Julio termina el 31/07: +120 = 28/11 > hoy, pero pasadía (+30) ya maduró.
         self.assertFalse(por_mes['07/2026']['madura'])
         self.assertTrue(por_mes['07/2026']['madura_por_servicio']['PASADIA'])
         self.assertFalse(por_mes['07/2026']['madura_por_servicio']['EVENTO'])

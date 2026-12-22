@@ -5,9 +5,8 @@ Capacidad, equilibrio, plan anual, metas y el resumen de Parámetros leen de aqu
 costo y el margen de cada servicio, así que un mismo servicio muestra la misma cifra en todos
 los paneles.
 
-**Unidad.** Evento y Pasadía = 1 venta. Hospedaje = una habitación, una noche; ocupa
-`1 / HABITACIONES` de día-quinta (supone que, si hay demanda, las dos habitaciones se rentan la
-misma noche). Un evento ocupa `1 + dias_preparacion_evento` días.
+**Unidad.** Evento y Pasadía = 1 venta. Un evento ocupa `1 + dias_preparacion_evento` días. Solo
+los servicios que hoy se venden (`TIPOS_VENTA`): Hospedaje no tiene precio ni margen aquí.
 
 **Precio** (sin IVA): simulado > Parámetros (se captura con IVA) > promedio histórico, y este
 último solo con al menos `MIN_MUESTRA` ventas típicas (las de precio especial no cuentan). Con
@@ -22,7 +21,7 @@ from typing import Dict, Optional
 from core_erp.impuestos import sin_iva
 
 from ..models import ParametrosNegocio
-from .base import D0, ETIQUETAS, HABITACIONES, MIN_MUESTRA, TIPOS, dividir, porcentaje, q2
+from .base import D0, ETIQUETAS, MIN_MUESTRA, TIPOS_VENTA, dividir, porcentaje, q2
 
 
 def referencia(p: ParametrosNegocio, tipo: str) -> Optional[dict]:
@@ -44,9 +43,7 @@ def referencia(p: ParametrosNegocio, tipo: str) -> Optional[dict]:
 
 
 def dias_por_unidad(tipo: str, p: ParametrosNegocio) -> Decimal:
-    if tipo == 'EVENTO':
-        return Decimal(1 + p.dias_preparacion_evento)
-    return Decimal(1) / HABITACIONES if tipo == 'HOSPEDAJE' else Decimal(1)
+    return Decimal(1 + p.dias_preparacion_evento) if tipo == 'EVENTO' else Decimal(1)
 
 
 def economia_servicio(tipo: str, e: dict, p: ParametrosNegocio, overrides: Optional[dict] = None) -> Dict:
@@ -106,5 +103,5 @@ def economia_servicio(tipo: str, e: dict, p: ParametrosNegocio, overrides: Optio
 
 
 def economia_servicios(economia: dict, p: ParametrosNegocio, overrides: Optional[dict] = None) -> Dict[str, dict]:
-    """`economia_servicio` de los tres tipos, sobre una misma economía histórica."""
-    return {tipo: economia_servicio(tipo, economia['tipos'][tipo], p, overrides) for tipo in TIPOS}
+    """`economia_servicio` de cada servicio que se vende, sobre una misma economía histórica."""
+    return {tipo: economia_servicio(tipo, economia['tipos'][tipo], p, overrides) for tipo in TIPOS_VENTA}

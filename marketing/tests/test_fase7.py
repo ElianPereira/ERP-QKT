@@ -97,11 +97,12 @@ class CalculoDelBeneficioTest(ReferidoBase):
         r = referidos.aplicar(cot)
         self.assertEqual(r.monto, D('172.41'))  # 172.414
 
-    def test_hospedaje_10_por_ciento_de_las_noches_de_habitacion(self):
+    def test_hospedaje_ya_no_da_beneficio_y_el_referido_se_conserva(self):
         self.referido()
         cot = self.cot('HOSPEDAJE', [(self.habitacion, 3, '829.88'), (self.extra, 1, '1000')])
         r = referidos.aplicar(cot)
-        self.assertEqual(r.monto, D('248.96'))  # 2489.64 x 10 % = 248.964
+        self.assertFalse(r.aplicado)
+        self.assertTrue(Referido.objects.filter(estado=Referido.GANADO).exists())
 
     def test_el_descuento_pasa_por_descuento_aplicado_y_baja_el_total_con_iva(self):
         self.referido()
