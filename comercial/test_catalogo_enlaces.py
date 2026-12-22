@@ -26,6 +26,17 @@ class EnlacesCatalogoTest(TestCase):
             # Menú de escritorio, menú del celular y pie.
             self.assertEqual(html.count('href="/catalogo/eventos/">Catálogo</a>'), 3, url)
 
+    def test_tarjetas_de_la_landing_llevan_al_catalogo_y_conservan_cotizar(self):
+        html = self.client.get('/', HTTP_HOST=HOST).content.decode()
+        cotizador = reverse('cotizador_publico')
+        for tipo, slug, texto, corto in (('EVENTO', 'eventos', 'eventos', 'evento'),
+                                         ('PASADIA', 'pasadia', 'pasadía', 'pasadía')):
+            # La superficie de la tarjeta y su enlace visible.
+            self.assertEqual(html.count(f'href="/catalogo/{slug}/" class="srv-'), 2, tipo)
+            self.assertIn(f'class="srv-lnk">Ver catálogo de {texto} ', html)
+            self.assertIn(f'href="{cotizador}?servicio={tipo}" class="srv-cot">Cotizar {corto}</a>', html)
+        self.assertNotIn('servicio=HOSPEDAJE', html)
+
     def _portal(self, tipo):
         cliente = Cliente.objects.create(nombre='Ana Pech', telefono='5555550001', email='ana@example.com')
         fecha = timezone.localdate() + timedelta(days=60)
