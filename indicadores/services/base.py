@@ -8,16 +8,16 @@ Definiciones que comparten todos los cálculos (documentadas aquí una vez):
 - **Precio especial**: una venta con un descuento activo marcado `es_cortesia` (por ejemplo,
   un evento cobrado a una asociación) cuenta como venta y como día ocupado, pero no entra al
   precio típico ni al costo histórico (ver `unitarios.py`).
-- **Día-quinta**: la Quinta es un solo recurso por día; Evento, Pasadía y
-  Hospedaje no conviven el mismo día. Todo se mide en contribución por día.
-- **Unidad de hospedaje** = una habitación, una noche. Con `HABITACIONES` habitaciones, una
-  unidad ocupa `1 / HABITACIONES` de día-quinta y los días que consume un grupo de unidades se
-  redondean hacia arriba (`consumo_dias`).
+- **Día-quinta**: la Quinta es un solo recurso por día; Evento y Pasadía no conviven el mismo
+  día. Todo se mide en contribución por día.
+- **Hospedaje** ya no se vende (Issue #567): sus ventas pasadas siguen contando en el histórico
+  (`TIPOS`), pero no entra a nada que mire hacia adelante (`TIPOS_VENTA`): capacidad, equilibrio,
+  plan, metas ni topes de CAC. En el histórico su unidad es una habitación, una noche.
 - Todo es `Decimal` con `ROUND_HALF_UP`; nada pasa por `float`.
 """
 from calendar import monthrange
 from datetime import date, timedelta
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterator, Set
 
 from reportes.services.operacion import _porcentaje
@@ -25,11 +25,11 @@ from reportes.services.operacion import _porcentaje
 D0 = Decimal('0')
 CENTAVO = Decimal('0.01')
 
-TIPOS = ('EVENTO', 'PASADIA', 'HOSPEDAJE')
+TIPOS = ('EVENTO', 'PASADIA', 'HOSPEDAJE')   # con histórico
+TIPOS_VENTA = ('EVENTO', 'PASADIA')          # lo que hoy se vende
 ETIQUETAS = {'EVENTO': 'Evento', 'PASADIA': 'Pasadía', 'HOSPEDAJE': 'Hospedaje'}
 MIN_MUESTRA = 5          # ventas con gasto ligado para confiar en el costo medido
 HABITACIONES = 2         # Ka'an y Otoch
-ESTANCIA_DEFAULT = Decimal('2')   # noches por reservación si aún no hay ventas de hospedaje
 UMBRAL_GASTO_LIGADO = Decimal('70')
 
 porcentaje = _porcentaje
@@ -41,11 +41,6 @@ def q2(valor) -> Decimal:
 
 def q4(valor) -> Decimal:
     return Decimal(valor).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
-
-
-def consumo_dias(unidades, dias_unidad) -> Decimal:
-    """Días-quinta enteros que ocupan `unidades` de un servicio (3 habitaciones-noche = 2 días)."""
-    return (Decimal(unidades) * Decimal(dias_unidad)).to_integral_value(rounding=ROUND_CEILING)
 
 
 def dividir(numerador, denominador, *, cuantizar=q2):

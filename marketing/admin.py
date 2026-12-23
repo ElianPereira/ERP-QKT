@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin, messages
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.utils import timezone
@@ -8,9 +9,9 @@ from django.utils.safestring import mark_safe
 from core_erp import admin_ui as ui
 from core_erp.admin_filtros import filtro_periodo
 from core_erp.admin_utils import confirmar_accion_destructiva
+from indicadores.services.base import ETIQUETAS, TIPOS_VENTA
 
 from .models import (
-    SERVICIO_CHOICES,
     AccionAnuncio,
     Anuncio,
     AutorizacionMedios,
@@ -159,8 +160,21 @@ class SoloLecturaPlataformaMixin(SoloSuperusuarioMixin):
         super().save_model(request, obj, form, change)
 
 
+class CampanaForm(forms.ModelForm):
+    """Solo se eligen servicios que hoy se venden; una campaña que ya promovía Hospedaje conserva el suyo."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo = self.fields.get('tipo_servicio')
+        if campo:
+            validos = {'', *TIPOS_VENTA, self.instance.tipo_servicio}
+            campo.choices = [(clave, nombre) for clave, nombre in campo.choices if clave in validos]
+            campo.help_text = 'Con él se atribuye la pauta a cada servicio.'
+
+
 @admin.register(Campana)
 class CampanaAdmin(SoloLecturaPlataformaMixin, admin.ModelAdmin):
+    form = CampanaForm
     list_display = ('nombre', 'plataforma_badge', 'estado', 'objetivo', 'tipo_servicio', 'presupuesto')
     list_filter = ('plataforma', 'objetivo', 'tipo_servicio')
     search_fields = ('nombre', 'id_externo')
@@ -262,8 +276,7 @@ class ParametroMarketingAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
     fieldsets = (
         ('Cuánto invertir', {'fields': ('pct_reinversion', 'cac_tope_manual')}),
         ('Cuándo confiar en una cifra', {'fields': ('muestra_minima_leads', 'ventana_dias', 'ciclo_automatico',
-                                                     'ciclo_calculado', 'ciclo_dias_evento', 'ciclo_dias_pasadia',
-                                                     'ciclo_dias_hospedaje')}),
+                                                     'ciclo_calculado', 'ciclo_dias_evento', 'ciclo_dias_pasadia')}),
         ('Prospectos y pronóstico', {'fields': ('dias_sin_respuesta', 'prob_etapa')}),
         ('Límites para las decisiones', {'fields': (
             'cpl_max', 'frecuencia_max', 'umbral_ocupacion_pausa', 'pausa_gasto_minimo', 'pausa_dias',
@@ -292,7 +305,8 @@ class ParametroMarketingAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
     @admin.display(description='Ciclo según tus ventas')
     def ciclo_calculado(self, obj):
         renglones = []
-        for tipo, etiqueta in SERVICIO_CHOICES:
+        for tipo in TIPOS_VENTA:
+            etiqueta = ETIQUETAS[tipo]
             r = ciclo_historico(tipo)
             if r['dias'] is None:
                 renglones.append(format_html('{}: muestra insuficiente ({} de {} ventas), usa el manual',

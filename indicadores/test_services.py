@@ -6,8 +6,9 @@ Ventas del mes (todas confirmadas, `meses_promedio=1`, `inicio_datos=2026-02-01`
   6 pasadías  : 3,000 c/u, cada una con 1,050 de gasto ligado           → costo medido 35%
   2 hospedajes: 6,000 c/u de 3 noches                                    → costo estimado 35%
 Costo de evento estimado 35% (0 ventas con gasto ligado). Así el MC% de todo el mes es 65%:
-  MC unitario: evento 7,150 · pasadía 1,950 · hospedaje 3,900 (1,300 por noche)
-  ingresos 74,000 · MC 48,100 · días ocupados 4 + 6 + 6 = 16 · MC/día ponderado 3,006.25
+  MC unitario: evento 7,150 · pasadía 1,950
+  venta del mes 74,000 (con hospedaje). Hospedaje ya no se vende: al equilibrio solo entran evento y pasadía,
+  ingresos 62,000 · MC 40,300 · días 4 + 6 = 10 · MC/día ponderado 4,030
 Costos fijos de febrero: operación 10,000 + administración 4,000 + venta 6,500 + nómina 12,000 = 32,500.
 """
 import random
@@ -144,9 +145,9 @@ class MesArmado(TestCase):
 
     def precios_de_febrero(self, guardar=False):
         """
-        Parámetros con el mismo precio y costo que el histórico de febrero (por venta o por habitación-noche),
-        para que las cifras a mano del módulo se mantengan: evento 11,000 / 3,850; pasadía 3,000 / 1,050;
-        hospedaje 1,000 / 350 por habitación-noche (6,000 por reservación de 3 noches y 2 habitaciones).
+        Parámetros con el mismo precio y costo que el histórico de febrero,
+        para que las cifras a mano del módulo se mantengan: evento 11,000 / 3,850; pasadía 3,000 / 1,050.
+        El de hospedaje queda como lo capturado antes del retiro: nada debe leerlo.
         """
         from core_erp.impuestos import con_iva
 
@@ -283,12 +284,11 @@ class CapacidadTest(MesArmado):
 
     def test_valores_a_mano(self):
         c = CapacidadService.generar(INICIO, FIN, self.p, self.economia())
-        ev, pa, ho = (c['servicios'][t] for t in ('EVENTO', 'PASADIA', 'HOSPEDAJE'))
+        self.assertEqual(set(c['servicios']), {'EVENTO', 'PASADIA'})
+        ev, pa = c['servicios']['EVENTO'], c['servicios']['PASADIA']
         # Semanas de febrero con vie-sáb-dom: 1 + 2 + 2 + 2 + 2 = 9 eventos
         self.assertEqual((ev['unidades'], ev['ingreso_max'], ev['mc_max']), (9, D('99000.00'), D('64350.00')))
         self.assertEqual((pa['unidades'], pa['ingreso_max'], pa['mc_max']), (28, D('84000.00'), D('54600.00')))
-        self.assertEqual((ho['dias_vendibles'], ho['noches_habitacion'], ho['ingreso_max'], ho['mc_max']),
-                         (28, 56, D('56000.00'), D('36400.00')))
         self.assertEqual((c['dias_periodo'], c['dias_bloqueados'], c['dias_vendibles']), (28, 0, 28))
         self.assertIn('no se suman', c['nota'])
 
@@ -325,21 +325,19 @@ class EquilibrioTest(MesArmado):
         self.assertEqual((eq['cf'], eq['fuente_cf']), (D('32500.00'), 'contabilidad'))
         self.assertEqual(b['mc_pct'], D('0.6500'))
         self.assertEqual(b['pesos'], D('50000.00'))
-        self.assertEqual(b['mc_dia'], D('3006.25'))
-        self.assertEqual(b['dias'], D('10.81'))
-        self.assertEqual(b['ocupacion_pct'], D('38.6'))
-        # Hospedaje por habitación-noche: 32,500 / 650 = 50 unidades, que ocupan 25 días-quinta
-        self.assertEqual((eq['solo']['EVENTO']['unidades'], eq['solo']['PASADIA']['unidades'],
-                          eq['solo']['HOSPEDAJE']['unidades'], eq['solo']['HOSPEDAJE']['dias']), (5, 17, 50, 25))
+        self.assertEqual(b['mc_dia'], D('4030.00'))
+        self.assertEqual(b['dias'], D('8.06'))
+        self.assertEqual(b['ocupacion_pct'], D('28.8'))
+        self.assertEqual({t: s['unidades'] for t, s in eq['solo'].items()}, {'EVENTO': 5, 'PASADIA': 17})
 
     def test_con_utilidad_objetivo(self):
         self.p.utilidad_mensual_objetivo = D('6500')
         o = self.generar()['objetivo']
         self.assertEqual((o['objetivo'], o['pesos'], o['dias'], o['ocupacion_pct']),
-                         (D('39000.00'), D('60000.00'), D('12.97'), D('46.3')))
+                         (D('39000.00'), D('60000.00'), D('9.68'), D('34.6')))
 
     def test_sin_margen_devuelve_none_y_aviso(self):
-        eq = self.generar(overrides={f'costo_pct_{t}': D('100') for t in ('EVENTO', 'PASADIA', 'HOSPEDAJE')})
+        eq = self.generar(overrides={f'costo_pct_{t}': D('100') for t in ('EVENTO', 'PASADIA')})
         self.assertIsNone(eq['base']['pesos'])
         self.assertIsNone(eq['base']['dias'])
         self.assertTrue(any('No se puede calcular' in a for a in eq['avisos']))
@@ -385,8 +383,8 @@ class MetasTest(MesArmado):
     def test_cascada_a_mano(self):
         m = MetasService.generar(2026, 2, self.p, hoy=HOY)
         self.assertEqual(m['venta_necesaria'], D('50000.00'))
-        self.assertEqual(m['ticket_ponderado'], D('6166.67'))          # 74,000 / 12 ventas
-        self.assertEqual(m['ventas_necesarias'], 9)                    # ceil(50,000 / 6,166.67)
+        self.assertEqual(m['ticket_ponderado'], D('6200.00'))          # 62,000 / 10 ventas
+        self.assertEqual(m['ventas_necesarias'], 9)                    # ceil(50,000 / 6,200)
         self.assertEqual(m['tasa_conversion'], D('63.6'))              # 14 de 22 solicitudes
         self.assertEqual(m['solicitudes_necesarias'], 15)              # ceil(9 / 0.6364)
         self.assertEqual(m['costo_por_solicitud'], D('295.45'))        # 6,500 / 22
@@ -427,7 +425,7 @@ class FuenteUnicaTest(MesArmado):
 
     def comprobar(self, overrides=None):
         economia, capacidad, equilibrio, plan = self.paneles(overrides)
-        for tipo in ('EVENTO', 'PASADIA', 'HOSPEDAJE'):
+        for tipo in ('EVENTO', 'PASADIA'):
             esperado = economia_servicio(tipo, economia['tipos'][tipo], self.p, overrides)
             cap, eq = capacidad['servicios'][tipo], equilibrio['servicios'][tipo]
             self.assertEqual(cap['ticket'], esperado['ticket'], tipo)
@@ -445,23 +443,32 @@ class FuenteUnicaTest(MesArmado):
         self.comprobar()
         _, capacidad, equilibrio, plan = self.paneles()
         self.assertEqual(capacidad['servicios']['PASADIA']['ticket'], D('3000.00'))
-        for tipo in ('EVENTO', 'HOSPEDAJE'):           # 4 y 2 ventas: menos de 5, sin precio
-            self.assertIsNone(capacidad['servicios'][tipo]['ticket'])
-            self.assertIsNone(capacidad['servicios'][tipo]['ingreso_max'])
-            self.assertIsNone(equilibrio['servicios'][tipo]['ticket'])
-            self.assertNotIn(tipo, plan['servicios'])
+        self.assertIsNone(capacidad['servicios']['EVENTO']['ticket'])          # 4 ventas: menos de 5, sin precio
+        self.assertIsNone(capacidad['servicios']['EVENTO']['ingreso_max'])
+        self.assertIsNone(equilibrio['servicios']['EVENTO']['ticket'])
+        self.assertNotIn('EVENTO', plan['servicios'])
         self.assertEqual(equilibrio['base']['ventas_base'], 6)         # solo la pasadía pesa en el equilibrio
 
     def test_con_parametros_el_mismo_precio_y_margen_en_todos_los_paneles(self):
         self.precios_de_febrero()
         self.comprobar()
         _, capacidad, equilibrio, _ = self.paneles()
-        self.assertEqual(capacidad['servicios']['HOSPEDAJE']['ticket'], D('1000.00'))
-        self.assertEqual(equilibrio['servicios']['HOSPEDAJE']['mc'], D('650.00'))
+        self.assertEqual(capacidad['servicios']['EVENTO']['ticket'], D('11000.00'))
+        self.assertEqual(equilibrio['servicios']['EVENTO']['mc'], D('7150.00'))
+
+    def test_hospedaje_no_entra_a_nada_hacia_adelante_y_su_venta_pasada_si_cuenta(self):
+        self.precios_de_febrero()
+        economia, capacidad, equilibrio, plan = self.paneles()
+        for panel in (capacidad['servicios'], equilibrio['servicios'], equilibrio['solo'], plan['servicios']):
+            self.assertNotIn('HOSPEDAJE', panel)
+        self.assertEqual(economia['tipos']['HOSPEDAJE']['venta_neta'], D('12000.00'))
+        real = MetasService.generar(2026, 2, self.p, hoy=HOY)['real']
+        self.assertEqual((real['venta_neta'], real['noches']), (D('75000.00'), 12))
+        self.assertFalse([a for a in capacidad['avisos'] + equilibrio['avisos'] + plan['avisos'] if 'ospedaje' in a])
 
     def test_con_una_simulacion_tambien(self):
         self.precios_de_febrero()
-        self.comprobar({'ticket_EVENTO': D('20000'), 'costo_pct_PASADIA': D('50'), 'ticket_HOSPEDAJE': D('2000')})
+        self.comprobar({'ticket_EVENTO': D('20000'), 'costo_pct_PASADIA': D('50')})
 
     def test_sin_muestra_los_avisos_traen_los_folios_en_cada_panel(self):
         _, capacidad, equilibrio, plan = self.paneles()
@@ -486,7 +493,7 @@ class MetasDesdeElPlanTest(TestCase):
         fila = PlanAnualService.del_mes(2026, 4, hoy=hoy)['fila']
         valores = valores_desde_plan(2026, 4, hoy=hoy)
         self.assertEqual((valores['meta_eventos'], valores['meta_pasadias'], valores['meta_noches']),
-                         (fila['eventos'], fila['pasadias'], fila['noches']))
+                         (fila['eventos'], fila['pasadias'], 0))
         self.assertEqual((valores['meta_venta_neta'], valores['meta_ocupacion_pct']), (fila['venta'], fila['ocupacion']))
         self.assertGreater(valores['meta_eventos'], 0)
         meta = proponer_meta(2026, 4, hoy=hoy)

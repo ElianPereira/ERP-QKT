@@ -20,11 +20,11 @@ def hojas(d: dict):
     yield ('Costos fijos', ['Mes', *GRUPOS.values(), 'Total', 'Fuente de nómina'],
            [(m['etiqueta'], *(m['por_grupo'][g] for g in GRUPOS), m['total'], m['fuente_nomina'])
             for m in d['costos']['meses']])
-    yield ('Plan anual', ['Mes', 'Eventos', 'Pasadías', 'Noches-habitación', 'Días ocupados', 'Venta neta',
+    yield ('Plan anual', ['Mes', 'Eventos', 'Pasadías', 'Días ocupados', 'Venta neta',
                           'Contribución', 'Costos fijos', 'Utilidad'],
-           [(m['etiqueta'], m['eventos'], m['pasadias'], m['noches'], m['dias_ocupados'], m['venta'],
+           [(m['etiqueta'], m['eventos'], m['pasadias'], m['dias_ocupados'], m['venta'],
              m['contribucion'], m['cf'], m['utilidad']) for m in pl['meses']]
-           + [('Año', pl['unidades']['EVENTO'], pl['unidades']['PASADIA'], pl['unidades']['HOSPEDAJE'],
+           + [('Año', pl['unidades']['EVENTO'], pl['unidades']['PASADIA'],
                pl['dias_ocupados'], pl['venta'], pl['contribucion'], pl['cf'], pl['utilidad'])])
     yield ('Comercial', ['Canal', 'Solicitudes', 'Vendidas', 'Conversión (%)', 'Expiración (%)',
                          'Cancelación (%)', 'Venta neta'],

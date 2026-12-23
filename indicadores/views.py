@@ -18,11 +18,11 @@ from core_erp.excel import respuesta_excel
 from .exportacion import hojas
 from .forms import PlanForm
 from .models import ParametrosNegocio
-from .services.base import ETIQUETAS, TIPOS, q2
+from .services.base import ETIQUETAS, TIPOS_VENTA, q2
 from .services.plan_anual import PlanAnualService
 from .services.tablero import TableroService
 
-SUFIJO = {'EVENTO': 'evento', 'PASADIA': 'pasadia', 'HOSPEDAJE': 'hospedaje'}   # campos de ParametrosNegocio
+SUFIJO = {'EVENTO': 'evento', 'PASADIA': 'pasadia'}   # campos de ParametrosNegocio
 
 
 def solo_direccion(vista):
@@ -88,7 +88,7 @@ def _guardar_numeros(form: PlanForm, p: ParametrosNegocio, usuario, hoy: date) -
     nuevo = ParametrosNegocio(**{c.name: getattr(p, c.name) for c in p._meta.concrete_fields if c.name not in omitir})
     nuevo.vigente_desde, nuevo.activo = hoy, True
     servicios = form.servicios(p)
-    for tipo in TIPOS:
+    for tipo in TIPOS_VENTA:
         s = servicios.get(tipo)
         setattr(nuevo, f'precio_venta_{SUFIJO[tipo]}', s['precio'] if s else None)
         setattr(nuevo, f'costo_directo_{SUFIJO[tipo]}', s['costo'] if s else None)
@@ -128,9 +128,9 @@ def plan(request):
         resultado = PlanAnualService.generar(
             form.cleaned_data['anio'], p, servicios, form.cleaned_data['cf_anual'], hoy,
             con_umbrales=True, iniciales=iniciales)
-        filas = [{'tipo': t, 'nombre': ETIQUETAS[t], 'servicio': resultado['servicios'].get(t)} for t in TIPOS]
+        filas = [{'tipo': t, 'nombre': ETIQUETAS[t], 'servicio': resultado['servicios'].get(t)} for t in TIPOS_VENTA]
     return render(request, 'indicadores/plan.html', {
         'title': 'Plan del año', 'form': form, 'plan': resultado, 'filas': filas,
-        'campos': [{'tipo': t, 'precio': form[f'precio_{t}'], 'costo': form[f'costo_{t}']} for t in TIPOS],
+        'campos': [{'nombre': ETIQUETAS[t], 'precio': form[f'precio_{t}'], 'costo': form[f'costo_{t}']} for t in TIPOS_VENTA],
         'avisos': iniciales['avisos'],
     })

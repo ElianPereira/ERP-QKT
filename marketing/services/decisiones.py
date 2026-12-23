@@ -33,13 +33,15 @@ from comunicacion.models import Hallazgo, MensajeWhatsApp
 from comunicacion.services_direccion import dinero
 from comunicacion.services_pendientes import _base_url, registrar_pendiente
 from comunicacion.services_responsables import rol_ventas
-from indicadores.services.base import D0, ETIQUETAS, q2, venta_neta
+from indicadores.services.base import D0, ETIQUETAS, TIPOS, TIPOS_VENTA, q2, venta_neta
 
 from ..models import Anuncio, Campana, Decision, GastoPublicitario, Lead, ParametroMarketing, SnapshotKPI
 from . import kpis
 
 logger = logging.getLogger(__name__)
 
+# Servicios que ya no se venden (Issue #567): su campaña puede bajar o pausarse, nunca recibir más presupuesto.
+RETIRADOS = set(TIPOS) - set(TIPOS_VENTA)
 EXPIRA_DIAS = 14
 POSPONER_DIAS = 7
 AJUSTE_PCT = Decimal('20')
@@ -194,7 +196,10 @@ def _reasignar(ctx: Contexto) -> Iterator[Propuesta]:
         if len(grupos) >= 2:
             ctx.sin_datos('REASIGNAR', f'menos de 2 campañas con {p.muestra_minima_leads} prospectos y ventas ganadas')
         return
-    barata = min(comparables, key=lambda g: (g['cac'], g['campana_id']))
+    receptoras = [g for g in comparables if g['tipo_servicio'] not in RETIRADOS]
+    if not receptoras:
+        return
+    barata = min(receptoras, key=lambda g: (g['cac'], g['campana_id']))
     cara = max(comparables, key=lambda g: (g['cac'], -g['campana_id']))
     if cara['campana_id'] == barata['campana_id'] or cara['cac'] < barata['cac'] * (100 + p.reasignar_diferencia_pct) / 100:
         return
@@ -231,7 +236,7 @@ def _escalar(ctx: Contexto) -> Iterator[Propuesta]:
     if ocup['ocupacion'] >= p.escalar_ocupacion_max:
         return
     for campana in campanas:
-        if _ajuste_abierto(campana):
+        if campana.tipo_servicio in RETIRADOS or _ajuste_abierto(campana):
             continue
         snaps = [_snapshot_cercano(campana, hoy - timedelta(days=7 * n)) for n in range(SEMANAS_ESCALAR)]
         if any(s is None for s in snaps):
@@ -289,7 +294,7 @@ def _fines_libres(ctx: Contexto) -> Iterator[Propuesta]:
     if agenda(inicio, hoy + timedelta(days=HORIZONTE_OCUPACION))['ocupacion'] >= p.umbral_ocupacion_pausa:
         return
     for campana in _campanas_activas():
-        if campana.tipo_servicio not in ('EVENTO', 'PASADIA') or _ajuste_abierto(campana):
+        if campana.tipo_servicio not in TIPOS_VENTA or _ajuste_abierto(campana):
             continue
         yield Propuesta(
             'FINES_LIBRES', f'campana:{campana.pk}', Decision.AJUSTAR,

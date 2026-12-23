@@ -131,6 +131,14 @@ class ReasignarTest(Base):
         self.assertEqual(a['desde_nuevo'], '180.00')
         self.assertEqual(a['hacia_nuevo'], '120.00')
 
+    def test_nunca_mueve_presupuesto_hacia_una_campana_de_hospedaje(self):
+        self.a.tipo_servicio = 'HOSPEDAJE'
+        self.a.save()
+        self.ganado('ADA')
+        self.ganado('ADA')
+        self.ganado('ADB')
+        self.assertEqual(self.correr(d._reasignar).creadas, [])
+
     def test_no_dispara_con_cac_parecido(self):
         self.ganado('ADA')
         self.ganado('ADB')
@@ -164,6 +172,12 @@ class EscalarTest(Base):
         dec = self.assert_una(self.correr(d._escalar), 'ESCALAR')
         self.assertEqual((dec.tipo_accion, dec.accion_propuesta['presupuesto_nuevo']), ('AJUSTAR_PRESUPUESTO', '120.00'))
         self.assertEqual(dec.accion_propuesta['cambio_pct'], '20')
+
+    def test_una_campana_de_hospedaje_nunca_sube(self):
+        self.snaps()
+        self.c.tipo_servicio = 'HOSPEDAJE'
+        self.c.save()
+        self.assertEqual(self.correr(d._escalar).creadas, [])
 
     def test_no_dispara_si_una_semana_rebasa_el_tope_o_la_agenda_esta_llena(self):
         self.snaps(cac=('100', '600', '100'))

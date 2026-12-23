@@ -57,6 +57,8 @@ class ParametrosNegocio(models.Model):
     costo_directo_pasadia = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))],
         verbose_name='Costo directo · pasadía', help_text='Costo de atender una pasadía, sin IVA.')
+    # Hospedaje ya no se vende (Issue #567): estos campos solo guardan lo capturado antes. El % de respaldo
+    # sí se usa todavía, para el costo estimado de las estancias pasadas en el histórico.
     precio_venta_hospedaje = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.01'))],
         verbose_name='Precio de venta · hospedaje',
@@ -123,11 +125,10 @@ class ParametrosNegocio(models.Model):
         super().clean()
         _validar_dias(self.dias_evento, 'dias_evento')
         _validar_dias(self.dias_pasadia, 'dias_pasadia')
-        _validar_dias(self.dias_hospedaje, 'dias_hospedaje')
         from core_erp.impuestos import sin_iva
 
         errores = {}
-        for tipo, nombre in (('EVENTO', 'evento'), ('PASADIA', 'pasadia'), ('HOSPEDAJE', 'hospedaje')):
+        for tipo, nombre in (('EVENTO', 'evento'), ('PASADIA', 'pasadia')):
             precio, costo = self.precio_de(tipo), self.costo_directo_de(tipo)
             if precio is None:
                 continue
@@ -150,19 +151,15 @@ class ParametrosNegocio(models.Model):
 
     def dias_de(self, tipo: str) -> set:
         """Días ISO (1-7, como `int`) en que se vende el servicio `tipo`."""
-        cadena = {'EVENTO': self.dias_evento, 'PASADIA': self.dias_pasadia,
-                  'HOSPEDAJE': self.dias_hospedaje}[tipo]
-        return {int(d) for d in cadena}
+        return {int(d) for d in {'EVENTO': self.dias_evento, 'PASADIA': self.dias_pasadia}[tipo]}
 
     def precio_de(self, tipo: str):
         """Precio de venta capturado (IVA incluido) o `None`."""
-        return {'EVENTO': self.precio_venta_evento, 'PASADIA': self.precio_venta_pasadia,
-                'HOSPEDAJE': self.precio_venta_hospedaje}[tipo]
+        return {'EVENTO': self.precio_venta_evento, 'PASADIA': self.precio_venta_pasadia}[tipo]
 
     def costo_directo_de(self, tipo: str):
         """Costo directo capturado (pesos, sin IVA) o `None`."""
-        return {'EVENTO': self.costo_directo_evento, 'PASADIA': self.costo_directo_pasadia,
-                'HOSPEDAJE': self.costo_directo_hospedaje}[tipo]
+        return {'EVENTO': self.costo_directo_evento, 'PASADIA': self.costo_directo_pasadia}[tipo]
 
     def pct_costo_de(self, tipo: str) -> Decimal:
         return {'EVENTO': self.pct_costo_variable_evento, 'PASADIA': self.pct_costo_variable_pasadia,

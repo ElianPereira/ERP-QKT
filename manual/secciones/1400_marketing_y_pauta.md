@@ -9,7 +9,7 @@ El menú **Marketing** concentra lo que cuesta atraer clientes y lo que de verda
 ### Qué ves
 
 - **Prospectos**: cada persona que contacta a la Quinta, desde su primer mensaje o cotización hasta que compra o se pierde. La etapa **se calcula sola** (Nuevo, Contactado, Visita agendada, Cotizado, Ganado, Perdido); no se captura. Puedes corregir el **motivo de pérdida** en la lista.
-- **Campañas, Anuncios y Pauta**: el gasto diario de Meta y Google Ads, que se descarga solo. Marca el **servicio** de cada campaña (Evento, Pasadía o Hospedaje): el sistema no lo adivina.
+- **Campañas, Anuncios y Pauta**: el gasto diario de Meta y Google Ads, que se descarga solo. Marca el **servicio** de cada campaña (Evento o Pasadía): el sistema no lo adivina.
 - **Tablero**: gasto, prospectos, cotizaciones, ganados, el costo de conseguir cada cliente y el rendimiento de lo cobrado contra lo gastado, por servicio y por campaña.
 
 ### Cómo leer el tablero

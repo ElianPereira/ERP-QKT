@@ -33,7 +33,7 @@
                     <thead><tr><th>Servicio</th><th>Precio con IVA</th><th>Costo</th></tr></thead>
                     <tbody>
                     {% for c in campos %}
-                        <tr><th>{% if c.tipo == 'EVENTO' %}Evento{% elif c.tipo == 'PASADIA' %}Pasadía{% else %}Hospedaje <span class="qkt-campo__ayuda">por habitación-noche</span>{% endif %}</th>
+                        <tr><th>{{ c.nombre }}</th>
                             <td>{{ c.precio }}{% if c.precio.errors %}<span class="qkt-campo__error">{{ c.precio.errors.0 }}</span>{% endif %}</td>
                             <td>{{ c.costo }}{% if c.costo.errors %}<span class="qkt-campo__error">{{ c.costo.errors.0 }}</span>{% endif %}</td></tr>
                     {% endfor %}
@@ -75,7 +75,7 @@
                             {% if not s %}
                                 <td class="qkt-der" colspan="2">Sin precio</td>
                             {% elif s.entra %}
-                                <td class="qkt-der qkt-num">{{ s.unidades }}{% if f.tipo == 'HOSPEDAJE' %} noches-hab.{% elif f.tipo == 'EVENTO' %} eventos{% else %} pasadías{% endif %}</td>
+                                <td class="qkt-der qkt-num">{{ s.unidades }}{% if f.tipo == 'EVENTO' %} eventos{% else %} pasadías{% endif %}</td>
                                 <td class="qkt-der qkt-num">{{ s.mc_dia|moneda|default:"—" }}</td>
                             {% else %}
                                 <td class="qkt-der">No entra <span class="qkt-badge qkt-badge--alerta">{% if s.mc <= 0 %}Sin margen{% elif s.umbral %}Entra desde {{ s.umbral.precio|moneda }}{% else %}Sin días libres{% endif %}</span></td>
@@ -90,15 +90,15 @@
                         <summary>Mes por mes</summary>
                         <div class="qkt-panel__cuerpo--tabla">
                             <table class="qkt-tabla qkt-tabla--compacta">
-                                <thead><tr><th>Mes</th><th class="qkt-der">Eventos</th><th class="qkt-der">Pasadías</th><th class="qkt-der">Noches-hab.</th><th class="qkt-der">Venta</th><th class="qkt-der">Utilidad</th></tr></thead>
+                                <thead><tr><th>Mes</th><th class="qkt-der">Eventos</th><th class="qkt-der">Pasadías</th><th class="qkt-der">Venta</th><th class="qkt-der">Utilidad</th></tr></thead>
                                 <tbody>
                                 {% for m in plan.meses %}
-                                    <tr><th>{{ m.etiqueta }}</th><td class="qkt-der qkt-num">{{ m.eventos }}</td><td class="qkt-der qkt-num">{{ m.pasadias }}</td><td class="qkt-der qkt-num">{{ m.noches }}</td>
+                                    <tr><th>{{ m.etiqueta }}</th><td class="qkt-der qkt-num">{{ m.eventos }}</td><td class="qkt-der qkt-num">{{ m.pasadias }}</td>
                                         <td class="qkt-der qkt-num">{{ m.venta|moneda }}</td><td class="qkt-der qkt-num">{{ m.utilidad|moneda }}</td></tr>
                                 {% endfor %}
                                 </tbody>
                                 <tfoot>
-                                    <tr><th>Año</th><td class="qkt-der qkt-num">{{ plan.unidades.EVENTO }}</td><td class="qkt-der qkt-num">{{ plan.unidades.PASADIA }}</td><td class="qkt-der qkt-num">{{ plan.unidades.HOSPEDAJE }}</td>
+                                    <tr><th>Año</th><td class="qkt-der qkt-num">{{ plan.unidades.EVENTO }}</td><td class="qkt-der qkt-num">{{ plan.unidades.PASADIA }}</td>
                                         <td class="qkt-der qkt-num">{{ plan.venta|moneda }}</td><td class="qkt-der qkt-num">{{ plan.utilidad|moneda }}</td></tr>
                                 </tfoot>
                             </table>

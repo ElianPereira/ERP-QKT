@@ -6,7 +6,7 @@ from django import forms
 from core_erp.impuestos import sin_iva
 
 from .models import ParametrosNegocio
-from .services.base import ETIQUETAS, TIPOS, q2
+from .services.base import ETIQUETAS, TIPOS_VENTA, q2
 
 
 class PlanForm(forms.Form):
@@ -15,7 +15,7 @@ class PlanForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for tipo in TIPOS:
+        for tipo in TIPOS_VENTA:
             minimo = Decimal('0.01')
             self.fields[f'precio_{tipo}'] = forms.DecimalField(
                 required=False, min_value=minimo, max_digits=12, decimal_places=2,
@@ -27,7 +27,7 @@ class PlanForm(forms.Form):
     def servicios(self, p: ParametrosNegocio) -> dict:
         """`{tipo: {'precio', 'neto', 'costo'}}` de los servicios con precio; sin costo, el % de respaldo."""
         datos, resultado = self.cleaned_data, {}
-        for tipo in TIPOS:
+        for tipo in TIPOS_VENTA:
             precio = datos.get(f'precio_{tipo}')
             if precio is None:
                 continue
