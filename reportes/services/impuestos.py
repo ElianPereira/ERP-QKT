@@ -135,7 +135,7 @@ class ImpuestosMesService:
             },
             'retenciones_proveedores': {'isr': ret_isr_prov, 'iva': ret_iva_prov,
                                         'total': ret_isr_prov + ret_iva_prov},
-            'ish': {'monto': ish, 'cuenta': c_ish, 'tasa': impuestos.tasa_ish()},
+            'ish': {'monto': ish, 'cuenta': c_ish},
             'cobros': cobros,
             'cobros_totales': {k: sum((f[k] for f in cobros), CERO) for k in ('base', 'iva', 'ish', 'isr_retenido')},
             'compras': compras,

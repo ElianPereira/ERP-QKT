@@ -711,20 +711,16 @@ class Cotizacion(models.Model):
         max_digits=10, decimal_places=2, default=0.00,
         verbose_name="Impuesto al hospedaje (ISH)",
         help_text=(
-            "Impuesto estatal al hospedaje. Solo se calcula en cotizaciones de "
-            "HOSPEDAJE y solo si hay una tasa configurada (TASA_ISH)."
+            "Impuesto estatal al hospedaje. Solo en reservaciones de Hospedaje "
+            "anteriores al retiro del servicio."
         ),
     )
     tasa_ish_aplicada = models.DecimalField(
         max_digits=6, decimal_places=4, default=0,
         verbose_name="Tasa de ISH aplicada",
         help_text=(
-            "Tasa de ISH con la que se cotizó, congelada al crear la "
-            "cotización (o mientras siga en BORRADOR). No se relee de la "
-            "configuración al reguardar: si se releyera, encender la tasa "
-            "subiría el precio de cotizaciones ya aceptadas —y reabriría "
-            "saldo en las ya pagadas— con solo editarlas. Las cotizaciones "
-            "anteriores al ISH quedan en 0 y ahí se quedan."
+            "Tasa de ISH con la que se cotizó una reservación de Hospedaje. "
+            "Dato histórico: ninguna cotización nueva la lleva."
         ),
     )
     tipo_persona_aplicada = models.CharField(
@@ -1135,12 +1131,9 @@ class Cotizacion(models.Model):
         else:
             self.retencion_isr = Decimal('0.00')
             self.retencion_iva = Decimal('0.00')
-        # ISH: impuesto estatal, solo sobre hospedaje vendido directo. Se
-        # calcula sobre la misma base que el IVA (contraprestación sin IVA),
-        # nunca sobre el IVA, y con la tasa CONGELADA en la cotización —no la
-        # de la configuración actual—: ver `tasa_ish_aplicada`. Con la tasa en
-        # 0 (el default, y el valor de toda cotización anterior al ISH) queda
-        # en cero y el precio final no cambia en nada.
+        # ISH (estatal): solo en reservaciones de Hospedaje anteriores al
+        # retiro (Issue #567), con la tasa que cada una guardó. Se calcula
+        # sobre la contraprestación sin IVA.
         tasa = self.tasa_ish_aplicada or Decimal('0')
         if self.tipo_servicio == 'HOSPEDAJE' and tasa > 0:
             self.impuesto_hospedaje = impuestos.centavos(base * tasa)
@@ -1200,15 +1193,6 @@ class Cotizacion(models.Model):
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
-            # La tasa de ISH se sella al crear la cotización y se puede
-            # re-sellar mientras siga en BORRADOR (para que al encender la
-            # tasa los borradores en curso la tomen). En cuanto la cotización
-            # sale de borrador el precio ya se le presentó al cliente, así que
-            # la tasa queda fija: reguardarla después —editarla en el admin,
-            # moverla a EJECUTADA— no le agrega un impuesto que no traía.
-            if self.tipo_servicio == 'HOSPEDAJE' and (
-                    self._state.adding or self.estado == 'BORRADOR'):
-                self.tasa_ish_aplicada = impuestos.tasa_ish()
             # Un guardado que solo cambia estado/auditoría no debe recalcular
             # precios: `actualizar_item_cotizacion` recotiza la barra con los
             # costos de HOY, y hacerlo al confirmar por pago, al cancelar o al

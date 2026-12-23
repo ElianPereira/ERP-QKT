@@ -1,7 +1,6 @@
 """Depósito en garantía (Issue #318, fase 3).
 
-Reglas del propietario: 10% del precio en Evento, $500 por habitación en
-Hospedaje (más $500 con mascota), nada en Pasadía; se cobra junto con el
+Reglas del propietario: 10% del precio en Evento, nada en Pasadía; se cobra junto con el
 saldo y se devuelve en 7 días naturales tras el servicio. Lo retenido por
 daños es indemnización (sin IVA); lo retenido por tiempo extra o limpieza es
 servicio (con IVA). Las pólizas las genera `contabilidad.signals` al crear

@@ -60,20 +60,16 @@ class ReglaTablaTest(TestCase):
     """El % sale de TABLA_CANCELACION: ninguna cifra se repite en el código."""
 
     def test_cada_tramo_coincide_con_su_fila_de_la_tabla(self):
-        for tipo, clave in (('EVENTO', 'SERVICIO'), ('HOSPEDAJE', 'HOSPEDAJE')):
-            filas = reglas_contrato.TABLA_CANCELACION[clave]
-            for fila, desde in zip(filas, reglas_contrato._DESDE_DIAS[clave]):
-                tramo, pen, reem = reglas_contrato.condicion_cancelacion(tipo, desde)
-                self.assertEqual((tramo, f'{pen}%', f'{reem}%'), fila)
+        for fila, desde in zip(reglas_contrato.TABLA_CANCELACION, reglas_contrato._DESDE_DIAS):
+            tramo, pen, reem = reglas_contrato.condicion_cancelacion(desde)
+            self.assertEqual((tramo, f'{pen}%', f'{reem}%'), fila)
 
     def test_fuerza_mayor_usa_la_ultima_fila(self):
-        self.assertEqual(reglas_contrato.condicion_cancelacion('EVENTO', 1, True)[2], Decimal('100'))
+        self.assertEqual(reglas_contrato.condicion_cancelacion(1, True)[2], Decimal('100'))
 
     def test_limites_de_dias(self):
-        self.assertEqual(reglas_contrato.condicion_cancelacion('EVENTO', 60)[1], Decimal('25'))
-        self.assertEqual(reglas_contrato.condicion_cancelacion('EVENTO', 15)[1], Decimal('100'))
-        self.assertEqual(reglas_contrato.condicion_cancelacion('HOSPEDAJE', 15)[2], Decimal('50'))
-        self.assertEqual(reglas_contrato.condicion_cancelacion('HOSPEDAJE', 6)[2], Decimal('0'))
+        self.assertEqual(reglas_contrato.condicion_cancelacion(60)[1], Decimal('25'))
+        self.assertEqual(reglas_contrato.condicion_cancelacion(15)[1], Decimal('100'))
 
 
 class VerificacionTest(TestCase):
@@ -182,12 +178,6 @@ class AnalisisTest(TestCase):
         _pago(cot, '1000.00')
         s = SolicitudCancelacion.objects.create(cotizacion=cot, tipo='CANCELACION', canal='PORTAL')
         self.assertEqual(Decimal(sc.calcular(cot, s)['reembolso']), Decimal('0.00'))
-
-    def test_hospedaje_reembolsa_porcentaje_de_lo_pagado(self):
-        cot = _cotizacion(dias=10, tipo='HOSPEDAJE', precio='2000.00')
-        _pago(cot, '1000.00')
-        s = SolicitudCancelacion.objects.create(cotizacion=cot, tipo='CANCELACION', canal='PORTAL')
-        self.assertEqual(Decimal(sc.calcular(cot, s)['reembolso']), Decimal('500.00'))
 
     def test_separa_tarjeta_de_lo_que_hay_que_transferir(self):
         cot = _cotizacion(dias=90)

@@ -72,6 +72,7 @@ la pena por mora de los Términos y Condiciones §4.3.
   </ul>
 </div>
 
+{% if cotizacion.tipo_servicio != 'HOSPEDAJE' %}
 <div class="doc-condiciones">
   <h3>Cancelación</h3>
   <ul>
@@ -88,7 +89,6 @@ la pena por mora de los Términos y Condiciones §4.3.
   </tbody>
 </table>
 
-{% if cotizacion.tipo_servicio != 'HOSPEDAJE' %}
 <div class="doc-condiciones">
   <h3>Cambio de fecha</h3>
   <ul>

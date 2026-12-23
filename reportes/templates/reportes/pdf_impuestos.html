@@ -63,7 +63,7 @@
 <table class="doc-tabla">
   <thead><tr><th>Concepto</th><th>Cuenta</th><th class="num col-monto">Monto</th></tr></thead>
   <tbody>
-    <tr><td>ISH causado en el mes{% if ish.tasa %} (tasa {{ ish.tasa }}){% endif %}</td>
+    <tr><td>ISH causado en el mes</td>
       <td class="col-corta">{{ ish.cuenta.codigo_sat|default:"—" }}</td><td class="num">{{ ish.monto|moneda }}</td></tr>
   </tbody>
 </table>

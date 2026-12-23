@@ -298,6 +298,14 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Hospedaje, cierre** (Issue #567; impuestos y precios tocados con aprobación del propietario; migración
+  `comercial.0136`: desactiva tres preguntas frecuentes por texto exacto y dos textos de ayuda; no borra registros). El diagnóstico en
+  producción dio 0 reservaciones vivas, así que se retiraron `diagnosticar_retiro_hospedaje`, la variable `ERP_FISCAL_TASA_ISH` con
+  `tasa_ish()`/`ish_de()`, la tabla de cancelación y el depósito por habitación. `TABLA_CANCELACION` es ahora una sola lista
+  (Evento y Pasadía). **Se conserva a propósito**: el choice `HOSPEDAJE`, `fecha_salida`, `impuesto_hospedaje` y `tasa_ish_aplicada` (el ISH
+  de cada reservación sale de la tasa que guardó, nunca de la configuración), la cuenta 208.04 y `venta_retirada`: los usa el historial.
+  La entrada `TASA_ISH` de la Watchlist queda obsoleta.
+
 - 2026-12-22 — **«2,026» en los años: corregido de raíz** (volvió a salir en Declaraciones; sin migración, sin zonas restringidas).
   `USE_THOUSAND_SEPARATOR` pone comas a **todo** entero en plantillas y en las listas/fichas de solo lectura del admin, y el arreglo del
   2026-08-17 solo cubrió pantallas sueltas. `core_erp/formatos.py` envuelve `formats.number_format` al arrancar (`QktAuthConfig.ready`):

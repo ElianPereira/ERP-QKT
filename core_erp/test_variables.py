@@ -173,7 +173,7 @@ def _arranque(entorno, extra=''):
 LLAVES = [
     'SECRET_KEY', 'DEBUG', 'ALLOWED_HOSTS', 'DEFAULT_FROM_EMAIL', 'SERVER_EMAIL', 'SESSION_COOKIE_AGE',
     'META_WA_KOOXI_TOKEN', 'META_WA_KOOXI_ID', 'META_WA_PLANTILLA_PAGO', 'ANTHROPIC_API_KEY_KOOXI',
-    'OPENPAY_PAGOS_ID', 'OPENPAY_PAGOS_MODO', 'OPENPAY_WEBHOOK_SECRET', 'ERP_FISCAL_TASA_ISH',
+    'OPENPAY_PAGOS_ID', 'OPENPAY_PAGOS_MODO', 'OPENPAY_WEBHOOK_SECRET',
     'ERP_KOOXI_MAX_RESPUESTAS_DIA', 'ERP_KOOXI_NUMEROS_PRUEBA', 'ERP_EMAIL_REMITENTE_PAGOS',
     'ERP_SAT_FIEL_CIFRADO_SECRET', 'ERP_PORTAL_URL', 'ERP_CSP_PUBLICO_ACTIVO', 'JIBBLE_NOMINA_ID',
     'ERP_NOMINA_WEBHOOK_TOKEN',
@@ -189,7 +189,7 @@ PARES = {  # nombre nuevo → (nombre anterior, valor de prueba)
     'ANTHROPIC_API_KEY_KOOXI': ('ANTHROPIC_API_KEY', 'marcador-anthropic'),
     'OPENPAY_PAGOS_ID': ('OPENPAY_MERCHANT_ID', 'marcador-merchant'), 'OPENPAY_PAGOS_MODO': ('OPENPAY_MODE', 'production'),
     'OPENPAY_WEBHOOK_SECRET': ('OPENPAY_WEBHOOK_PASSWORD', 'marcador-webhook'),
-    'ERP_FISCAL_TASA_ISH': ('TASA_ISH', '0.045'), 'ERP_KOOXI_MAX_RESPUESTAS_DIA': ('WA_AGENTE_MAX_RESPUESTAS_DIA', '77'),
+    'ERP_KOOXI_MAX_RESPUESTAS_DIA': ('WA_AGENTE_MAX_RESPUESTAS_DIA', '77'),
     'ERP_KOOXI_NUMEROS_PRUEBA': ('WA_AGENTE_NUMEROS_PRUEBA', '5211,5222'),
     'ERP_SAT_FIEL_CIFRADO_SECRET': ('SAT_FIEL_ENCRYPTION_KEY', 'marcador-sat'), 'ERP_PORTAL_URL': ('PORTAL_URL', 'https://portal.prueba.test'),
     'ERP_CSP_PUBLICO_ACTIVO': ('PUBLIC_CSP_ENABLED', 'False'), 'JIBBLE_NOMINA_ID': ('JIBBLE_CLIENT_ID', 'marcador-jibble'),
@@ -220,7 +220,6 @@ class ArranqueConNombresTest(SimpleTestCase):
         self.assertEqual(a['OPENPAY_PAGOS_ID'], 'marcador-merchant')
         self.assertEqual(a['OPENPAY_PAGOS_MODO'], 'production')
         self.assertEqual(a['OPENPAY_WEBHOOK_SECRET'], 'marcador-webhook')
-        self.assertEqual(a['ERP_FISCAL_TASA_ISH'], '0.045')
         self.assertEqual(a['ERP_KOOXI_MAX_RESPUESTAS_DIA'], 77)
         self.assertEqual(a['ERP_KOOXI_NUMEROS_PRUEBA'], ['5211', '5222'])
         self.assertEqual(a['ERP_SAT_FIEL_CIFRADO_SECRET'], 'marcador-sat')

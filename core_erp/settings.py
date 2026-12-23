@@ -274,16 +274,6 @@ ERP_CONTRATO_AUTOMATICO_ACTIVO = env('ERP_CONTRATO_AUTOMATICO_ACTIVO', default=T
 # el registro está en trámite. Vacío = el contrato sale sin leyenda.
 ERP_PROFECO_REGISTRO_EVENTOS = env('ERP_PROFECO_REGISTRO_EVENTOS', default='')
 
-# --- ISH: Impuesto Sobre Hospedaje (estatal, Yucatán) ---
-# Proporción, no porcentaje: 0.05 = 5%. El default de 0 mantiene el ERP
-# exactamente como estaba (no calcula ni exhibe ISH); definir la variable en
-# Railway es lo único que hace falta para activarlo, sin desplegar.
-#
-# La tasa la confirma el contador: es ley estatal, no federal, y cambia sin
-# que este repo se entere. Aplica al hospedaje vendido directo (Ka'an y
-# Otoch). Ver core_erp/impuestos.py.
-ERP_FISCAL_TASA_ISH = Decimal(env('ERP_FISCAL_TASA_ISH', default='0'))
-
 # Llave Fernet con la que se cifra la e.firma (.key y contraseña) para la descarga
 # masiva del SAT. Sin ella el módulo no guarda ni usa ninguna e.firma.
 ERP_SAT_FIEL_CIFRADO_SECRET = env('ERP_SAT_FIEL_CIFRADO_SECRET', default='')

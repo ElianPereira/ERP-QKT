@@ -1,5 +1,8 @@
 # ISH — Impuesto Sobre Hospedaje
 
+> **Histórico.** Hospedaje se retiró el 22/12/2026 (Issue #567) y la variable `TASA_ISH` ya no existe. Las
+> reservaciones anteriores conservan la tasa con la que se cotizaron (`Cotizacion.tasa_ish_aplicada`).
+
 Qué hace el ERP con el impuesto estatal al hospedaje, qué falta para
 activarlo y qué decisión de negocio queda pendiente.
 

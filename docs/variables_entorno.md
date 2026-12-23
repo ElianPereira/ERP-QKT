@@ -181,7 +181,6 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 
 | Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
 |---|---|---|---|---|---|
-| `ERP_FISCAL_TASA_ISH` | Tasa del Impuesto Sobre Hospedaje como proporción (0.05 = 5%). Debe coincidir en web y Programador. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `TASA_ISH` |
 | `ERP_PROFECO_REGISTRO_EVENTOS` | Número de registro PROFECO del contrato de Evento/Pasadía (vacío = sin leyenda). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `PROFECO_REGISTRO_EVENTOS` |
 | `ERP_CONTRATO_AUTOMATICO_ACTIVO` | Emite el contrato al confirmarse la cotización. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `CONTRATO_AUTOMATICO` |
 | `ERP_CONTRATO_PROPIO_ACTIVO` | Usa los contratos propios (False = modelo PROFECO). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `CONTRATO_PROPIO_ACTIVO` |
