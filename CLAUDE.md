@@ -44,7 +44,7 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
   el registro de Airbnb no pierde nada. Unidad de negocio: QUINTA.
 - **Dominios**: `erp.quintakooxtanil.com` (ERP interno, Railway),
   portal cliente y cotizador en `quintakooxtanil.com/mi-evento/` y `/cotizar/` (Railway; `clientes.` ya no existe en DNS),
-  `quintakooxtanil.com` (landing pública, Cloudflare Pages).
+  `quintakooxtanil.com` (landing pública, la sirve el ERP en Railway; el repo QKT-Pages no está desplegado).
 - **Cuentas bancarias**: dos BBVA Maestra PYME → QUINTA. **«Ingresos»** (la de siempre, `BANCO_PRINCIPAL`, cuenta
   contable 102.02.01) recibe cobros: clientes, Openpay y terminal. **«Egresos»** (terminación 7930, cuenta contable
   102.02.04) paga pauta, suscripciones, proveedores y reembolsos; se fondea con transferencias propias desde la
@@ -305,6 +305,8 @@ salvo que queden obsoletas.
   (Evento y Pasadía). **Se conserva a propósito**: el choice `HOSPEDAJE`, `fecha_salida`, `impuesto_hospedaje` y `tasa_ish_aplicada` (el ISH
   de cada reservación sale de la tasa que guardó, nunca de la configuración), la cuenta 208.04 y `venta_retirada`: los usa el historial.
   La entrada `TASA_ISH` de la Watchlist queda obsoleta.
+  Después: `comercial.0137` desactiva también la pregunta que comparaba camas y vista de Ka'an y Otoch, y se borró
+  `ERP_FISCAL_TASA_ISH` de Railway (`web` y Programador; valía 0.045).
 
 - 2026-12-22 — **«2,026» en los años: corregido de raíz** (volvió a salir en Declaraciones; sin migración, sin zonas restringidas).
   `USE_THOUSAND_SEPARATOR` pone comas a **todo** entero en plantillas y en las listas/fichas de solo lectura del admin, y el arreglo del

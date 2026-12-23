@@ -23,6 +23,7 @@ from core_erp.test_utils import login_superuser_con_totp
 
 migracion = importlib.import_module('comercial.migrations.0135_retiro_hospedaje')
 cierre = importlib.import_module('comercial.migrations.0136_hospedaje_cierre')
+faq_habitaciones = importlib.import_module('comercial.migrations.0137_faq_habitaciones')
 
 
 def _habitacion():
@@ -162,3 +163,11 @@ class MigracionTest(TestCase):
         cierre.desactivar(apps, None)
         self.assertEqual(PreguntaFrecuente.objects.filter(activo=True).count(), antes - 3)
         self.assertFalse(PreguntaFrecuente.objects.filter(pregunta__in=cierre.PREGUNTAS, activo=True).exists())
+
+    def test_la_comparacion_de_habitaciones_se_desactiva_sin_borrarse(self):
+        faq = PreguntaFrecuente.objects.create(pregunta=faq_habitaciones.PREGUNTA, respuesta='Igual.', activo=True)
+        antes = PreguntaFrecuente.objects.filter(activo=True).count()
+        faq_habitaciones.desactivar(apps, None)
+        faq.refresh_from_db()
+        self.assertFalse(faq.activo)
+        self.assertEqual(PreguntaFrecuente.objects.filter(activo=True).count(), antes - 1)
