@@ -299,6 +299,14 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Se retiran Espacios, Ocupación y Personal** (pedido del propietario; sin zonas restringidas; migración `comercial.0138`, **solo
+  estado: no toca tablas**). La Quinta se renta completa, así que nadie reservaba áreas por hora, y el personal del día lo cubren Responsables,
+  equipo de apoyo y tareas; solo alimentaban el calendario. La migración deja en el log del deploy cuántos registros hay. **Paso 2, pendiente**:
+  revisar ese conteo y borrar en otro deploy las tablas `comercial_asignacionespacio`, `comercial_asignacionpersonal` y `comercial_espacio` con sus
+  ContentType/Permission; hasta entonces, borrar una cotización o un empleado con asignaciones viejas falla en Postgres. `EspacioLanding` (sitio
+  público) es otra cosa y se queda. **«Órdenes» (`AccionWhatsApp`) no se puede quitar sola**: guarda la propuesta, su botón de un solo uso y su
+  vencimiento; sin la tabla Dirección no puede ordenar descuentos, reembolsos, devoluciones ni bloqueos por WhatsApp.
+
 - 2026-12-23 — **Íconos del menú sin repetir** (pedido del propietario; sin migración, sin zonas restringidas). Declaraciones (`fa-landmark`) y
   Bancos (`fa-university`) tenían nombre distinto pero el mismo edificio, y otros 24 íconos se usaban en dos o más apartados. Ahora cada app,
   apartado, grupo y enlace lleva el suyo (Bancos = edificio, Declaraciones = %), y los títulos de sus pantallas y el Centro de reportes

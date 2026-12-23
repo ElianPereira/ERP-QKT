@@ -50,8 +50,6 @@ from .admin_filtros import (
 from .choices import PosicionLanding
 from .models import (
     AccionWhatsApp,
-    AsignacionEspacio,
-    AsignacionPersonal,
     BloqueoFecha,
     Cliente,
     ComponenteProducto,
@@ -61,7 +59,6 @@ from .models import (
     Cotizacion,
     Descuento,
     DescuentoAplicado,
-    Espacio,
     EspacioLanding,
     Gasto,
     GuiaTipoServicio,
@@ -2138,47 +2135,6 @@ class RecordatorioPagoAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request): return False
     def has_delete_permission(self, request, obj=None): return False
-
-
-
-# ==========================================
-# ADMIN: ESPACIOS Y ASIGNACIONES (Fase 4)
-# ==========================================
-@admin.register(Espacio)
-class EspacioAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'tipo', 'capacidad_max', 'activo')
-    list_filter = ('tipo', 'activo')
-    search_fields = ('nombre', 'descripcion')
-
-
-class AsignacionEspacioInline(admin.TabularInline):
-    model = AsignacionEspacio
-    extra = 0
-    fields = ('espacio', 'fecha', 'hora_inicio', 'hora_fin', 'notas')
-
-
-class AsignacionPersonalInline(admin.TabularInline):
-    model = AsignacionPersonal
-    extra = 0
-    fields = ('empleado', 'rol', 'fecha', 'hora_inicio', 'hora_fin', 'notas')
-
-
-@admin.register(AsignacionEspacio)
-class AsignacionEspacioAdmin(admin.ModelAdmin):
-    list_display = ('espacio', 'cotizacion', 'fecha', 'hora_inicio', 'hora_fin')
-    list_filter = ('espacio', filtro_periodo('fecha', 'Fecha'))
-    search_fields = ('cotizacion__nombre_evento', 'cotizacion__cliente__nombre', 'espacio__nombre')
-    date_hierarchy = 'fecha'
-    autocomplete_fields = ('cotizacion',)
-
-
-@admin.register(AsignacionPersonal)
-class AsignacionPersonalAdmin(admin.ModelAdmin):
-    list_display = ('empleado', 'rol', 'cotizacion', 'fecha', 'hora_inicio', 'hora_fin')
-    list_filter = ('rol', filtro_periodo('fecha', 'Fecha'))
-    search_fields = ('empleado__nombre', 'cotizacion__nombre_evento', 'cotizacion__cliente__nombre')
-    date_hierarchy = 'fecha'
-    autocomplete_fields = ('cotizacion',)
 
 
 @admin.register(BloqueoFecha)
