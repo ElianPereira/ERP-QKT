@@ -472,24 +472,24 @@ class CspTest(TestCase):
         self.assertNotIn('facebook', PUBLIC_CSP)
 
 
-class AvisoV27Test(TestCase):
-    """Aviso v2.7 (aprobado por el abogado, 06/11/2026): cubre Pixel, conversiones a Meta y Google y se publica."""
-    RUTA = Path(legal.__file__).parent / 'documentos_iniciales' / 'aviso_privacidad_v2.7.md'
+class AvisoVigenteTest(TestCase):
+    """Aviso v2.8 (aprobado por el abogado): conserva lo del Pixel y las conversiones a Meta y Google de la v2.7."""
+    RUTA = Path(legal.__file__).parent / 'documentos_iniciales' / 'aviso_privacidad_v2.8.md'
 
     def test_cubre_meta_google_y_retencion_sin_marcadores(self):
         texto = self.RUTA.read_text(encoding='utf-8')
         for frase in ('Pixel de Meta', 'remarketing', 'solo se activan si usted las acepta', 'hash', '1 año',
-                      'Versión 2.7', 'Google', 'gclid', '6 de noviembre de 2026'):
+                      'Versión 2.8', 'Google', 'gclid', '23 de diciembre de 2026'):
             self.assertIn(frase, texto, frase)
         self.assertFalse(MARCADORES_SIN_RESOLVER.findall(texto))
 
     def test_se_puede_publicar(self):
         contenido = self.RUTA.read_text(encoding='utf-8')
-        doc = DocumentoLegal.objects.create(tipo=TipoDocumento.AVISO_PRIVACIDAD, version='2.7', titulo='Aviso',
+        doc = DocumentoLegal.objects.create(tipo=TipoDocumento.AVISO_PRIVACIDAD, version='2.8', titulo='Aviso',
                                             contenido_md=contenido, vigente_desde=date.today(), vigente=True)
         self.assertFalse(doc.marcadores_pendientes())
 
     def test_el_seed_apunta_a_la_version_nueva(self):
-        self.assertIn('aviso_privacidad_v2.7.md', DOCUMENTOS)
-        self.assertNotIn('aviso_privacidad_v2.6.md', DOCUMENTOS)
-        self.assertIn('aviso_simplificado_v2.1.md', DOCUMENTOS)
+        self.assertIn('aviso_privacidad_v2.8.md', DOCUMENTOS)
+        self.assertNotIn('aviso_privacidad_v2.7.md', DOCUMENTOS)
+        self.assertIn('aviso_simplificado_v2.2.md', DOCUMENTOS)

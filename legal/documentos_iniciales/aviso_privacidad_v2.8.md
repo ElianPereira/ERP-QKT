@@ -1,6 +1,6 @@
 # AVISO DE PRIVACIDAD INTEGRAL
 
-**Versión 2.8 — Vigente a partir del [CONFIRMAR: fecha de vigencia]**
+**Versión 2.8 — Vigente a partir del 23 de diciembre de 2026**
 *Sustituye a la versión 2.7 del 6 de noviembre de 2026.*
 
 ---

@@ -1,6 +1,6 @@
 # REGLAMENTO INTERNO
 
-**Versión 1.5 — Vigente a partir del [CONFIRMAR: fecha de vigencia]**
+**Versión 1.5 — Vigente a partir del 23 de diciembre de 2026**
 *Sustituye a la versión 1.4 del 7 de octubre de 2026.*
 
 ---
