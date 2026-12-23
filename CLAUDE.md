@@ -300,7 +300,7 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
-  restringidas; migración `comercial.0139`; la tabla se borra en un segundo deploy). **Anticipo**: fuente única
+  restringidas; migraciones `comercial.0139` y `0141`, esta última borra la tabla). **Anticipo**: fuente única
   `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes
   una constante movía solo las dos últimas. **Costos de la barra**: `CostosBarra`, una sola fila oculta del menú (botón «Costos» en la
   lista «Barra»; Ventas la consulta, solo Dirección la cambia), con lo que había en Constantes (hielo $88) y lo que estaba fijo en el
