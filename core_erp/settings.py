@@ -125,7 +125,10 @@ ERP_CSP_PORTAL_ACTIVO = env('ERP_CSP_PORTAL_ACTIVO', default=False, cast=bool)
 ERP_CSP_ADMIN_ACTIVO = env('ERP_CSP_ADMIN_ACTIVO', default=False, cast=bool)
 
 MIDDLEWARE = [
-    # Primero de todos: cubre el log de cualquier middleware/vista/señal
+    # Contesta /salud/ antes que nada: Railway la pide por HTTP plano y con su
+    # propio Host, que SecurityMiddleware y ALLOWED_HOSTS rechazarían.
+    'core_erp.middleware.SaludMiddleware',
+    # Primero de los que registran: cubre el log de cualquier middleware/vista/señal
     # posterior con el mismo correlation ID, incluido el de SecurityMiddleware.
     'core_erp.middleware.CorrelationIdMiddleware',
     # Ve la respuesta final (cookies y Vary de sesión/CSRF) antes de marcarla

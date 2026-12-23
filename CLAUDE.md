@@ -298,6 +298,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Publicar sin corte** (sin migración, sin zonas restringidas). Cada deploy daba ~15 s de 502: Railway apagaba la
+  versión anterior al arrancar el contenedor, antes de que `migrate` + seed + grupos terminaran y gunicorn abriera el puerto.
+  `SaludMiddleware` contesta `/salud/` antes que todo (sin base, sin HTTPS ni `ALLOWED_HOSTS`, que siguen igual para el resto) y el
+  servicio `web` la usa como *healthcheck* (300 s), con 20 s de traslape y 30 s de drenado. Vive en la configuración del servicio y
+  **no en `railway.json`**: ese archivo lo lee también Programador, que es un cron y fallaría. Una migración que borre o renombre
+  columnas va en dos deploys: la versión anterior sigue atendiendo mientras corre.
+
 - 2026-12-23 — **Hospedaje, cierre** (Issue #567; impuestos y precios tocados con aprobación del propietario; migración
   `comercial.0136`: desactiva tres preguntas frecuentes por texto exacto y dos textos de ayuda; no borra registros). El diagnóstico en
   producción dio 0 reservaciones vivas, así que se retiraron `diagnosticar_retiro_hospedaje`, la variable `ERP_FISCAL_TASA_ISH` con
