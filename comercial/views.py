@@ -186,12 +186,13 @@ def _agregar_a_lista(lista, seccion, item_nombre, cantidad, unidad, nota='', pro
 
 
 def generar_lista_compras_barra(cotizacion):
-    calc = CalculadoraBarraService(cotizacion)
+    calc = CalculadoraBarraService(cotizacion, contratada=True)
     datos = calc.calcular()
     if not datos:
         return {}
 
     lista_compras = {}
+    contratada = cotizacion.barra_contratada()
 
     if datos['cervezas_unidades'] > 0:
         p = _obtener_item_plantilla('CERVEZA') or _fallback_item('Cerveza Nacional (Caguama)')
@@ -261,7 +262,7 @@ def generar_lista_compras_barra(cotizacion):
     p = _obtener_item_plantilla('HIELO') or _fallback_item('Hielo (Bolsa 20kg)')
     _agregar_a_lista(lista_compras, 'Abarrotes y Consumibles', p['nombre'], datos['bolsas_hielo_20kg'], 'Bolsas', nota=datos['hielo_info'], proveedor=p['proveedor'], costo_unitario=p['costo_unitario'])
 
-    if cotizacion.incluye_cocteleria_basica:
+    if 'incluye_cocteleria_basica' in contratada:
         for cat, fallback, cant_calc, unidad in [
             ('LIMON', 'Limón Persa', math.ceil(cotizacion.num_personas / 8), 'Kg'),
             ('HIERBABUENA', 'Hierbabuena', math.ceil(cotizacion.num_personas / 15), 'Manojos'),
@@ -271,7 +272,7 @@ def generar_lista_compras_barra(cotizacion):
             seccion = 'Frutas y Verduras' if cat in ('LIMON', 'HIERBABUENA') else 'Abarrotes y Consumibles'
             _agregar_a_lista(lista_compras, seccion, p['nombre'], cant_calc, unidad, proveedor=p['proveedor'], costo_unitario=p['costo_unitario'])
 
-    if cotizacion.incluye_cocteleria_premium:
+    if 'incluye_cocteleria_premium' in contratada:
         for cat, fallback, cant_calc, unidad in [
             ('FRUTOS_ROJOS', 'Frutos Rojos', math.ceil(cotizacion.num_personas / 20), 'Bolsas'),
             ('CAFE', 'Café Espresso', 1, 'Kg'),

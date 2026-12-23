@@ -197,8 +197,11 @@ class CalculadoraBarraService:
     separando la lógica de negocio del modelo de base de datos.
     """
 
-    def __init__(self, cotizacion):
+    def __init__(self, cotizacion, contratada=False):
+        """`contratada=True` calcula lo que hay que surtir: también la barra vendida como producto.
+        El default (solo casillas) es el que fija el precio de «Servicio de Barra»."""
         self.cot = cotizacion
+        self.contratada = contratada
 
     @staticmethod
     def _get_costo(insumo, costo_base):
@@ -210,14 +213,12 @@ class CalculadoraBarraService:
 
     def calcular(self):
         c = self.cot
-        checks = {
-            'refrescos': c.incluye_refrescos,
-            'cerveza': c.incluye_cerveza,
-            'nacional': c.incluye_licor_nacional,
-            'premium': c.incluye_licor_premium,
-            'coctel_base': c.incluye_cocteleria_basica,
-            'coctel_prem': c.incluye_cocteleria_premium
-        }
+        por_producto = c.barra_por_productos() if self.contratada else set()
+        checks = {clave: getattr(c, campo) or campo in por_producto for clave, campo in (
+            ('refrescos', 'incluye_refrescos'), ('cerveza', 'incluye_cerveza'),
+            ('nacional', 'incluye_licor_nacional'), ('premium', 'incluye_licor_premium'),
+            ('coctel_base', 'incluye_cocteleria_basica'), ('coctel_prem', 'incluye_cocteleria_premium'),
+        )}
 
         if not any(checks.values()) or c.num_personas <= 0:
             return None

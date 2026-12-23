@@ -125,6 +125,87 @@
         document.querySelectorAll('details.qkt-menu[open]').forEach(function (d) { d.removeAttribute('open'); });
     });
 
+    // Ayudas «?»: un solo globo para toda la página. Clic o toque lo deja fijo;
+    // con mouse o teclado se muestra al pasar o enfocar. Esc o tocar fuera lo cierra.
+    // Cualquier botón con data-qkt-ayuda="texto" lo usa.
+    var globo = null, botonAyuda = null, ayudaFija = false;
+
+    function cerrarAyuda() {
+        if (!botonAyuda) return;
+        globo.hidden = true;
+        botonAyuda.setAttribute('aria-expanded', 'false');
+        botonAyuda.removeAttribute('aria-describedby');
+        botonAyuda = null;
+        ayudaFija = false;
+    }
+
+    function abrirAyuda(boton) {
+        if (botonAyuda === boton) return;
+        cerrarAyuda();
+        if (!globo) {
+            globo = document.createElement('div');
+            globo.className = 'qkt-ayuda-globo';
+            globo.id = 'qkt-ayuda-globo';
+            globo.setAttribute('role', 'tooltip');
+            document.body.appendChild(globo);
+        }
+        globo.textContent = boton.getAttribute('data-qkt-ayuda');
+        globo.hidden = false;
+        botonAyuda = boton;
+        boton.setAttribute('aria-expanded', 'true');
+        boton.setAttribute('aria-describedby', globo.id);
+        var r = boton.getBoundingClientRect();
+        var ancho = document.documentElement.clientWidth;
+        globo.style.left = Math.max(12, Math.min(r.left - 12, ancho - globo.offsetWidth - 12)) + 'px';
+        var abajo = r.bottom + 8;
+        globo.style.top = (abajo + globo.offsetHeight > window.innerHeight - 8
+            ? Math.max(8, r.top - 8 - globo.offsetHeight) : abajo) + 'px';
+    }
+
+    function deAyuda(e) { return e.target.closest && e.target.closest('[data-qkt-ayuda]'); }
+
+    document.addEventListener('click', function (e) {
+        var boton = deAyuda(e);
+        if (!boton) return;
+        e.preventDefault();
+        e.stopPropagation();  // dentro de un encabezado o etiqueta no debe activar nada más
+        if (botonAyuda === boton && ayudaFija) { cerrarAyuda(); return; }
+        abrirAyuda(boton);
+        ayudaFija = true;
+    }, true);
+    document.addEventListener('pointerdown', function (e) {
+        if (botonAyuda && !deAyuda(e) && !globo.contains(e.target)) cerrarAyuda();
+    });
+    document.addEventListener('pointerover', function (e) {
+        if (e.pointerType !== 'mouse' || ayudaFija) return;
+        var boton = deAyuda(e);
+        if (boton) abrirAyuda(boton); else if (globo && !globo.contains(e.target)) cerrarAyuda();
+    });
+    document.addEventListener('focusin', function (e) {
+        var boton = deAyuda(e);
+        if (boton && boton.matches(':focus-visible')) abrirAyuda(boton);
+        else if (!boton) cerrarAyuda();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarAyuda(); });
+    window.addEventListener('scroll', cerrarAyuda, true);
+
+    // Encabezados de tablas de captura (conceptos, pagos…): Jazzmin pinta su propio
+    // ícono con `title`, que no se puede leer en un celular.
+    function convertirAyudasDeTabla() {
+        document.querySelectorAll('img.help-tooltip').forEach(function (img) {
+            var boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'qkt-ayuda';
+            boton.setAttribute('data-qkt-ayuda', img.title);
+            boton.setAttribute('aria-label', 'Ayuda: ' + img.closest('th').textContent.trim());
+            boton.setAttribute('aria-expanded', 'false');
+            boton.innerHTML = '<i class="fas fa-question" aria-hidden="true"></i>';
+            img.replaceWith(boton);
+        });
+    }
+    // El script va con `defer`: el documento ya está completo.
+    convertirAyudasDeTabla();
+
     // Zona de carga de archivos: cuenta los elegidos y acepta soltarlos encima
     function contarArchivos(input) {
         var zona = input.closest('.qkt-zona-carga');

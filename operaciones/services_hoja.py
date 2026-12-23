@@ -34,11 +34,6 @@ SERVICIOS_OPERABLES = ('EVENTO', 'PASADIA', 'ARRENDAMIENTO', 'HOSPEDAJE')
 HORA_EN_BLANCO = '____'
 CENTAVOS = Decimal('0.01')
 
-_FLAGS_BARRA = (
-    'incluye_refrescos', 'incluye_cerveza', 'incluye_licor_nacional',
-    'incluye_licor_premium', 'incluye_cocteleria_basica', 'incluye_cocteleria_premium',
-)
-
 CHECKLIST_CIERRE = (
     'Apagar el equipo de sonido al concluir el horario contratado',
     'Cerrar la barra y registrar lo que regresó',
@@ -105,15 +100,25 @@ def _insumos_barra(cotizacion):
 
 
 def _barra(cotizacion):
-    modelo = type(cotizacion)
-    incluye = [str(modelo._meta.get_field(f).verbose_name) for f in _FLAGS_BARRA if getattr(cotizacion, f)]
-    if not incluye:
+    from comercial.models import Producto
+    from comercial.services import CalculadoraBarraService
+
+    contratada = cotizacion.barra_contratada()
+    if not contratada:
         return None
+    modelo = type(cotizacion)
+    incluye = [str(modelo._meta.get_field(f).verbose_name)
+               for f in Producto.COMPONENTES_BARRA.values() if f in contratada]
+    datos = CalculadoraBarraService(cotizacion, contratada=True).calcular() or {}
+
+    def _personal(insumo, cuantos):
+        return insumo.nombre if insumo else (f'{cuantos} (por asignar)' if cuantos else '')
+
     return {
         'incluye': incluye,
         'horas': cotizacion.horas_servicio,
-        'barman': cotizacion.insumo_barman.nombre if cotizacion.insumo_barman else '',
-        'auxiliar': cotizacion.insumo_auxiliar.nombre if cotizacion.insumo_auxiliar else '',
+        'barman': _personal(cotizacion.insumo_barman, datos.get('num_barmans')),
+        'auxiliar': _personal(cotizacion.insumo_auxiliar, datos.get('num_auxiliares')),
         'insumos': _insumos_barra(cotizacion),
     }
 

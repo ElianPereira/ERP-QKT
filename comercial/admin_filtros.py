@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from django.contrib import admin
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Case, F, IntegerField, Q, When
+from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.utils import timezone
 
 from .models import Cotizacion
@@ -129,10 +129,14 @@ class PaqueteBarraFilter(admin.SimpleListFilter):
         rango = self.RANGOS.get(self.value())
         if not rango:
             return queryset
-        suma = sum(
-            (Case(When(**{c: True}, then=1), default=0, output_field=IntegerField()) for c in CAMPOS_BARRA[1:]),
-            Case(When(**{CAMPOS_BARRA[0]: True}, then=1), default=0, output_field=IntegerField()),
-        )
+        from .models import ItemCotizacion, Producto
+
+        def contratado(clave, campo):
+            # Marcada como casilla o vendida como producto (web, Kooxi, admin).
+            vendido = ItemCotizacion.objects.filter(cotizacion=OuterRef('pk'), producto__componente_barra=clave)
+            return Case(When(Q(**{campo: True}) | Exists(vendido), then=1), default=0, output_field=IntegerField())
+
+        suma = sum((contratado(k, c) for k, c in Producto.COMPONENTES_BARRA.items()), Value(0))
         return queryset.annotate(_n_barra=suma).filter(_n_barra__range=rango)
 
 

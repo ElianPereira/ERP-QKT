@@ -50,7 +50,8 @@ from .reglas_eventos import (
     DESCRIPCION_NIVEL_PASADIA,
     MAX_PERSONAS_EVENTO,
     MAX_PERSONAS_PASADIA,
-    MIN_PERSONAS_PERSONALIZADO_EVENTO,
+    MIN_PERSONAS_EVENTO,
+    MIN_PERSONAS_PAQUETE_EVENTO,
 )
 from .roles_cotizador import normalizar as _normalizar
 from .services_descuentos import ContextoDescuento, DescuentoService
@@ -144,7 +145,7 @@ def _redondear_personas(n, servicio=''):
     # para los tramos de precio por 10 personas de Evento, que no aplican aquí).
     if servicio == 'PASADIA':
         return min(int(n), MAX_PERSONAS_PASADIA)
-    return max(20, math.ceil(int(n) / 10) * 10)
+    return max(MIN_PERSONAS_EVENTO, math.ceil(int(n) / 10) * 10)
 
 
 # ─── Vistas ──────────────────────────────────────────────────────────────────────────────
@@ -327,15 +328,12 @@ def crear_cotizacion_solicitud(data, *, origen_cliente, registrar_consentimiento
             "Escríbenos si necesitas algo distinto y lo vemos contigo."
         ])
 
-    # "Arma tu propio evento" (catálogo abierto) solo a partir de
-    # MIN_PERSONAS_PERSONALIZADO_EVENTO personas — pedido del propietario.
-    # `paquete_id` vacío es la misma señal que usa `_lineas_cotizador()` para
-    # distinguir el camino personalizado del de paquete cerrado.
-    if (servicio == 'EVENTO' and not data.get('paquete_id')
-            and num_raw < MIN_PERSONAS_PERSONALIZADO_EVENTO):
+    if servicio == 'EVENTO' and num_raw < MIN_PERSONAS_EVENTO:
+        raise SolicitudInvalida([f'Los eventos son a partir de {MIN_PERSONAS_EVENTO} personas.'])
+    if servicio == 'EVENTO' and data.get('paquete_id') and num_raw < MIN_PERSONAS_PAQUETE_EVENTO:
         raise SolicitudInvalida([
-            f'"Arma tu propio evento" está disponible a partir de '
-            f'{MIN_PERSONAS_PERSONALIZADO_EVENTO} personas. Con menos, elige uno de nuestros paquetes.'
+            f'Los paquetes son a partir de {MIN_PERSONAS_PAQUETE_EVENTO} personas. '
+            'Con menos, elige "Arma tu propio evento".'
         ])
 
     # ── Disponibilidad de fecha ────────────────────────────────────────────────────────────
@@ -656,6 +654,9 @@ def api_productos_cotizador(request):
     # el propietario las recategoriza.
     ORDEN_GRUPOS = ['MOBILIARIO', 'ALIMENTOS', 'BEBIDAS', 'SERVICIOS', 'EXTRAS', 'OTRO']
 
+    # Import local: services_catalogo importa los horarios de este módulo.
+    from .services_catalogo import precio_publico, unidad
+
     grupos_dict = {}
     for p in productos:
         clave = p.grupo_cotizador or 'OTRO'
@@ -679,9 +680,11 @@ def api_productos_cotizador(request):
             'cantidad_por_persona': p.cantidad_por_persona,
             'factor_personas': p.factor_personas,
             'requiere_licor': p.requiere_licor,
-            'es_base_licor': p.nombre in ('Licores Nacionales', 'Licores Premium'),
-            'requiere_refrescos': p.nombre in ('Licores Nacionales', 'Licores Premium') or p.requiere_licor,
-            'es_base_refrescos': p.nombre in ('Refrescos y Mezcladores',),
+            'es_base_licor': p.componente_barra in Producto.LICORES_BASE,
+            'requiere_refrescos': p.componente_barra in Producto.LICORES_BASE or p.requiere_licor,
+            'es_base_refrescos': p.componente_barra == 'REFRESCOS',
+            # Mismo precio y unidad que el catálogo; el total lo calcula siempre el servidor.
+            'precio_texto': f'${precio_publico(p):,.2f} {unidad(p, servicio)}' if precio_publico(p) > 0 else '',
         })
 
     grupos_ordenados = sorted(
@@ -726,9 +729,7 @@ def _lineas_paquete(paquete, num_personas, horas_evento):
     La usan `_lineas_cotizador` y la vitrina `api_paquetes_evento`, para que
     el precio exhibido y el cobrado sean el mismo.
     """
-    qty_paquete = 1
-    if paquete.cantidad_por_persona and paquete.factor_personas > 0:
-        qty_paquete = math.ceil(num_personas / paquete.factor_personas)
+    qty_paquete = paquete.cantidad_para(num_personas)
     lineas = [(paquete, qty_paquete, f"{paquete.nombre} ({num_personas} Pax, {horas_evento}hrs)")]
     fijos = (paquete.productos_incluidos.filter(fijo_por_evento=True)
              .select_related('producto_hijo').order_by('id'))
@@ -829,11 +830,8 @@ def _lineas_cotizador(*, servicio, paquete_id, extras_ids, num_personas, horas_e
         for prod in Producto.objects.filter(
             id__in=extras_ids, visible_cotizador=True, rol_cotizador='',
         ).exclude(es_paquete=True):
-            qty = 1
-            if prod.cantidad_por_persona and prod.factor_personas > 0:
-                qty = math.ceil(num_personas / prod.factor_personas)
             desc = f"{prod.nombre} ({num_personas} Pax)" if prod.cantidad_por_persona else None
-            lineas.append((prod, qty, desc))
+            lineas.append((prod, prod.cantidad_para(num_personas), desc))
 
     return lineas
 
@@ -936,10 +934,10 @@ def estimar_total(*, servicio, num_personas=50, horas_evento=HORAS_BASE_EVENTO, 
     if tipo_ev not in dict(TIPO_EVENTO_CHOICES):
         tipo_ev = 'Evento General'
 
-    # Mismo tope que `cotizador_enviar`: el total exhibido no debe insinuar un
-    # aforo que la solicitud real va a rechazar.
+    # Mismo tramo y tope que la solicitud real: si aquí no se subiera al bloque
+    # de 10, el total exhibido podría quedar por debajo del cobrado.
     if servicio == 'EVENTO':
-        num_personas = min(num_personas, MAX_PERSONAS_EVENTO)
+        num_personas = min(_redondear_personas(num_personas), MAX_PERSONAS_EVENTO)
 
     lineas = _lineas_cotizador(
         servicio=servicio,

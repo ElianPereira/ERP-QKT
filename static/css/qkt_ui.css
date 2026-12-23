@@ -654,6 +654,59 @@ body.change-list #changelist .card-body.table-responsive { padding: 0 !important
 .qkt-campo--chico > select,
 .qkt-campo--chico > input { max-width: 12em; }
 .qkt-campo__ayuda { font-size: 13px; line-height: 1.5; color: var(--ui-text-3); }
+/* «?» junto a la etiqueta: abre un globo con la explicación (qkt_ui.js) */
+.qkt-ayuda {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    padding: 0;
+    border: 1px solid var(--ui-text-3) !important;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ui-text-2);
+    font-size: 10px;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: help;
+}
+/* Área de toque de 44 px sin agrandar el dibujo */
+.qkt-ayuda::after { content: ""; position: absolute; inset: -13px; }
+.qkt-ayuda:hover,
+.qkt-ayuda:focus-visible,
+.qkt-ayuda[aria-expanded="true"] {
+    border-color: var(--ui-green-text) !important;
+    background: var(--ui-green);
+    color: #fff;
+    outline: none;
+}
+.qkt-ayuda-globo {
+    position: fixed;
+    z-index: 1100;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 24px));
+    padding: 10px 12px;
+    border: 1px solid var(--ui-line) !important;
+    border-radius: var(--ui-r-md);
+    background: var(--ui-surface-2);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+    color: var(--ui-text);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    white-space: normal;
+}
+/* Conceptos de la cotización: que producto, cantidad e importe quepan sin deslizar */
+#items-group td .select2-container { width: 190px !important; }
+#items-group td.field-descripcion input { width: 170px; }
+#items-group td.field-insumo input { width: 60px; }
+#items-group td.field-cantidad input { width: 90px; }
+#items-group td.field-precio_unitario input { width: 105px; }
+#items-group th,
+#items-group td { padding-left: 6px; padding-right: 6px; }
 /* Controles sin .form-control (formularios de Django, filtros de reportes) */
 .qkt-campo > input:not([type="checkbox"]):not([type="radio"]):not(.form-control),
 .qkt-campo > select:not(.form-control) { height: var(--ui-h-md); padding: 0 10px; border-radius: var(--ui-r-sm); }
