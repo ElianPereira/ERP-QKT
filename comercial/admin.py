@@ -85,9 +85,11 @@ from .models import (
     TestimonioLanding,
     TipoEvento,
 )
+from .reglas_eventos import ROLES_RETIRADOS
 from .services import CalculadoraBarraService
-from .services_catalogo import unidad
+from .services_catalogo import unidad_de_cobro
 from .services_consentimiento import clientes_con_aceptacion_vigente, tiene_aceptacion_vigente
+from .services_costos import resumen_costo
 from .widgets import TimeSlotWidget
 
 logger = logging.getLogger(__name__)
@@ -416,14 +418,15 @@ class ProductoAdmin(admin.ModelAdmin):
     form = ProductoAdminForm
     inlines = [ComponenteInline, ProductoPaqueteInline]
     list_display = ('miniatura', 'nombre', 'badge_grupo', 'costo_display',
-                    'precio_iva_display', 'cobro_display', 'badge_cotizador', 'badge_paquete')
+                    'precio_iva_display', 'ganancia_display', 'cobro_display', 'badge_cotizador', 'badge_paquete')
     list_filter = (('grupo_cotizador', con_titulo('Grupo')), ('visible_cotizador', con_titulo('Visible en cotizador')),
                    ServicioProductoFilter, ('es_paquete', con_titulo('Tipo')),
                    ('rol_cotizador', con_titulo('Rol en el cotizador')), ('requiere_licor', con_titulo('Requiere licor')))
     search_fields = ('nombre',)
     search_help_text = 'Nombre del producto'
     ordering = ('grupo_cotizador', 'orden_cotizador', 'nombre')
-    readonly_fields = ('precio_con_iva_form', 'ejemplo_cobro')
+    readonly_fields = ('precio_con_iva_form', 'ejemplo_cobro', 'ganancia_form')
+    list_select_related = ('proveedor',)
     fieldsets = (
         (None, {
             'fields': ('nombre', 'descripcion_corta', 'descripcion', 'imagen_promocional'),
@@ -432,6 +435,10 @@ class ProductoAdmin(admin.ModelAdmin):
             'fields': ('precio_venta_fijo', 'cantidad_por_persona', 'factor_personas', 'ejemplo_cobro',
                        'margen_ganancia', 'precio_con_iva_form'),
             'description': 'Cuánto paga el cliente y por qué se multiplica.',
+        }),
+        ('Cuánto te cuesta', {
+            'fields': ('origen', 'proveedor', 'costo_unidad', 'costo_con_factura', 'ganancia_form'),
+            'description': 'Solo lo ve la Dirección. Para llenar varios productos a la vez usa Eventos → Costos.',
         }),
         ('Dónde se ofrece', {
             'fields': ('visible_cotizador', 'cotizador_evento', 'cotizador_pasadia', 'grupo_cotizador',
@@ -448,16 +455,19 @@ class ProductoAdmin(admin.ModelAdmin):
         queryset, repetidos = super().get_search_results(request, queryset, search_term)
         if request.path.endswith('/autocomplete/'):
             # Al cotizar no se ofrece lo que ya no se vende (Issue #567).
-            queryset = queryset.exclude(rol_cotizador__in=(
-                'HABITACION_HOSPEDAJE', 'PERSONA_EXTRA_HOSPEDAJE', 'BASE_PASADIA'))
+            queryset = queryset.exclude(rol_cotizador__in=ROLES_RETIRADOS)
         return queryset, repetidos
 
     def get_list_display(self, request):
         columnas = super().get_list_display(request)
-        return [c for c in columnas if c != 'costo_display'] if es_vendedor(request.user) else columnas
+        if request.user.is_superuser:
+            return columnas
+        return [c for c in columnas if c not in ('costo_display', 'ganancia_display')]
 
     def get_fieldsets(self, request, obj=None):
         conjuntos = super().get_fieldsets(request, obj)
+        if not request.user.is_superuser:
+            conjuntos = [c for c in conjuntos if 'costo_unidad' not in c[1]['fields']]
         if not es_vendedor(request.user):
             return conjuntos
         return [(titulo, {**opc, 'fields': tuple(c for c in opc['fields'] if c != 'margen_ganancia')})
@@ -481,7 +491,27 @@ class ProductoAdmin(admin.ModelAdmin):
 
     @admin.display(description='Costo (sin IVA)')
     def costo_display(self, obj):
-        return ui.monto(obj.calcular_costo())
+        costo = obj.costo_real()
+        return ui.badge('Falta', ui.ALERTA) if costo is None else ui.monto(costo)
+
+    @admin.display(description='Te queda')
+    def ganancia_display(self, obj):
+        r = resumen_costo(obj)
+        if r['ganancia'] is None:
+            return ui.vacio()
+        return format_html('{}<div class="qkt-sub">{} %</div>',
+                           ui.monto(r['ganancia'], tono=ui.ERROR if r['ganancia'] < 0 else None), r['porcentaje'])
+
+    @admin.display(description='Te queda')
+    def ganancia_form(self, obj):
+        if not obj or not obj.pk:
+            return 'Guarda el producto para ver cuánto te queda.'
+        r = resumen_costo(obj)
+        if r['ganancia'] is None:
+            return 'Falta el costo.' if r['costo'] is None else 'Falta el precio.'
+        return format_html(
+            '<strong>${} por unidad ({} % de lo que cobras)</strong><br>Cobras ${} sin IVA y te cuesta ${}.',
+            f"{r['ganancia']:,.2f}", r['porcentaje'], f"{r['precio_neto']:,.2f}", f"{r['costo']:,.2f}")
 
     def precio_iva_display(self, obj):
         fijo = obj.precio_venta_fijo is not None and obj.precio_venta_fijo > 0
@@ -489,16 +519,9 @@ class ProductoAdmin(admin.ModelAdmin):
                            ui.badge('Fijo' if fijo else 'Calc.', ui.INFO if fijo else ui.NEUTRO, categoria=True))
     precio_iva_display.short_description = "Precio con IVA"
 
-    @staticmethod
-    def _unidad(obj):
-        unidades = {'HORA_EXTRA': 'por hora', 'PERSONA_EXTRA_PASADIA': 'por persona'}
-        servicio = 'PASADIA' if obj.cotizador_pasadia and not obj.cotizador_evento else 'EVENTO'
-        return unidades.get(obj.rol_cotizador) or unidad(
-            obj, 'PASADIA' if obj.rol_cotizador.startswith('BASE_PASADIA') else servicio)
-
     @admin.display(description='Se cobra')
     def cobro_display(self, obj):
-        return self._unidad(obj)
+        return unidad_de_cobro(obj)
 
     @admin.display(description='Así se cobra')
     def ejemplo_cobro(self, obj):
@@ -506,7 +529,7 @@ class ProductoAdmin(admin.ModelAdmin):
         if not obj or not obj.pk:
             return 'Guarda el producto para ver un ejemplo.'
         base = obj.sugerencia_precio()
-        texto = f'${impuestos.con_iva(base):,.2f} {self._unidad(obj)}'
+        texto = f'${impuestos.con_iva(base):,.2f} {unidad_de_cobro(obj)}'
         if obj.cantidad_por_persona:
             n = obj.cantidad_para(80)
             texto += f'. Para 80 personas: {n} × = ${impuestos.con_iva(base * n):,.2f}'

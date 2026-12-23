@@ -69,12 +69,11 @@ def _cotizacion(fecha, precio='10000.00', estado='CONFIRMADA', nombre='Cliente F
 
 class HallazgosTest(MocksWA, TestCase):
     def test_producto_con_precio_por_debajo_de_su_costo_es_hallazgo(self):
-        malo = Producto.objects.create(nombre='Barra mala', precio_venta_fijo=Decimal('50.00'))
-        bueno = Producto.objects.create(nombre='Barra buena', precio_venta_fijo=Decimal('500.00'))
-        sin_receta = Producto.objects.create(nombre='Sin receta', precio_venta_fijo=Decimal('10.00'))
-        costos = {malo.pk: Decimal('100.00'), bueno.pk: Decimal('100.00'), sin_receta.pk: Decimal('0.00')}
-        with patch.object(Producto, 'calcular_costo', autospec=True, side_effect=lambda p: costos.get(p.pk, Decimal('0.00'))):
-            encontrados = list(services_direccion._hallazgos_margen(HOY))
+        costo = {'costo_unidad': Decimal('100.00')}
+        malo = Producto.objects.create(nombre='Barra mala', precio_venta_fijo=Decimal('50.00'), **costo)
+        Producto.objects.create(nombre='Barra buena', precio_venta_fijo=Decimal('500.00'), **costo)
+        Producto.objects.create(nombre='Sin costo', precio_venta_fijo=Decimal('10.00'))
+        encontrados = list(services_direccion._hallazgos_margen(HOY))
         self.assertEqual([h['clave'] for h in encontrados], [f'margen:{malo.pk}'])
         self.assertIn('$50.00', encontrados[0]['detalle'])
         self.assertIn('$100.00', encontrados[0]['detalle'])

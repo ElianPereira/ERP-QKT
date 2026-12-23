@@ -1,0 +1,83 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block content %}
+<div class="qkt-pagina qkt-pagina--ancha">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-balance-scale" aria-hidden="true"></i> Costos</h1>
+        <p class="qkt-pagina__intro">
+            Escribe cuánto te cuesta cada producto y cuánto le cobras al cliente. «Te queda» se calcula mientras escribes.
+            Solo la Dirección ve esta pantalla.
+        </p>
+    </div>
+
+    <div class="qkt-aviso qkt-aviso--{% if faltan %}alerta{% else %}exito{% endif %}">
+        <strong class="qkt-aviso__titulo">{% if faltan %}{{ faltan }} de {{ total }} productos sin costo{% else %}Todos los productos tienen su costo{% endif %}</strong>
+        <p>Costo y precio van por la misma unidad, la que está debajo del nombre. Si dice «por cada 10 personas», escribe lo que pagas por 10 personas.</p>
+    </div>
+
+    <div class="qkt-botonera qkt-botonera--arriba">
+        <a class="qkt-btn qkt-btn--secundario" href="{% url 'admin:comercial_proveedor_add' %}"><i class="fas fa-plus" aria-hidden="true"></i> Nuevo proveedor</a>
+        {% if todos %}<a class="qkt-btn qkt-btn--secundario" href="?">Ver solo lo que se vende</a>
+        {% else %}<a class="qkt-btn qkt-btn--secundario" href="?todos=1">Ver también lo no publicado</a>{% endif %}
+    </div>
+
+    <form method="post" id="qkt-costos" data-iva="{{ tasa_iva|stringformat:'s' }}">
+        {% csrf_token %}
+        {{ formset.management_form }}
+        {{ formset.non_form_errors }}
+        {% for grupo in grupos %}
+        <div class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">{{ grupo.nombre }}</h2></div>
+            <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+                <table class="qkt-tabla qkt-costos">
+                    <thead><tr>
+                        <th>Producto</th>
+                        <th>Quién lo pone</th>
+                        <th>Proveedor</th>
+                        <th>Te cuesta <button type="button" class="qkt-ayuda" data-qkt-ayuda="Lo que pagas en total por una unidad. En algo nuestro puede ir vacío: cuenta como $0." aria-label="Ayuda: Te cuesta" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
+                        <th>Factura <button type="button" class="qkt-ayuda" data-qkt-ayuda="Márcalo si el proveedor te factura. Ese IVA se recupera, así que no cuenta como costo." aria-label="Ayuda: Factura" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
+                        <th>Le cobras, con IVA <button type="button" class="qkt-ayuda" data-qkt-ayuda="Lo que paga el cliente. Al guardar cambia en la web, el catálogo y Kooxi; las cotizaciones ya hechas conservan su precio. Vacío: se calcula con el costo más la ganancia de la ficha." aria-label="Ayuda: Le cobras" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
+                        <th class="qkt-der">Te queda <button type="button" class="qkt-ayuda" data-qkt-ayuda="Lo que cobras sin IVA menos lo que te cuesta, por una unidad. Todavía no descuenta comisiones, sueldos ni gastos fijos." aria-label="Ayuda: Te queda" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for fila in grupo.filas %}
+                    <tr data-margen="{{ fila.producto.margen_ganancia|stringformat:'s' }}"{% if not fila.producto.costo_unidad and fila.costo %} data-receta="{{ fila.costo|stringformat:'s' }}"{% endif %}>
+                        <td class="qkt-costos__nombre">{{ fila.form.id }}<a href="{{ fila.url }}">{{ fila.producto.nombre }}</a><div class="qkt-sub">{{ fila.unidad }}</div>
+                            {% if fila.form.errors %}<div class="qkt-costos__error">{% for campo, errores in fila.form.errors.items %}{% for e in errores %}{{ e }} {% endfor %}{% endfor %}</div>{% endif %}</td>
+                        <td data-titulo="Quién lo pone">{{ fila.form.origen }}</td>
+                        <td data-titulo="Proveedor">{{ fila.form.proveedor }}</td>
+                        <td data-titulo="Te cuesta">{{ fila.form.costo_unidad }}</td>
+                        <td data-titulo="Factura">{{ fila.form.costo_con_factura }}</td>
+                        <td data-titulo="Le cobras, con IVA">{{ fila.form.precio_venta_fijo }}</td>
+                        <td data-titulo="Te queda" class="qkt-der"><span data-queda>{% if fila.ganancia is None %}{% if fila.costo is None %}Falta el costo{% else %}Falta el precio{% endif %}{% else %}${{ fila.ganancia|floatformat:2 }} · {{ fila.porcentaje }} %{% endif %}</span></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+        <div class="qkt-costos__guardar"><button type="submit" class="qkt-btn qkt-btn--primario"><i class="fas fa-save" aria-hidden="true"></i> Guardar costos</button></div>
+    </form>
+
+    {% if paquetes %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab qkt-panel__cab--apilada"><h2 class="qkt-panel__titulo">Paquetes</h2>
+            <span class="qkt-sub">Su costo es la suma de lo que incluyen. Se cambia en cada producto.</span></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <table class="qkt-tabla">
+                <thead><tr><th>Paquete</th><th class="qkt-der">Te cuesta</th><th class="qkt-der">Le cobras, con IVA</th><th class="qkt-der">Te queda</th></tr></thead>
+                <tbody>{% for fila in paquetes %}<tr>
+                    <td><a href="{{ fila.url }}">{{ fila.producto.nombre }}</a><div class="qkt-sub">{{ fila.unidad }}</div></td>
+                    <td class="qkt-der">{% if fila.costo is None %}Falta el costo de algo que incluye{% else %}${{ fila.costo|floatformat:2 }}{% endif %}</td>
+                    <td class="qkt-der">${{ fila.precio|floatformat:2 }}</td>
+                    <td class="qkt-der">{% if fila.ganancia is None %}—{% else %}${{ fila.ganancia|floatformat:2 }} · {{ fila.porcentaje }} %{% endif %}</td>
+                </tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+<script src="{% static 'js/qkt_costos.js' %}{{ static_v }}"></script>
+{% endblock %}

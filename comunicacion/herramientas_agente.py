@@ -463,7 +463,8 @@ def ver_opciones(servicio=None, personas=None):
                 f'{HORAS_BASE_EVENTO} horas incluidas y hasta {HORAS_MAX_EVENTO - HORAS_BASE_EVENTO} '
                 f'horas extra con costo. Aforo máximo {MAX_PERSONAS_EVENTO} personas. '
                 f'La renta sola (y armar el evento a la medida) es desde '
-                f'{MIN_PERSONAS_EVENTO} personas; los paquetes son desde {MIN_PERSONAS_PAQUETE_EVENTO} personas.'
+                f'{MIN_PERSONAS_EVENTO} personas; los paquetes son desde {MIN_PERSONAS_PAQUETE_EVENTO} personas y '
+                f'de 10 en 10.'
             ),
             'cotizador_web': f'{URL_COTIZADOR}?servicio=EVENTO',
             'catalogo': _catalogo('EVENTO'),

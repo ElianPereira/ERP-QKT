@@ -1002,7 +1002,7 @@ def _imagen_zonas_restringidas():
 @rate_limit(key='api_paquetes_evento', limit=60, window=60)
 def api_paquetes_evento(request):
     """GET /api/cotizador/paquetes-evento/?personas=N
-    Paquetes cerrados de Evento (`Producto(es_paquete=True)`, visibles y
+    Paquetes de Evento (`Producto(es_paquete=True)`, visibles y
     marcados `cotizador_evento`), precio con IVA incluido. El "qué incluye" de cada paquete es su
     `descripcion`, capturada en el admin junto al paquete.
 

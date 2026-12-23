@@ -494,6 +494,32 @@ class Producto(ImagenPublicaMixin, models.Model):
                   'Hoja de operación. Vacío en lo que no es barra.',
     )
 
+    # Cuánto le cuesta a la Quinta (fase 2 del repaso, Issue #587). Reservado a Dirección.
+    ORIGEN_CHOICES = [
+        ('PROPIO', 'Es nuestro'),
+        ('COMPRADO', 'Lo compramos'),
+        ('SUBCONTRATADO', 'Un proveedor'),
+    ]
+    origen = models.CharField(
+        max_length=15, blank=True, choices=ORIGEN_CHOICES, verbose_name='Quién lo pone',
+        help_text='Es nuestro: ya lo tenemos y no se paga cada vez. Lo compramos: se surte para cada evento. '
+                  'Un proveedor: se le paga por evento.',
+    )
+    proveedor = models.ForeignKey(
+        Proveedor, on_delete=models.SET_NULL, null=True, blank=True, related_name='productos',
+        verbose_name='Proveedor', help_text='A quién se le pide. Si no está en la lista, dalo de alta en Proveedores.',
+    )
+    costo_unidad = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.00'))],
+        verbose_name='Te cuesta',
+        help_text='Lo que pagas en total por la misma unidad que cobras. Si cobras por cada 10 personas, escribe lo '
+                  'que pagas por 10 personas. En algo nuestro puede ir vacío.',
+    )
+    costo_con_factura = models.BooleanField(
+        default=False, verbose_name='Me dan factura',
+        help_text='Marcado: lo que pagas ya trae IVA y ese IVA se recupera, así que no cuenta como costo.',
+    )
+
     def cantidad_para(self, personas):
         """Unidades que se cobran para ese número de personas; 1 si el precio no depende de ellas."""
         if self.cantidad_por_persona and self.factor_personas > 0:
@@ -504,7 +530,31 @@ class Producto(ImagenPublicaMixin, models.Model):
         if self.es_paquete:
             # Lo fijo por evento se cobra aparte, no dentro del precio del paquete.
             return sum(pc.subtotal_costo() for pc in self.productos_incluidos.filter(fijo_por_evento=False))
+        if self.costo_unidad is not None:
+            return self._costo_unidad_neto()
         return sum(c.subtotal_costo() for c in self.componentes.all())
+
+    def _costo_unidad_neto(self):
+        return impuestos.sin_iva(self.costo_unidad) if self.costo_con_factura else self.costo_unidad
+
+    def costo_real(self):
+        """Lo que cuesta una unidad, sin IVA recuperable; `None` si falta capturarlo.
+
+        `calcular_costo()` es la base del precio calculado y en un paquete suma
+        los PRECIOS de lo que incluye; aquí un paquete suma sus costos."""
+        if self.es_paquete:
+            partes = [(pc.producto_hijo.costo_real(), pc.cantidad) for pc in
+                      self.productos_incluidos.filter(fijo_por_evento=False).select_related('producto_hijo')
+                      if pc.producto_hijo_id != self.pk]
+            if not partes or any(costo is None for costo, _ in partes):
+                return None
+            return impuestos.centavos(sum((costo * cantidad for costo, cantidad in partes), Decimal('0.00')))
+        if self.costo_unidad is not None:
+            return self._costo_unidad_neto()
+        receta = sum((c.subtotal_costo() for c in self.componentes.all()), Decimal('0.00')) if self.pk else 0
+        if receta > 0:
+            return impuestos.centavos(receta)
+        return Decimal('0.00') if self.origen == 'PROPIO' else None
 
     def sugerencia_precio(self):
         """Base sin IVA: precio_venta_fijo (si > 0) o costo × (1 + margen).
@@ -529,7 +579,10 @@ class Producto(ImagenPublicaMixin, models.Model):
         # margen negativo. Productos sin receta (costo=0) quedan exentos:
         # son justamente el caso que precio_venta_fijo existe para resolver.
         if self.pk and self.precio_venta_fijo is not None:
-            costo_actual = self.calcular_costo()
+            costo_actual = self.costo_real()
+            if costo_actual is None:
+                # Sin todos los costos, un paquete se compara con los precios de lo que incluye.
+                costo_actual = self.calcular_costo()
             if costo_actual > 0 and impuestos.centavos(self.precio_venta_fijo) < impuestos.centavos(costo_actual):
                 raise ValidationError({
                     'precio_venta_fijo': (

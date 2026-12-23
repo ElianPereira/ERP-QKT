@@ -35,8 +35,8 @@ El estado queda en *Borrador*. Una cotización puede guardarse en borrador las v
 
 - Son las mismas cuentas que hacen la página web y Kooxi: el cliente recibe el mismo total por cualquier lado.
 - Si cambian las personas o el horario, corrígelos y guarda: las cantidades se ajustan solas y un aviso te dice qué cambió. Una cantidad que escribiste a mano no se toca.
-- Eventos: de {{ min_personas_evento }} a {{ max_personas_evento }} personas. Los paquetes cerrados, desde {{ min_personas_paquete }}; con menos, se arma a la medida.
-- La barra se vende como producto: Cerveza, Licores y Refrescos. La cerveza y los licores incluyen barman, hielo y vasos.
+- Eventos: de {{ min_personas_evento }} a {{ max_personas_evento }} personas. Los paquetes, desde {{ min_personas_paquete }} y de 10 en 10; con menos, se arma a la medida.
+- La barra se vende como producto: Cerveza, Licores y Refrescos. Las tres incluyen barman, hielo y vasos.
 - ¿Dudas con un campo? Toca el **?** junto a su nombre.
 
 ### Enviarla al cliente

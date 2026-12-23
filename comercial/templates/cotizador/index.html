@@ -657,7 +657,7 @@ const HORAS_MAX_EVENTO = 9;
 const MAX_PERSONAS_EVENTO = 150;
 // Idem: MIN_PERSONAS_EVENTO y MIN_PERSONAS_PAQUETE_EVENTO en reglas_eventos.py.
 const MIN_PERSONAS_EVENTO = 10;
-const MIN_PERSONAS_PAQUETE = 31;
+const MIN_PERSONAS_PAQUETE = 50;
 
 // Formatea un importe decimal que llega como string desde el servidor, sin
 // convertirlo a float (perdería el centavo en importes grandes).
@@ -1656,7 +1656,7 @@ async function enviarSolicitud() {
     inc_mixologia:  !!barraExtras.inc_mixologia,
     extras_ids:     Array.from(selectedExtras),
     nivel_pasadia:  servicioSel === 'PASADIA' ? nivelPasadiaSel : '',
-    // Paquete cerrado de Evento (`Producto(es_paquete=True)`); en 'PERSONALIZADO'
+    // Paquete de Evento (`Producto(es_paquete=True)`); en 'PERSONALIZADO'
     // el servidor cae al camino abierto de siempre (base + extras_ids).
     paquete_id: servicioSel === 'EVENTO' && caminoEventoSel === 'PAQUETE' ? paqueteEventoSel : null,
     requiere_factura: requiereFactura,
