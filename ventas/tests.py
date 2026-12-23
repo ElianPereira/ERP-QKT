@@ -286,7 +286,7 @@ class GrupoVendedorTest(TestCase):
                          ('comercial', 'view_bloqueofecha')):
             self.assertIn(esperado, permisos)
         for prohibido in ('delete_cotizacion', 'delete_pago', 'change_pago', 'delete_cliente', 'add_descuento',
-                          'view_descuento', 'view_compra', 'view_constantesistema', 'add_producto',
+                          'view_descuento', 'view_compra', 'view_costosbarra', 'add_producto',
                           'view_recibonomina', 'view_poliza'):
             self.assertNotIn(prohibido, {c for _, c in permisos})
         apps = {a for a, _ in permisos}
@@ -312,7 +312,7 @@ class GrupoVendedorTest(TestCase):
                     self.assertNotIn('/change/', r['Location'])
 
     def test_modulos_prohibidos_en_el_admin(self):
-        for modelo in ('comercial_descuento', 'comercial_compra', 'comercial_constantesistema',
+        for modelo in ('comercial_descuento', 'comercial_compra', 'comercial_costosbarra',
                        'nomina_recibonomina', 'nomina_empleado', 'contabilidad_poliza', 'facturacion_solicitudfactura',
                        'comercial_portalcliente'):
             with self.subTest(modelo=modelo):

@@ -169,7 +169,7 @@ def revisar_reembolso(cotizacion: Cotizacion) -> int:
     """Un reembolso que deja lo pagado por debajo del anticipo que confirma la venta anula el beneficio sin usar."""
     if cotizacion.precio_final <= 0:
         return 0
-    minimo = cotizacion.precio_final * cotizacion.porcentaje_anticipo_confirmacion() / Decimal('100')
+    minimo = cotizacion.precio_final * cotizacion.PORCENTAJE_PRIMER_PAGO / Decimal('100')
     if cotizacion.total_pagado_neto() < minimo:
         return anular_por_cotizacion(cotizacion, 'Reembolso de la venta recomendada antes de usar el beneficio')
     return 0

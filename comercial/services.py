@@ -7,7 +7,7 @@ from core_erp import impuestos
 from facturacion.choices import RegimenFiscal
 
 from . import datos_bancarios
-from .models import ConstanteSistema, ItemCotizacion
+from .models import CostosBarra, ItemCotizacion
 
 # Nombres considerados "genéricos" — si un cliente existente tiene uno
 # de estos, se sobrescribe con el nombre real cuando llega del canal.
@@ -200,15 +200,13 @@ class CalculadoraBarraService:
     def __init__(self, cotizacion):
         self.cot = cotizacion
 
-    def _get_costo(self, insumo, clave_constante, default_val):
+    @staticmethod
+    def _get_costo(insumo, costo_base):
+        """El insumo elegido en la cotización manda sobre el costo de «Costos de la barra»."""
         if insumo:
             factor = insumo.factor_rendimiento if insumo.factor_rendimiento > 0 else 1
             return insumo.costo_unitario / Decimal(factor)
-        try:
-            const = ConstanteSistema.objects.get(clave=clave_constante)
-            return const.valor
-        except ConstanteSistema.DoesNotExist:
-            return Decimal(default_val)
+        return costo_base
 
     def calcular(self):
         c = self.cot
@@ -224,16 +222,17 @@ class CalculadoraBarraService:
         if not any(checks.values()) or c.num_personas <= 0:
             return None
 
-        C_HIELO = self._get_costo(c.insumo_hielo, 'PRECIO_HIELO_20KG', '90.00')
-        C_MIXER = self._get_costo(c.insumo_refresco, 'PRECIO_REFRESCO_2L', '22.00')
-        C_AGUA = self._get_costo(c.insumo_agua, 'PRECIO_AGUA_GAL', '10.00')
-        C_ALC_NAC = self._get_costo(c.insumo_alcohol_basico, 'PRECIO_ALC_NAC', '380.00')
-        C_ALC_PREM = self._get_costo(c.insumo_alcohol_premium, 'PRECIO_ALC_PREM', '1150.00')
-        C_CERVEZA = Decimal('42.00')
-        C_GIN = Decimal('550.00')
-        C_INSUMO_COCTEL_BASE = Decimal('15.00')
-        C_INSUMO_COCTEL_PREM = Decimal('28.00')
-        C_EXTRA_BARRA = self._get_costo(None, 'COSTO_EXTRA_BARRA', '0.00')
+        costos = CostosBarra.actual()
+        C_HIELO = self._get_costo(c.insumo_hielo, costos.hielo)
+        C_MIXER = self._get_costo(c.insumo_refresco, costos.refresco)
+        C_AGUA = self._get_costo(c.insumo_agua, costos.agua)
+        C_ALC_NAC = self._get_costo(c.insumo_alcohol_basico, costos.alcohol_nacional)
+        C_ALC_PREM = self._get_costo(c.insumo_alcohol_premium, costos.alcohol_premium)
+        C_CERVEZA = costos.cerveza
+        C_GIN = costos.ginebra
+        C_INSUMO_COCTEL_BASE = costos.insumos_cocteleria
+        C_INSUMO_COCTEL_PREM = costos.insumos_mixologia
+        C_EXTRA_BARRA = costos.extra
 
         R_BOTELLA = 16.0
         R_CAGUAMA = 3.0
@@ -367,8 +366,8 @@ class CalculadoraBarraService:
         if num_barmans > 1 and num_auxiliares == 0:
             num_auxiliares = 1
 
-        C_BARMAN = self._get_costo(c.insumo_barman, 'COSTO_BARMAN', '1200.00')
-        C_AUX = self._get_costo(c.insumo_auxiliar, 'COSTO_AUXILIAR', '800.00')
+        C_BARMAN = self._get_costo(c.insumo_barman, costos.barman)
+        C_AUX = self._get_costo(c.insumo_auxiliar, costos.auxiliar)
         costo_staff = (num_barmans * C_BARMAN) + (num_auxiliares * C_AUX)
 
         costo_total = res['costo_alcohol'] + res['costo_insumos_varios'] + costo_staff

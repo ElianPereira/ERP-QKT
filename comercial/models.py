@@ -5,6 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import defusedxml.ElementTree as ET
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Sum
 from django.utils.timezone import now
@@ -20,15 +21,43 @@ from facturacion.choices import RegimenFiscal, UsoCFDI
 # ==========================================
 # 0. CONFIGURACIÓN DEL SISTEMA
 # ==========================================
-class ConstanteSistema(models.Model):
-    clave = models.CharField(max_length=50, unique=True, help_text="Ej: PRECIO_HIELO_20KG")
-    valor = models.DecimalField(max_digits=10, decimal_places=2)
-    descripcion = models.CharField(max_length=200, blank=True, verbose_name='Descripción')
+def _costo_barra(default, etiqueta, ayuda):
+    return models.DecimalField(max_digits=10, decimal_places=2, default=Decimal(default), verbose_name=etiqueta,
+                               help_text=ayuda, validators=[MinValueValidator(Decimal('0'))])
 
-    def __str__(self): return f"{self.clave}: ${self.valor}"
+
+class CostosBarra(models.Model):
+    """Costos con los que `CalculadoraBarraService` cotiza la barra cuando la
+    cotización no tiene elegido el insumo. Una sola fila; se abre desde «Barra»."""
+    # default = el costo que usaba el código antes de que fuera editable.
+    hielo = _costo_barra('90.00', 'Hielo (bolsa de 20 kg)', 'Por bolsa de 20 kg.')
+    refresco = _costo_barra('22.00', 'Refresco y mezcladores (litro)', 'Por LITRO, no por botella.')
+    agua = _costo_barra('10.00', 'Agua (litro)', 'Por LITRO, no por garrafón.')
+    cerveza = _costo_barra('42.00', 'Cerveza (caguama)', 'Por caguama.')
+    alcohol_nacional = _costo_barra('380.00', 'Licor nacional (botella)', 'Por botella.')
+    alcohol_premium = _costo_barra('1150.00', 'Licor premium (botella)', 'Por botella.')
+    ginebra = _costo_barra('550.00', 'Ginebra (botella)', 'Por botella; se usa en Mixología.')
+    insumos_cocteleria = _costo_barra('15.00', 'Coctelería básica (insumos por trago)', 'Fruta, jarabes, etc. Por trago.')
+    insumos_mixologia = _costo_barra('28.00', 'Mixología (insumos por trago)', 'Fruta, jarabes, etc. Por trago.')
+    barman = _costo_barra('1200.00', 'Bartender (por evento)', 'Por persona, por evento.')
+    auxiliar = _costo_barra('800.00', 'Auxiliar (por evento)', 'Por persona, por evento.')
+    extra = _costo_barra('0.00', 'Costo extra (por evento)', 'Cargo fijo por evento que se suma a toda barra.')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                   verbose_name='Actualizado por')
+
     class Meta:
-        verbose_name = "Constante del Sistema"
-        verbose_name_plural = "Constantes"
+        verbose_name = 'Costos de la barra'
+        verbose_name_plural = 'Costos'
+
+    def __str__(self):
+        return 'Costos de la barra'
+
+    @classmethod
+    def actual(cls):
+        """La fila vigente; sin ella, los costos por defecto."""
+        return cls.objects.order_by('pk').first() or cls()
 
 
 # ==========================================
@@ -819,10 +848,9 @@ class Cotizacion(models.Model):
         'insumo_alcohol_premium_id', 'insumo_barman_id', 'insumo_auxiliar_id',
     )
 
-    # Porcentaje del total que confirma la cotización en automático al entrar
-    # un pago (`confirmar_por_pago`) cuando PORCENTAJE_ANTICIPO_MINIMO no está
-    # configurado. Es el mismo 50% que el portal exige en el primer pago
-    # (`monto_minimo_pago_detalle`), así ambas reglas no se separan.
+    # Fuente única del anticipo: lo que el portal exige en el primer pago
+    # (`monto_minimo_pago_detalle`), lo que confirma la cotización sola
+    # (`confirmar_por_pago`) y lo que se pide para confirmarla a mano.
     PORCENTAJE_PRIMER_PAGO = Decimal('50')
 
     # Campos cuyo guardado aislado (`save(update_fields=...)`) no toca precios.
@@ -875,11 +903,6 @@ class Cotizacion(models.Model):
         inicio, fin = self.rango_ocupado()
         return verificar_disponibilidad_rango(inicio, fin, cotizacion_id=self.pk)
 
-    def porcentaje_anticipo_confirmacion(self):
-        """Porcentaje pagado con el que un pago confirma la cotización solo."""
-        configurado = Decimal(str(self._get_porcentaje_anticipo_minimo()))
-        return configurado if configurado > 0 else self.PORCENTAJE_PRIMER_PAGO
-
     def cubierta_por_cortesia(self):
         """True si un descuento aplicado A MANO por el equipo deja la cotización
         en $0: está 100% cubierta sin que vaya a entrar ningún pago, así que se
@@ -902,7 +925,7 @@ class Cotizacion(models.Model):
             pagado = self.total_pagado()
             if pagado <= 0 or self.precio_final <= 0:
                 return 'sin pagos'
-            if (pagado / self.precio_final) * 100 < self.porcentaje_anticipo_confirmacion():
+            if (pagado / self.precio_final) * 100 < self.PORCENTAJE_PRIMER_PAGO:
                 return 'el anticipo pagado no alcanza el mínimo'
         if not self.items.exists():
             return 'sin conceptos'
@@ -1005,8 +1028,8 @@ class Cotizacion(models.Model):
 
         # Validación: anticipo mínimo para CONFIRMAR
         if nuevo_estado == 'CONFIRMADA':
-            porcentaje_minimo = self._get_porcentaje_anticipo_minimo()
-            if porcentaje_minimo > 0 and self.precio_final > 0:
+            porcentaje_minimo = self.PORCENTAJE_PRIMER_PAGO
+            if self.precio_final > 0:
                 pagado = self.total_pagado()
                 porcentaje_pagado = (pagado / self.precio_final) * 100
                 if porcentaje_pagado < porcentaje_minimo:
@@ -1054,13 +1077,6 @@ class Cotizacion(models.Model):
         para `cambiar_estado()` y el admin)."""
         if estado_anterior in ('EXPIRADA', 'CANCELADA') and nuevo_estado == 'BORRADOR':
             self.fecha_reactivacion = now()
-
-    def _get_porcentaje_anticipo_minimo(self):
-        """Obtiene el porcentaje mínimo de anticipo desde ConstanteSistema."""
-        try:
-            return float(ConstanteSistema.objects.get(clave='PORCENTAJE_ANTICIPO_MINIMO').valor)
-        except ConstanteSistema.DoesNotExist:
-            return 0  # Si no está configurado, no aplica restricción
 
     @property
     def porcentaje_pagado(self):
@@ -1412,7 +1428,7 @@ class Cotizacion(models.Model):
             motivo = 'Tienes pagos vencidos o próximos según tu plan de pagos.'
         elif total_pagado <= 0:
             minimo = impuestos.centavos(self.precio_final * self.PORCENTAJE_PRIMER_PAGO / 100)
-            motivo = 'El primer pago debe ser al menos el 50% del total.'
+            motivo = f'El primer pago debe ser al menos el {self.PORCENTAJE_PRIMER_PAGO}% del total.'
         else:
             minimo = Decimal('0.00')
             motivo = ''

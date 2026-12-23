@@ -19,7 +19,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from comercial.models import Cliente, ConstanteSistema, Cotizacion, ItemCotizacion, Pago
+from comercial.models import Cliente, Cotizacion, ItemCotizacion, Pago
 
 
 def _cotizacion(dias=60, fecha=None):
@@ -58,13 +58,6 @@ class ConfirmacionPorPagoTest(TestCase):
         cot = _cotizacion()
         _pagar(cot, '3000.00')
         _pagar(cot, '2800.00')
-        cot.refresh_from_db()
-        self.assertEqual(cot.estado, 'CONFIRMADA')
-
-    def test_porcentaje_configurado_manda_sobre_el_50(self):
-        ConstanteSistema.objects.create(clave='PORCENTAJE_ANTICIPO_MINIMO', valor=Decimal('30'))
-        cot = _cotizacion()
-        _pagar(cot, '3480.00')  # 30%
         cot.refresh_from_db()
         self.assertEqual(cot.estado, 'CONFIRMADA')
 

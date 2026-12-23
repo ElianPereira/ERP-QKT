@@ -298,6 +298,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
+  restringidas; migraciones `comercial.0138` y, en un segundo deploy, `0139`, que borra la tabla). **Anticipo**: fuente única
+  `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes
+  una constante movía solo las dos últimas. **Costos de la barra**: `CostosBarra`, una sola fila oculta del menú (botón «Costos» en la
+  lista «Barra»; Ventas la consulta, solo Dirección la cambia), con lo que había en Constantes (hielo $88) y lo que estaba fijo en el
+  código (cerveza, ginebra, insumos por trago), ahora editable. El insumo elegido en la cotización sigue mandando. Refresco y agua se
+  multiplican por **litro** (la clave vieja decía «2L»). `WHATSAPP_NEGOCIO` y las `WA_*` no las leía nadie: la cuenta del cliente vive en
+  `comercial/datos_bancarios.py` y el número público en `META_WA_KOOXI_NUMERO`.
+
 - 2026-12-23 — **Publicar sin corte** (sin migración, sin zonas restringidas). Cada deploy daba ~15 s de 502: Railway apagaba la
   versión anterior al arrancar el contenedor, antes de que `migrate` + seed + grupos terminaran y gunicorn abriera el puerto.
   `SaludMiddleware` contesta `/salud/` antes que todo (sin base, sin HTTPS ni `ALLOWED_HOSTS`, que siguen igual para el resto) y el

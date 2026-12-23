@@ -56,8 +56,8 @@ from .models import (
     Cliente,
     ComponenteProducto,
     Compra,
-    ConstanteSistema,
     Contracargo,
+    CostosBarra,
     Cotizacion,
     Descuento,
     DescuentoAplicado,
@@ -98,10 +98,36 @@ MEDIA_CONFIG = {
     'js': ('js/tabs_fix.js',)
 }
 
-@admin.register(ConstanteSistema)
-class ConstanteSistemaAdmin(admin.ModelAdmin):
-    list_display = ('clave', 'valor', 'descripcion')
-    list_editable = ('valor',)
+@admin.register(CostosBarra)
+class CostosBarraAdmin(admin.ModelAdmin):
+    """Una sola fila, oculta del menú: se abre con el botón «Costos» de la lista «Barra».
+    El grupo Ventas la consulta; solo Dirección la cambia (`crear_grupos_permisos.EXCEPCIONES`)."""
+    fieldsets = (
+        ('Costos de la barra', {
+            'description': 'Con esto se calcula el precio de la barra cuando la cotización no tiene elegido un insumo. '
+                           'Un cambio aplica a cotizaciones nuevas y a las que sigan en Borrador o Cotizada al '
+                           'volver a guardarlas; las confirmadas conservan su precio.',
+            'fields': ('hielo', 'refresco', 'agua', 'cerveza', 'alcohol_nacional', 'alcohol_premium', 'ginebra',
+                       'insumos_cocteleria', 'insumos_mixologia', 'barman', 'auxiliar', 'extra')}),
+        ('Auditoría', {'fields': ('updated_by', 'updated_at')}),
+    )
+    readonly_fields = ('updated_by', 'updated_at')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        fila = CostosBarra.objects.order_by('pk').first()
+        if fila and self.has_view_permission(request):
+            return redirect('admin:comercial_costosbarra_change', fila.pk)
+        return super().changelist_view(request, extra_context)
+
+    def save_model(self, request, obj, form, change):
+        obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
 
 
 # ==========================================
@@ -1022,11 +1048,8 @@ class CotizacionAdmin(admin.ModelAdmin):
                     return
 
                 if obj.estado == 'CONFIRMADA':
-                    try:
-                        pct_min = float(ConstanteSistema.objects.get(clave='PORCENTAJE_ANTICIPO_MINIMO').valor)
-                    except ConstanteSistema.DoesNotExist:
-                        pct_min = 0
-                    if pct_min > 0 and obj.precio_final > 0:
+                    pct_min = Cotizacion.PORCENTAJE_PRIMER_PAGO
+                    if obj.precio_final > 0:
                         pagado = obj.total_pagado()
                         pct_pagado = (pagado / obj.precio_final) * 100
                         if pct_pagado < pct_min:
@@ -1567,7 +1590,7 @@ class PagoAdmin(CambiarCuentaBancariaMixin, admin.ModelAdmin):
                         (total_pagado_despues / cotizacion.precio_final * 100)
                         if cotizacion.precio_final else Decimal('0')
                     )
-                    porcentaje_minimo_confirmar = cotizacion._get_porcentaje_anticipo_minimo()
+                    porcentaje_minimo_confirmar = cotizacion.PORCENTAJE_PRIMER_PAGO
 
                     simulacion = {
                         'monto': monto,
@@ -1579,10 +1602,7 @@ class PagoAdmin(CambiarCuentaBancariaMixin, admin.ModelAdmin):
                         'desglose': desglose,
                         'porcentaje_pagado_despues': porcentaje_pagado_despues,
                         'porcentaje_minimo_confirmar': porcentaje_minimo_confirmar,
-                        'alcanzaria_confirmar': (
-                            porcentaje_minimo_confirmar == 0
-                            or porcentaje_pagado_despues >= porcentaje_minimo_confirmar
-                        ),
+                        'alcanzaria_confirmar': porcentaje_pagado_despues >= porcentaje_minimo_confirmar,
                         'cerraria_cotizacion': saldo_despues <= Decimal('0.50'),
                     }
 
