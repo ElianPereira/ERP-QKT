@@ -886,6 +886,7 @@ JAZZMIN_SETTINGS = {
 
         # === REPORTES ===
         "reportes",
+        "generador",
         "reportes.reportegenerado",
 
         # === INDICADORES ===
@@ -953,6 +954,12 @@ JAZZMIN_SETTINGS = {
             "url": "ventas:tablero",
             "icon": "fas fa-tachometer-alt",
             "permissions": ["ventas.view_cortecomision"],
+        }],
+        "reportes": [{
+            "name": "Generador",
+            "url": "reportes:selector",
+            "icon": "fas fa-file-export",
+            "permissions": ["reportes.view_reportegenerado"],
         }],
         "manual": [{
             "name": "Manual",

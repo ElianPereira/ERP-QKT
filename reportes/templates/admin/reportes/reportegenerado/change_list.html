@@ -1,7 +1,0 @@
-{% extends "admin/change_list.html" %}
-{% load i18n %}
-
-{% block object-tools-items %}
-    <a href="{% url 'reportes:selector' %}" class="qkt-btn qkt-btn--secundario"><i class="fas fa-chart-bar" aria-hidden="true"></i> Centro de reportes</a>
-    {{ block.super }}
-{% endblock %}
