@@ -4,7 +4,7 @@
 {% block content %}
 <div class="qkt-pagina qkt-pagina--ancha">
     <div class="qkt-pagina__cabecera">
-        <h1 class="qkt-pagina__titulo"{% if plan %} title="{{ plan.supuestos }}"{% endif %}><i class="fas fa-th-large" aria-hidden="true"></i> Plan del año {{ form.anio.value|stringformat:"d" }}</h1>
+        <h1 class="qkt-pagina__titulo"{% if plan %} title="{{ plan.supuestos }}"{% endif %}><i class="fas fa-route" aria-hidden="true"></i> Plan del año {{ form.anio.value|stringformat:"d" }}</h1>
         <div class="qkt-botonera">
             <a class="qkt-btn qkt-btn--secundario" href="{% url 'indicadores:tablero' %}"><i class="fas fa-chart-line" aria-hidden="true"></i> Este mes</a>
         </div>

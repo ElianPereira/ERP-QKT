@@ -15,15 +15,15 @@
             <i class="fas fa-balance-scale" aria-hidden="true"></i> Balanza rápida (YTD)
         </a>
         <a class="qkt-btn qkt-btn--secundario qkt-btn--sm" href="{% url 'reportes:estado_resultados' %}?fecha_inicio={{ inicio_anio|date:'Y-m-d' }}&fecha_fin={{ hoy|date:'Y-m-d' }}">
-            <i class="fas fa-chart-line" aria-hidden="true"></i> P&amp;L rápido (YTD)
+            <i class="fas fa-arrow-trend-up" aria-hidden="true"></i> P&amp;L rápido (YTD)
         </a>
         <a class="qkt-btn qkt-btn--secundario qkt-btn--sm" href="{% url 'reportes:balance_general' %}?fecha_fin={{ hoy|date:'Y-m-d' }}">
-            <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Balance hoy
+            <i class="fas fa-layer-group" aria-hidden="true"></i> Balance hoy
         </a>
         {% endif %}
         {% if puede_comercial %}
         <a class="qkt-btn qkt-btn--secundario qkt-btn--sm" href="{% url 'reportes:cxc' %}?fecha_corte={{ hoy|date:'Y-m-d' }}">
-            <i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Cartera hoy
+            <i class="fas fa-user-clock" aria-hidden="true"></i> Cartera hoy
         </a>
         {% endif %}
     </div>
@@ -64,7 +64,7 @@
 
             <!-- 2. Estado de Resultados -->
             <form method="get" action="{% url 'reportes:estado_resultados' %}" target="_blank" class="qkt-panel__cuerpo">
-                <h3 class="qkt-reporte__titulo"><i class="fas fa-chart-line" aria-hidden="true"></i> Estado de Resultados</h3>
+                <h3 class="qkt-reporte__titulo"><i class="fas fa-arrow-trend-up" aria-hidden="true"></i> Estado de Resultados</h3>
                 <div class="qkt-filtros-pagina">
                     <label class="qkt-campo"><span class="qkt-campo__label">Desde</span>
                         <input type="date" name="fecha_inicio" value="{{ inicio_anio|date:'Y-m-d' }}"></label>
@@ -83,7 +83,7 @@
 
             <!-- 3. Balance General -->
             <form method="get" action="{% url 'reportes:balance_general' %}" target="_blank" class="qkt-panel__cuerpo">
-                <h3 class="qkt-reporte__titulo"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Balance General</h3>
+                <h3 class="qkt-reporte__titulo"><i class="fas fa-layer-group" aria-hidden="true"></i> Balance General</h3>
                 <div class="qkt-filtros-pagina">
                     <label class="qkt-campo"><span class="qkt-campo__label">Fecha de corte</span>
                         <input type="date" name="fecha_fin" value="{{ hoy|date:'Y-m-d' }}"></label>
@@ -100,7 +100,7 @@
 
             <!-- 4. Libro Mayor -->
             <form method="get" action="{% url 'reportes:libro_mayor' %}" target="_blank" class="qkt-panel__cuerpo">
-                <h3 class="qkt-reporte__titulo"><i class="fas fa-book" aria-hidden="true"></i> Libro Mayor</h3>
+                <h3 class="qkt-reporte__titulo"><i class="fas fa-th-list" aria-hidden="true"></i> Libro Mayor</h3>
                 <div class="qkt-filtros-pagina">
                     <label class="qkt-campo"><span class="qkt-campo__label">Cuenta</span>
                         <select name="cuenta_id" required>
@@ -138,7 +138,7 @@
 
             <!-- Impuestos del mes: guía para la declaración del contador -->
             <form method="get" action="{% url 'reportes:impuestos' %}" target="_blank" class="qkt-panel__cuerpo">
-                <h3 class="qkt-reporte__titulo"><i class="fas fa-landmark" aria-hidden="true"></i> Impuestos del mes</h3>
+                <h3 class="qkt-reporte__titulo"><i class="fas fa-percentage" aria-hidden="true"></i> Impuestos del mes</h3>
                 <div class="qkt-filtros-pagina">
                     <label class="qkt-campo"><span class="qkt-campo__label">Mes</span>
                         <input type="month" name="mes" value="{{ mes_anterior|date:'Y-m' }}" required></label>
@@ -163,11 +163,11 @@
             <!-- COMERCIAL -->
             {% if puede_comercial %}
             <div class="qkt-panel qkt-panel--alerta">
-                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Comercial</h2></div>
+                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-store" aria-hidden="true"></i> Comercial</h2></div>
 
                 <!-- 6. CxC Cartera -->
                 <form method="get" action="{% url 'reportes:cxc' %}" target="_blank" class="qkt-panel__cuerpo">
-                    <h3 class="qkt-reporte__titulo"><i class="fas fa-clock" aria-hidden="true"></i> CxC — Antigüedad de Saldos</h3>
+                    <h3 class="qkt-reporte__titulo"><i class="fas fa-user-clock" aria-hidden="true"></i> CxC — Antigüedad de Saldos</h3>
                     <div class="qkt-filtros-pagina">
                         <label class="qkt-campo"><span class="qkt-campo__label">Fecha de corte</span>
                             <input type="date" name="fecha_corte" value="{{ hoy|date:'Y-m-d' }}"></label>
@@ -197,7 +197,7 @@
 
                 <!-- 8. Rentabilidad por evento -->
                 <form method="get" action="{% url 'reportes:rentabilidad' %}" target="_blank" class="qkt-panel__cuerpo">
-                    <h3 class="qkt-reporte__titulo"><i class="fas fa-chart-pie" aria-hidden="true"></i> Rentabilidad por Evento</h3>
+                    <h3 class="qkt-reporte__titulo"><i class="fas fa-chart-area" aria-hidden="true"></i> Rentabilidad por Evento</h3>
                     <div class="qkt-filtros-pagina">
                         <label class="qkt-campo"><span class="qkt-campo__label">Desde</span>
                             <input type="date" name="fecha_inicio" value="{{ inicio_anio|date:'Y-m-d' }}"></label>
@@ -218,7 +218,7 @@
                 {% if puede_pagos %}
                 <!-- 9. Pagos recibidos -->
                 <form method="get" action="{% url 'reportes:pagos' %}" target="_blank" class="qkt-panel__cuerpo">
-                    <h3 class="qkt-reporte__titulo"><i class="fas fa-cash-register" aria-hidden="true"></i> Pagos Recibidos</h3>
+                    <h3 class="qkt-reporte__titulo"><i class="fas fa-money-bill-wave" aria-hidden="true"></i> Pagos Recibidos</h3>
                     <div class="qkt-filtros-pagina">
                         <label class="qkt-campo"><span class="qkt-campo__label">Desde</span>
                             <input type="date" name="fecha_inicio" value="{{ inicio_mes|date:'Y-m-d' }}"></label>
@@ -231,28 +231,28 @@
                 {% endif %}
 
                 {% url 'reportes:ocupacion' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Ocupación" icono="fa-calendar-check" desde=inicio_anio %}
+                {% include "reportes/_form_periodo.html" with titulo="Ocupación" icono="fa-chair" desde=inicio_anio %}
                 {% if puede_depositos %}
                 {% url 'reportes:depositos' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Depósitos en garantía" icono="fa-shield-alt" desde=inicio_anio %}
+                {% include "reportes/_form_periodo.html" with titulo="Depósitos en garantía" icono="fa-lock" desde=inicio_anio %}
                 {% endif %}
                 {% if puede_cortesias %}
                 {% url 'reportes:cortesias' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Cortesías y descuentos" icono="fa-gift" desde=inicio_anio %}
+                {% include "reportes/_form_periodo.html" with titulo="Cortesías y descuentos" icono="fa-tags" desde=inicio_anio %}
                 {% endif %}
             </div>
             {% endif %}
 
             {% if puede_compras or puede_nomina or puede_comisiones %}
             <div class="qkt-panel qkt-panel--error">
-                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-receipt" aria-hidden="true"></i> Gastos y nómina</h2></div>
+                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-wallet" aria-hidden="true"></i> Gastos y nómina</h2></div>
                 {% if puede_compras %}
                 {% url 'reportes:gastos' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Gastos por categoría" icono="fa-tags" %}
+                {% include "reportes/_form_periodo.html" with titulo="Gastos por categoría" icono="fa-shopping-cart" %}
                 {% endif %}
                 {% if puede_nomina %}
                 {% url 'reportes:nomina' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Nómina por periodo" icono="fa-users" %}
+                {% include "reportes/_form_periodo.html" with titulo="Nómina por periodo" icono="fa-money-check-alt" %}
                 {% endif %}
                 {% if puede_comisiones %}
                 {% url 'reportes:comisiones' as accion %}
@@ -273,9 +273,9 @@
 
             {% if puede_kooxi %}
             <div class="qkt-panel">
-                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fab fa-whatsapp" aria-hidden="true"></i> Agente Kooxi</h2></div>
+                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-robot" aria-hidden="true"></i> Agente Kooxi</h2></div>
                 {% url 'reportes:kooxi' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Uso, costo y conversión" icono="fa-robot" %}
+                {% include "reportes/_form_periodo.html" with titulo="Uso, costo y conversión" icono="fa-chart-pie" %}
             </div>
             {% endif %}
 
@@ -283,14 +283,14 @@
             <div class="qkt-panel">
                 <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Cumplimiento</h2></div>
                 {% url 'reportes:cumplimiento_costo' as accion %}
-                {% include "reportes/_form_periodo.html" with titulo="Costo de cumplimiento" icono="fa-stamp" desde=inicio_anio %}
+                {% include "reportes/_form_periodo.html" with titulo="Costo de cumplimiento" icono="fa-certificate" desde=inicio_anio %}
             </div>
             {% endif %}
 
             <!-- FACTURACIÓN -->
             {% if puede_facturacion %}
             <div class="qkt-panel qkt-panel--info">
-                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-file-invoice" aria-hidden="true"></i> Facturación</h2></div>
+                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-stamp" aria-hidden="true"></i> Facturación</h2></div>
 
                 <!-- 10. Facturas Emitidas -->
                 <form method="get" action="{% url 'reportes:facturas' %}" target="_blank" class="qkt-panel__cuerpo">
