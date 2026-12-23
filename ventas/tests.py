@@ -301,7 +301,7 @@ class GrupoVendedorTest(TestCase):
         self.assertFalse(es_vendedor(su))
 
     def test_vistas_financieras_prohibidas(self):
-        for nombre in ('contabilidad:balanza', 'contabilidad:estado_resultados', 'cargar_nomina', 'sync_jibble',
+        for nombre in ('contabilidad:balanza', 'contabilidad:estado_resultados', 'admin:nomina_recibonomina_changelist',
                        'reportes:balanza', 'reportes:estado_resultados', 'reportes:cxc',
                        'reportes:cotizaciones', 'reportes:rentabilidad', 'reportes:pagos', 'cartera_cxc',
                        'configurar_plantilla_barra'):

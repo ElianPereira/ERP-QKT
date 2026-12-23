@@ -104,14 +104,10 @@ markdown==3.10.3
     # via -r requirements.txt
 nh3==0.3.6
     # via -r requirements.txt
-numpy==2.5.2
-    # via pandas
 openpyxl==3.1.5
     # via -r requirements.txt
 packaging==26.3
     # via gunicorn
-pandas==3.0.5
-    # via -r requirements.txt
 pdfminer-six==20260107
     # via pdfplumber
 pdfplumber==0.11.10
@@ -137,9 +133,7 @@ pypdfium2==5.13.0
 pyphen==0.18.1
     # via weasyprint
 python-dateutil==2.9.0.post0
-    # via
-    #   botocore
-    #   pandas
+    # via botocore
 python-decouple==3.8
     # via -r requirements.txt
 python-docx==1.2.0

@@ -39,10 +39,9 @@ STORAGES = {'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
 
 
 def _png_codigo(texto):
-    import numpy as np
     import zxingcpp
     from PIL import Image
-    imagen = Image.fromarray(np.array(zxingcpp.create_barcode(texto, zxingcpp.BarcodeFormat.Code128).to_image(scale=3)))
+    imagen = Image.fromarray(zxingcpp.create_barcode(texto, zxingcpp.BarcodeFormat.Code128).to_image(scale=3))
     salida = io.BytesIO()
     imagen.save(salida, format='PNG')
     return salida.getvalue()

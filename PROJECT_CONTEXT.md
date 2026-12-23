@@ -36,7 +36,7 @@ cliente, ambos servidos con templates Django normales.
 |---|---|
 | `comercial` | Núcleo del negocio: cotizaciones, clientes, productos/inventario, pagos, portal de cliente, cotizador público, landing, descuentos. La app más grande con diferencia. |
 | `contabilidad` | Catálogo de cuentas, pólizas, movimientos contables, conciliación bancaria, estados de cuenta. |
-| `nomina` | Empleados y recibos de nómina; integración con Jibble (checador). |
+| `nomina` | Empleados, expediente, condiciones de pago y recibos (capturados a mano). |
 | `facturacion` | Solicitudes de factura y configuración del contador. |
 | `comunicacion` | Registro/envío de comunicaciones al cliente (emails transaccionales, recordatorios). |
 | `reportes` | Módulo centralizado de reportes PDF/Excel que reutiliza datos de las demás apps (`reportes/services/*.py` por dominio). |
@@ -164,9 +164,8 @@ completo). Grupos principales:
   acotado a `start`/`end`): cotizaciones y bloqueos de
   fechas (`comercial/views_calendario.py`). La disponibilidad de fechas
   vive en `comercial/disponibilidad.py`.
-- **Nómina / Facturación** — rutas puntuales montadas en `core_erp/urls.py`
-  (carga de nómina, sync con Jibble, alta de solicitud de factura); ambas
-  apps también se anidan como submenú de "Contabilidad" en el sidebar (ver
+- **Nómina / Facturación** — sin rutas propias; ambas
+  apps se anidan como submenú de "Contabilidad" en el sidebar (ver
   `SUBMENU_PARENTS` en `qkt_sidebar.py`) aunque son apps Django separadas.
 
 ## Convenciones notables

@@ -103,7 +103,7 @@ class EmpleadoCleanTest(TestCase):
         self.assertEqual(Empleado(nombre='X').nombre_para_documentos, 'X')
 
     def test_carga_por_get_or_create_sigue_funcionando(self):
-        e, creado = Empleado.objects.get_or_create(nombre='Persona Jibble')
+        e, creado = Empleado.objects.get_or_create(nombre='Persona Nueva')
         self.assertTrue(creado)
         self.assertEqual(e.puesto, 'MESERO')
 

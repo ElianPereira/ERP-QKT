@@ -162,7 +162,7 @@ reportado antes, salvo que haya empeorado o el código lo contradiga.
 Revisa, en este orden:
 1. Avisos nuevos de la semana: busca en la web vulnerabilidades o incidentes de los últimos 7 días que
    afecten a lo que usamos (Django, Python, Pillow, WeasyPrint, lxml, cryptography, pdfminer/pypdfium2,
-   pandas/openpyxl, gunicorn, whitenoise, django-otp, django-storages/boto3, anthropic SDK, imagen
+   openpyxl, gunicorn, whitenoise, django-otp, django-storages/boto3, anthropic SDK, imagen
    python:3.12-slim-trixie, GitHub Actions usadas en .github/workflows, Railway, Cloudflare R2/Pages,
    Meta WhatsApp Cloud API, Openpay, Brevo). Cruza cada aviso con la versión real de requirements.lock
    o del Dockerfile: si no nos afecta, no lo reportes.
