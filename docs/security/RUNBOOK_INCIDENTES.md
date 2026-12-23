@@ -149,8 +149,8 @@ Antes de "limpiar" cualquier cosa, capturar:
   (orden 45) — con el correlation ID se puede aislar **todas** las líneas
   de log de una petición específica entre el tráfico intercalado de los
   workers de gunicorn.
-- Si aplica: el payload crudo del webhook sospechoso (Openpay, WhatsApp,
-  Jibble) — quedan en los logs si el handler los loguea antes de fallar;
+- Si aplica: el payload crudo del webhook sospechoso (Openpay,
+  WhatsApp) — quedan en los logs si el handler los loguea antes de fallar;
   si no, capturarlo desde el panel del proveedor.
 - Un `pg_dump` o snapshot de las tablas afectadas **antes** de revertir
   cualquier dato — necesario si más adelante hay que reconstruir qué pasó
@@ -177,8 +177,6 @@ final, para no dejar una ventana sin credencial válida.
 | WhatsApp / Meta Cloud API | `WA_CLOUD_API_TOKEN` | Meta for Developers | Un token de usuario del sistema **no expira solo**, pero si se revoca desde Meta hay que generar uno nuevo y confirmar que sigue siendo "permanente" (no el de 24h de prueba) — ver el error 190 que ya documenta `comunicacion/services.py` |
 | Cloudflare R2 (bucket público) | `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY` | Panel de Cloudflare R2 | Afecta imágenes de landing servidas públicamente — sin downtime si se rota con la cuenta de acceso, no el bucket |
 | Cloudflare R2 (bucket privado) | `CLOUDFLARE_R2_PRIVATE_ACCESS_KEY_ID`, `CLOUDFLARE_R2_PRIVATE_SECRET_ACCESS_KEY` | Panel de Cloudflare R2 | Afecta descargas de documentos sensibles (ARCO, nómina, contratos) — confirmar que `core_erp/descargas.py` sigue funcionando tras rotar |
-| Jibble | `JIBBLE_CLIENT_ID`, `JIBBLE_CLIENT_SECRET` | Panel de Jibble | La sincronización de nómina falla en silencio con fallback documentado (Memoria) hasta que se actualice |
-| Cron de nómina | `NOMINA_CRON_TOKEN` | Se genera un valor nuevo (no viene de un proveedor externo) | Hay que actualizar el Cron de Railway que llama al webhook con el token nuevo |
 | Feed iCal | `ICAL_PUBLIC_TOKEN` | Se genera un valor nuevo | Hay que actualizar la URL registrada en Airbnb con el `?token=` nuevo, o Airbnb deja de sincronizar en silencio (ver Memoria, incidente original de esta variable) |
 
 **Todas las variables de entorno viven únicamente en Railway** — no hay

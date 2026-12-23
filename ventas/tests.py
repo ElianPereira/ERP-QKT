@@ -301,8 +301,8 @@ class GrupoVendedorTest(TestCase):
         self.assertFalse(es_vendedor(su))
 
     def test_vistas_financieras_prohibidas(self):
-        for nombre in ('contabilidad:balanza', 'contabilidad:estado_resultados', 'cargar_nomina', 'sync_jibble',
-                       'crear_solicitud', 'reportes:balanza', 'reportes:estado_resultados', 'reportes:cxc',
+        for nombre in ('contabilidad:balanza', 'contabilidad:estado_resultados', 'admin:nomina_recibonomina_changelist',
+                       'reportes:balanza', 'reportes:estado_resultados', 'reportes:cxc',
                        'reportes:cotizaciones', 'reportes:rentabilidad', 'reportes:pagos', 'cartera_cxc',
                        'configurar_plantilla_barra'):
             with self.subTest(vista=nombre):
@@ -324,16 +324,17 @@ class GrupoVendedorTest(TestCase):
         r = self.client.get(reverse('admin_dashboard'))
         html = r.content.decode()
         self.assertEqual(r.status_code, 200)
-        for oculto in ('Ventas del mes', 'Gastos del mes', 'Utilidad del mes', 'financeChart', 'Finanzas'):
+        for oculto in ('Venta del mes', 'Utilidad', 'Cobrado', 'Por cobrar', 'según libros', 'Debe '):
             self.assertNotIn(oculto, html)
-        self.assertNotIn('ventas_mes_quinta', r.context)
+        for bloque in ('mes', 'cobrado', 'por_cobrar', 'disponible', 'embudo', 'adelante'):
+            self.assertIsNone(r.context['panel'][bloque])
         self.assertIn('Agenda', html)
 
-    def test_dashboard_de_dirección_sigue_igual(self):
+    def test_dashboard_de_dirección_con_indicadores(self):
         su = User.objects.create_superuser('dir', 'd@x.mx', CLAVE)
         login_superuser_con_totp(self.client, su)
         html = self.client.get(reverse('admin_dashboard')).content.decode()
-        self.assertIn('Ventas del mes', html)
+        self.assertIn('Venta del mes', html)
 
     def test_no_ve_costos_ni_margenes_en_productos(self):
         producto = Producto.objects.create(nombre='Silla', precio_venta_fijo=Decimal('100.00'),

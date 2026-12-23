@@ -45,10 +45,6 @@ VISTAS_PROTEGIDAS = [
     ('calendario_unificado', {}),
     ('contabilidad:balanza', {}),
     ('contabilidad:estado_resultados', {}),
-    ('cargar_nomina', {}),
-    ('sync_jibble', {}),
-    ('jibble_diagnostico', {}),
-    ('crear_solicitud', {}),
     ('reportes:balanza', {}),
     ('reportes:estado_resultados', {}),
     ('reportes:balance_general', {}),
@@ -124,7 +120,7 @@ class PermisosPorGrupoTest(TestCase):
 
     def test_ventas_no_accede_a_contabilidad_ni_nomina(self):
         self.client.force_login(self.ventas)
-        for nombre_url in ('contabilidad:balanza', 'cargar_nomina', 'reportes:balanza', 'reportes:facturas'):
+        for nombre_url in ('contabilidad:balanza', 'admin:nomina_recibonomina_changelist', 'reportes:balanza', 'reportes:facturas'):
             with self.subTest(vista=nombre_url):
                 respuesta = self.client.get(reverse(nombre_url))
                 self.assertEqual(respuesta.status_code, 403)
@@ -139,14 +135,14 @@ class PermisosPorGrupoTest(TestCase):
 
     def test_contabilidad_no_accede_a_ventas_ni_nomina(self):
         self.client.force_login(self.contabilidad)
-        for nombre_url in ('cartera_cxc', 'calendario_unificado', 'cargar_nomina', 'reportes:cxc'):
+        for nombre_url in ('cartera_cxc', 'calendario_unificado', 'admin:nomina_recibonomina_changelist', 'reportes:cxc'):
             with self.subTest(vista=nombre_url):
                 respuesta = self.client.get(reverse(nombre_url))
                 self.assertEqual(respuesta.status_code, 403)
 
     def test_nomina_accede_a_lo_suyo(self):
         self.client.force_login(self.nomina)
-        respuesta = self.client.get(reverse('jibble_diagnostico'))
+        respuesta = self.client.get(reverse('admin:nomina_recibonomina_changelist'))
         self.assertEqual(respuesta.status_code, 200)
 
     def test_nomina_no_accede_a_ventas_ni_contabilidad(self):

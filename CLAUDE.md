@@ -106,7 +106,7 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
   `data-qkt-confirmar`. Los mensajes al cliente (WhatsApp/email) quedan
   fuera de esta regla.
 - Variable de entorno nueva: regla `ORIGEN_SERVICIO_DATO` (`META_`, `ANTHROPIC_`, `OPENPAY_`, `CLOUDFLARE_`, `BREVO_`,
-  `JIBBLE_`, `ERP_`, `DJANGO_`), alta en `docs/variables_entorno.md`, lectura solo con `env()` de `core_erp/variables.py`
+  `ERP_`, `DJANGO_`), alta en `docs/variables_entorno.md`, lectura solo con `env()` de `core_erp/variables.py`
   (nunca `config()` ni `os.environ`); lo vigila `core_erp/test_variables.py`.
 - Nunca hardcodees secretos ni llaves API: todo vía `config()`/variables de
   entorno, igual que en todo `settings.py`. Un literal de credencial fuera
@@ -298,6 +298,18 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 `FECHA — decisión/error → resolución o estado`. Agrega una línea nueva
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
+
+- 2026-12-23 — **Panel de control rehecho** (pedido del propietario: «útil solo en un 10-15%»; sin migración, sin zonas restringidas). Los logs
+  de producción de 30 días: 389 entradas al panel y sus seis atajos casi sin uso (Pagos y Nómina 0, Facturar y Financiero 1). `/admin/` lo arma
+  `comercial/services_panel.py` (solo lectura): por atender, este mes (venta contra meta, utilidad, cobrado, por cobrar, dinero en libros,
+  ocupación), agenda con saldo, calendario de 8 semanas, vendido por mes y clientes nuevos. **No define cifras propias**: las toma del servicio que ya las
+  define (`TableroService.este_mes` = mismo dato que Indicadores, sin tendencia; un test lo compara). Cada bloque pide el permiso de su área: venta, utilidad y
+  venta por mes solo Dirección; el Vendedor no ve dinero; un usuario sin permisos ya no ve ventas ni gastos (antes todo staff los veía). Un bloque que falla va
+  al log y no se pinta. **Se retiró la solicitud manual de factura** (`crear_solicitud`, `/admin/facturacion/nueva/`): cada pago genera la suya; para un caso
+  raro queda «Agregar» en Facturación → Solicitudes. Los reportes Pagos y Rentabilidad siguen en Reportes. **Se retiró la carga de nómina por Excel y Jibble**
+  (aprobado por el propietario; sin uso en esos 30 días): pantallas, webhook, comando `sync_jibble`, PDF del recibo, variables `JIBBLE_*` y
+  `ERP_NOMINA_WEBHOOK_TOKEN`, y la dependencia pandas. Se conservan Empleados, expediente, Condiciones, comisiones, los recibos ya emitidos con su PDF
+  y «Aprobaciones»; un recibo nuevo se captura a mano en Nómina → Recibos (sin PDF) y sin recibos el resumen del viernes no sale.
 
 - 2026-12-23 — **Se vende y se surte lo mismo desde el admin, la web y Kooxi** (repaso costo-precio-venta, fase 1; precios tocados con
   aprobación del propietario; sin zonas restringidas; migraciones `comercial.0142`, un campo, y `0143`, datos: no mueve precios).

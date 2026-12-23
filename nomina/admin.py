@@ -1,7 +1,4 @@
-from datetime import date, timedelta
-
 from django import forms
-from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.db import models as db_models
@@ -27,12 +24,6 @@ from .models import (
     EscalonComision,
     ReciboNomina,
 )
-
-try:
-    from .views import cargar_nomina, sync_jibble_view
-except ImportError:
-    cargar_nomina = sync_jibble_view = None
-
 
 PERMISO_EXPEDIENTE = 'nomina.ver_expediente_empleado'
 
@@ -351,8 +342,6 @@ class CondicionesPagoAdmin(AuditoriaMixin, admin.ModelAdmin):
 
 @admin.register(ReciboNomina)
 class ReciboNominaAdmin(admin.ModelAdmin):
-    change_list_template = 'admin/nomina/recibonomina/change_list.html'
-
     list_display = ('folio_custom', 'empleado', 'periodo', 'total_display', 'estado_badge', 'ver_pdf')
     list_filter = ('estado', 'periodo', 'empleado')
     actions = ['marcar_como_pagado']
@@ -393,24 +382,6 @@ class ReciboNominaAdmin(admin.ModelAdmin):
             return ui.acciones(ui.boton_icono(url_descarga(obj, 'archivo_pdf'), 'file-pdf', 'Recibo PDF',
                                               nueva_pestana=True))
         return ui.acciones(ui.hueco_icono())
-
-    def changelist_view(self, request, extra_context=None):
-        extra_context = extra_context or {}
-        extra_context['boton_carga'] = True
-
-        jibble_id = getattr(settings, 'JIBBLE_NOMINA_ID', '')
-        jibble_secret = getattr(settings, 'JIBBLE_NOMINA_SECRET', '')
-        jibble_configurado = bool(jibble_id and jibble_secret)
-        extra_context['jibble_configurado'] = jibble_configurado
-
-        if jibble_configurado:
-            hoy = date.today()
-            lunes_pasado = hoy - timedelta(days=hoy.weekday() + 7)
-            domingo_pasado = lunes_pasado + timedelta(days=6)
-            extra_context['jibble_fecha_inicio'] = lunes_pasado.strftime('%Y-%m-%d')
-            extra_context['jibble_fecha_fin'] = domingo_pasado.strftime('%Y-%m-%d')
-
-        return super().changelist_view(request, extra_context=extra_context)
 
 
 @admin.register(AprobacionNomina)

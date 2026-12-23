@@ -104,17 +104,6 @@ try:
 except ImportError as e:
     print(f"Advertencia de importación en Comercial: {e}")
 
-# Importamos vistas de otros módulos de forma segura
-try:
-    from nomina.views import cargar_nomina, jibble_diagnostico_view, sync_jibble_view, webhook_sync_jibble
-except ImportError:
-    cargar_nomina = sync_jibble_view = jibble_diagnostico_view = webhook_sync_jibble = None
-
-try:
-    from facturacion.views import crear_solicitud
-except ImportError:
-    crear_solicitud = None
-
 urlpatterns = [
     # --- 1. REGLAS DE ORO (Van primero para interceptar acciones) ---
 
@@ -158,11 +147,6 @@ urlpatterns = [
     path('admin/exportar-cierre/', exportar_cierre_excel, name='exportar_cierre_excel'),
 
     # --- 4. MÓDULOS EXTRA ---
-    path('admin/nomina/cargar/', cargar_nomina if cargar_nomina else admin.site.urls, name='cargar_nomina'),
-    path('admin/facturacion/nueva/', crear_solicitud if crear_solicitud else admin.site.urls, name='crear_solicitud'),
-    path('admin/nomina/sync-jibble/', sync_jibble_view, name='sync_jibble'),
-    path('admin/nomina/jibble-diagnostico/', jibble_diagnostico_view, name='jibble_diagnostico'),
-    path('api/nomina/sync-jibble/', webhook_sync_jibble, name='webhook_sync_jibble'),
     path('api/whatsapp/webhook/', whatsapp_webhook, name='whatsapp_webhook'),
     path('api/contabilidad/estados-cuenta/correo/', estado_cuenta_correo_webhook, name='estado_cuenta_correo_webhook'),
     path('api/contabilidad/impuestos/correo/', impuestos_correo_webhook, name='impuestos_correo_webhook'),

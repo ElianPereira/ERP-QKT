@@ -250,21 +250,6 @@
     font-weight: 500 !important;
 }
 
-/* Formularios de carga junto al título (nómina desde Excel/Jibble) */
-.qkt-carga {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border: 1px dashed var(--ui-line) !important;
-    border-radius: var(--ui-r-md);
-}
-.qkt-carga__label { font-size: 12px; color: var(--ui-text-3); white-space: nowrap; }
-.qkt-carga__archivo { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-.qkt-carga__fecha { height: var(--ui-h-sm); padding: 0 6px !important; font-size: 12px; border-radius: var(--ui-r-sm); }
-.qkt-carga label.qkt-btn { margin: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
-
 /* ── BARRA DE CONTROLES ────────────────────────────────────── */
 #change-list-filters.qkt-barra { padding-bottom: 12px !important; }
 .qkt-barra__caja {
@@ -881,29 +866,10 @@ body.change-list #changelist .card-body.table-responsive { padding: 0 !important
     font-size: 14px;
     line-height: 1.7;
 }
-/* Tablero: accesos rápidos, rejilla gráfica + agenda */
-.qkt-atajos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 18px; }
-.qkt-atajo {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 76px;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-line);
-    border-radius: var(--ui-r-md);
-    color: var(--ui-text) !important;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none !important;
-    transition: border-color .12s, background-color .12s;
-}
-.qkt-atajo i { font-size: 20px; color: var(--ui-green-text); }
-.qkt-atajo:hover { border-color: var(--ui-green) !important; background: var(--ui-hover); }
-.qkt-atajo:focus-visible { outline: 2px solid var(--ui-yellow); outline-offset: 2px; }
+/* Panel de inicio: rejilla y agenda */
 .qkt-tablero { display: grid; grid-template-columns: 2fr 1fr; gap: 0 16px; }
-@media (max-width: 900px) { .qkt-tablero { grid-template-columns: 1fr; } }
+.qkt-tablero--mitades { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 900px) { .qkt-tablero { grid-template-columns: minmax(0, 1fr); } }
 .qkt-agenda { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .qkt-agenda .qkt-sub { display: block; }
 .qkt-agenda__fecha {
@@ -916,6 +882,104 @@ body.change-list #changelist .card-body.table-responsive { padding: 0 !important
     font-weight: 600;
     text-align: center;
 }
+
+.qkt-agenda__fecha--cerca { background: var(--ui-yellow); color: #2c2b28; }
+.qkt-agenda__lado { flex: none; text-align: right; }
+.qkt-agenda__lado .qkt-sub { display: block; margin-top: 2px; }
+@media (max-width: 767px) {
+    /* el saldo baja a su propio renglón, alineado con el nombre */
+    .qkt-resultados a:has(.qkt-agenda__lado) { flex-wrap: wrap; gap: 4px 12px; }
+    .qkt-resultados .qkt-agenda { flex: 1 1 100%; }
+    .qkt-agenda__lado { display: flex; align-items: center; gap: 8px; padding-left: 62px; }
+}
+
+/* Cabecera de página con acción a la derecha */
+.qkt-pagina__cabecera--acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+/* Por atender: un renglón por asunto, el número manda */
+.qkt-atencion { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.qkt-atencion a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    padding: 10px 14px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-r-md);
+    color: var(--ui-text) !important;
+    text-decoration: none !important;
+}
+.qkt-atencion a:hover { background: var(--ui-hover); }
+.qkt-atencion a:focus-visible,
+.qkt-calendario a:focus-visible { outline: 2px solid var(--ui-yellow); outline-offset: 2px; }
+.qkt-atencion__n {
+    flex: none;
+    min-width: 40px;
+    padding: 6px 8px;
+    border-radius: var(--ui-r-sm);
+    font-family: var(--ui-mono);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+}
+.qkt-atencion__n--error  { color: var(--ui-error);  background: var(--ui-error-bg); }
+.qkt-atencion__n--alerta { color: var(--ui-alerta); background: var(--ui-alerta-bg); }
+.qkt-atencion__n--info   { color: var(--ui-info);   background: var(--ui-info-bg); }
+.qkt-atencion__texto { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.35; }
+.qkt-atencion__texto .qkt-sub { display: block; font-weight: 400; }
+.qkt-atencion a > i { color: var(--ui-text-3); }
+
+/* Indicador que lleva a su detalle */
+a.qkt-kpi { display: block; text-decoration: none !important; }
+a.qkt-kpi:hover { background: var(--ui-hover); }
+a.qkt-kpi:focus-visible { outline: 2px solid var(--ui-yellow); outline-offset: 2px; }
+.qkt-kpis--inicio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 767px) { .qkt-kpis--inicio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Calendario de ocupación: ocho semanas, lunes a domingo */
+.qkt-calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.qkt-calendario__dia { font-size: 11px; font-weight: 600; text-align: center; color: var(--ui-text-3); }
+.qkt-calendario__celda {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    border: 1px solid transparent;
+    border-radius: var(--ui-r-sm);
+    background: var(--ui-surface-2);
+    color: var(--ui-text-2) !important;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none !important;
+}
+a.qkt-calendario__celda:hover { border-color: var(--ui-text-2) !important; }
+.qkt-calendario__celda--libre.is-finde { border: 1px dashed var(--ui-text-3) !important; color: var(--ui-text) !important; }
+.qkt-calendario__celda--evento,
+.qkt-calendario__celda--arrendamiento { border-color: transparent !important; background: var(--ui-green); color: #fff !important; font-weight: 600; }
+.qkt-calendario__celda--pasadia { border-color: transparent !important; background: var(--ui-info); color: #1d1c1a !important; font-weight: 600; }
+.qkt-calendario__celda--hospedaje { border-color: transparent !important; background: var(--ui-neutro); color: #1d1c1a !important; font-weight: 600; }
+.qkt-calendario__celda--cerrado { border-color: transparent !important; background: var(--ui-error-bg); color: var(--ui-error) !important; text-decoration: line-through !important; }
+.qkt-calendario__celda.is-pasado { opacity: .4; }
+.qkt-calendario__celda.is-hoy { outline: 2px solid var(--ui-yellow); }
+.qkt-calendario__mes { margin-right: 3px; font-size: 10px; text-transform: uppercase; }
+.qkt-calendario__interes { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ui-yellow); }
+.qkt-leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--ui-text-2); }
+.qkt-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.qkt-leyenda__muestra { position: relative; width: 14px; height: 14px; }
+.qkt-calendario__interes.qkt-leyenda__muestra { position: static; width: 7px; height: 7px; }
+
+/* Barras horizontales con etiqueta y valor */
+.qkt-barras { margin: 0; padding: 0; list-style: none; }
+.qkt-barras li + li { margin-top: 12px; }
+.qkt-barras__fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; font-size: 14px; }
+.qkt-barras__fila a { color: var(--ui-text) !important; }
+.qkt-barras__pista { position: relative; height: 10px; border-radius: 2px; background: var(--ui-line-soft); }
+.qkt-barras__pista > span { display: block; height: 100%; border-radius: 2px; background: var(--ui-green); }
+.qkt-barras__pista > .qkt-barras__marca { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--ui-yellow); }
+.qkt-nota { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--ui-text-3); }
 
 /* Lista de resultados de búsqueda (enlace por renglón) */
 .qkt-resultados { margin: 14px 0 0; padding: 0; list-style: none; }
@@ -1111,7 +1175,6 @@ body.login-page .main-footer { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .qkt-btn,
-    .qkt-atajo,
     .qkt-zona-carga { transition: none; }
 }
 

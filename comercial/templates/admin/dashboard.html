@@ -1,110 +1,186 @@
 {% extends "admin/base_site.html" %}
-{% load humanize %}
-{% load static %}
+{% load qkt_documentos %}
 
 {% block content %}
-{% if not ocultar_finanzas %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endif %}
-
 <div class="qkt-pagina qkt-pagina--ancha">
-    <div class="qkt-pagina__cabecera">
-        <h1 class="qkt-pagina__titulo">Tablero de control</h1>
-    </div>
-
-    <nav class="qkt-atajos" aria-label="Accesos rápidos">
-        <a href="{% url 'admin:comercial_cotizacion_add' %}" class="qkt-atajo"><i class="fas fa-plus-circle" aria-hidden="true"></i> Cotización</a>
-        {% if not ocultar_finanzas %}
-        <a href="{% url 'reportes:pagos' %}" class="qkt-atajo"><i class="fas fa-cash-register" aria-hidden="true"></i> Pagos</a>
-        <a href="{% url 'reportes:rentabilidad' %}" class="qkt-atajo"><i class="fas fa-chart-line" aria-hidden="true"></i> Financiero</a>
-        <a href="{% url 'crear_solicitud' %}" class="qkt-atajo"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Facturar</a>
-        <a href="{% url 'admin:comercial_compra_changelist' %}" class="qkt-atajo"><i class="fas fa-receipt" aria-hidden="true"></i> Gastos</a>
-        <a href="{% url 'admin:nomina_recibonomina_changelist' %}" class="qkt-atajo"><i class="fas fa-users" aria-hidden="true"></i> Nómina</a>
+    <div class="qkt-pagina__cabecera qkt-pagina__cabecera--acciones">
+        <div>
+            <h1 class="qkt-pagina__titulo">Panel de control</h1>
+            <p class="qkt-pagina__intro">{{ panel.hoy|date:"l j \d\e F"|lower|capfirst }}</p>
+        </div>
+        {% if perms.comercial.add_cotizacion %}
+        <a href="{% url 'admin:comercial_cotizacion_add' %}" class="qkt-btn qkt-btn--primario"><i class="fas fa-plus" aria-hidden="true"></i> Nueva cotización</a>
         {% endif %}
-    </nav>
-
-    {% if not ocultar_finanzas %}
-    <div class="qkt-kpis">
-        <div class="qkt-kpi qkt-kpi--exito">
-            <div class="qkt-kpi__label">Ventas del mes</div>
-            <div class="qkt-kpi__valor">${{ ventas_mes_quinta|floatformat:0|intcomma }}</div>
-        </div>
-        <div class="qkt-kpi qkt-kpi--error">
-            <div class="qkt-kpi__label">Gastos del mes</div>
-            <div class="qkt-kpi__valor">${{ gastos_mes_quinta|floatformat:0|intcomma }}</div>
-        </div>
-        <div class="qkt-kpi{% if utilidad_mes_quinta < 0 %} qkt-kpi--error{% endif %}">
-            <div class="qkt-kpi__label">Utilidad del mes</div>
-            <div class="qkt-kpi__valor">${{ utilidad_mes_quinta|floatformat:0|intcomma }}</div>
-        </div>
     </div>
 
+    <h2 class="qkt-seccion">Por atender</h2>
+    {% if panel.atencion %}
+    <ul class="qkt-atencion">
+        {% for a in panel.atencion %}
+        <li><a href="{{ a.url }}">
+            <span class="qkt-atencion__n qkt-atencion__n--{{ a.tono }}">{{ a.n }}</span>
+            <span class="qkt-atencion__texto">{{ a.titulo }}<span class="qkt-sub">{{ a.detalle }}</span></span>
+            <i class="fas {{ a.icono }}" aria-hidden="true"></i>
+        </a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="qkt-aviso qkt-aviso--exito">Todo al día: no hay nada esperándote.</div>
     {% endif %}
 
-    <div class="qkt-tablero">
-        {% if not ocultar_finanzas %}
-        <div class="qkt-panel">
-            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Finanzas · QKT</h2></div>
-            <div class="qkt-panel__cuerpo"><canvas id="financeChart" height="120"></canvas></div>
-        </div>
-        {% endif %}
+    {% if panel.con_indicadores %}
+    <h2 class="qkt-seccion">Este mes</h2>
+    <div class="qkt-kpis qkt-kpis--inicio">
+        {% with m=panel.mes %}{% if m %}
+        <a class="qkt-kpi{% if m.tono_meta != 'neutro' %} qkt-kpi--{{ m.tono_meta }}{% endif %}" href="{% url 'indicadores:tablero' %}">
+            <div class="qkt-kpi__label">Venta del mes</div>
+            <div class="qkt-kpi__valor">{{ m.venta|moneda }}</div>
+            {% if m.meta_venta is not None %}
+            <span class="qkt-avance qkt-avance--ancha qkt-avance--{{ m.tono_meta }}"><span class="qkt-avance__barra"><span style="width:{{ m.pct_barra }}%"></span></span><span class="qkt-avance__pct">{{ m.pct_meta }}%</span></span>
+            <div class="qkt-kpi__sub">{% if m.fuente_meta == 'equilibrio' %}Equilibrio{% else %}Meta{% endif %} {{ m.meta_venta|moneda }}, sin IVA</div>
+            {% else %}
+            <div class="qkt-kpi__sub">Sin meta: captura precios en Indicadores</div>
+            {% endif %}
+        </a>
+        <a class="qkt-kpi{% if m.utilidad is not None %} qkt-kpi--{{ m.utilidad|tono_signo }}{% endif %}" href="{% url 'indicadores:tablero' %}">
+            <div class="qkt-kpi__label">Utilidad estimada</div>
+            <div class="qkt-kpi__valor">{% if m.utilidad is None %}—{% else %}{{ m.utilidad|moneda }}{% endif %}</div>
+            <div class="qkt-kpi__sub">{% if m.falta_cf is None %}Falta el margen en Indicadores{% elif m.falta_cf > 0 %}Vende {{ m.falta_cf|moneda }} más para cubrir costos fijos{% else %}Costos fijos cubiertos{% endif %}</div>
+        </a>
+        {% endif %}{% endwith %}
+        {% with c=panel.cobrado %}{% if c %}
+        <a class="qkt-kpi" href="{% url 'admin:comercial_pago_changelist' %}">
+            <div class="qkt-kpi__label">Cobrado</div>
+            <div class="qkt-kpi__valor">{{ c.neto|moneda }}</div>
+            <div class="qkt-kpi__sub">{% if c.diferencia >= 0 %}{{ c.diferencia_abs|moneda }} más que{% else %}{{ c.diferencia_abs|moneda }} menos que{% endif %} el mes pasado a esta fecha</div>
+        </a>
+        {% endif %}{% endwith %}
+        {% with p=panel.por_cobrar %}{% if p %}
+        <a class="qkt-kpi{% if p.vencido %} qkt-kpi--alerta{% endif %}" href="{% url 'cartera_cxc' %}">
+            <div class="qkt-kpi__label">Por cobrar</div>
+            <div class="qkt-kpi__valor">{{ p.total|moneda }}</div>
+            <div class="qkt-kpi__sub">{% if p.ventas %}{{ p.ventas }} venta{{ p.ventas|pluralize }} confirmada{{ p.ventas|pluralize }}{% if p.vencido %}, {{ p.vencido|moneda }} vencido{% endif %}{% else %}Todo liquidado{% endif %}</div>
+        </a>
+        {% endif %}{% endwith %}
+        {% with d=panel.disponible %}{% if d %}
+        <a class="qkt-kpi{% if d.total < 0 %} qkt-kpi--error{% endif %}" href="{% url 'admin:contabilidad_cuentabancaria_changelist' %}">
+            <div class="qkt-kpi__label">Dinero según libros</div>
+            <div class="qkt-kpi__valor">{{ d.total|moneda }}</div>
+            <div class="qkt-kpi__sub">Bancos {{ d.bancos|moneda }}, caja {{ d.efectivo|moneda }}</div>
+        </a>
+        {% endif %}{% endwith %}
+        {% with m=panel.mes %}{% if m %}
+        <a class="qkt-kpi" href="{% url 'indicadores:tablero' %}">
+            <div class="qkt-kpi__label">Ocupación</div>
+            <div class="qkt-kpi__valor">{{ m.ocupacion }} %</div>
+            <div class="qkt-kpi__sub">{{ m.dias_vendidos }} de {{ m.dias_vendibles }} días{% if m.ocupacion_plan is not None %}, plan {{ m.ocupacion_plan }} %{% endif %}</div>
+        </a>
+        {% endif %}{% endwith %}
+    </div>
+    {% endif %}
 
-        <div class="qkt-panel">
+    {% if panel.agenda is not None or panel.calendario %}
+    <div class="qkt-tablero qkt-tablero--mitades">
+        {% if panel.agenda is not None %}
+        <section class="qkt-panel">
             <div class="qkt-panel__cab">
                 <h2 class="qkt-panel__titulo">Agenda</h2>
-                <a href="{% url 'calendario_unificado' %}" class="qkt-btn qkt-btn--enlace">Ver todo</a>
+                <a href="{% url 'calendario_unificado' %}" class="qkt-btn qkt-btn--enlace">Ver calendario</a>
             </div>
             <div class="qkt-panel__cuerpo">
-            {% if ultimos_eventos %}
                 <ul class="qkt-resultados qkt-resultados--pegado">
-                {% for evento in ultimos_eventos %}
+                {% for v in panel.visitas %}
+                    <li><a href="{% url 'admin:comunicacion_visita_change' v.visita.pk %}">
+                        <span class="qkt-agenda">
+                            <span class="qkt-agenda__fecha qkt-agenda__fecha--cerca">{{ v.visita.inicio|date:"d M" }}</span>
+                            <span>Visita de {{ v.visita.nombre|truncatechars:30 }}<span class="qkt-sub">{{ v.cuando|capfirst }} a las {{ v.visita.inicio|date:"g:i a" }}</span></span>
+                        </span>
+                    </a></li>
+                {% endfor %}
+                {% for f in panel.agenda %}
+                    <li><a href="{% url 'admin:comercial_cotizacion_change' f.cot.pk %}">
+                        <span class="qkt-agenda">
+                            <span class="qkt-agenda__fecha{% if f.cerca %} qkt-agenda__fecha--cerca{% endif %}">{{ f.cot.fecha_evento|date:"d M" }}</span>
+                            <span>{{ f.cot.cliente.nombre|truncatechars:34 }}<span class="qkt-sub">{{ f.cot.get_tipo_servicio_display }} {{ f.cuando }}, {{ f.cot.num_personas }} personas</span></span>
+                        </span>
+                        {% if f.saldo %}
+                        <span class="qkt-agenda__lado">
+                            {% if f.saldo.saldo %}
+                            <span class="qkt-badge qkt-badge--{% if f.saldo.vencido %}error{% else %}alerta{% endif %}">Debe {{ f.saldo.saldo|moneda }}</span>
+                            <span class="qkt-sub">{% if f.saldo.vencido %}venció{% else %}vence{% endif %} {{ f.saldo.limite|date:"d M" }}</span>
+                            {% else %}<span class="qkt-badge qkt-badge--exito">Liquidado</span>{% endif %}
+                        </span>
+                        {% endif %}
+                    </a></li>
+                {% empty %}
+                    <li class="qkt-vacio">Sin servicios confirmados por venir.</li>
+                {% endfor %}
+                </ul>
+            </div>
+        </section>
+        {% endif %}
+
+        {% with c=panel.calendario %}{% if c %}
+        <section class="qkt-panel">
+            <div class="qkt-panel__cab">
+                <h2 class="qkt-panel__titulo">Próximas 8 semanas</h2>
+                <span class="qkt-sub">{{ c.libres }} día{{ c.libres|pluralize }} de fin de semana libre{{ c.libres|pluralize }}, {{ c.vendidos }} vendido{{ c.vendidos|pluralize }}</span>
+            </div>
+            <div class="qkt-panel__cuerpo">
+                <div class="qkt-calendario">
+                    {% for d in "LMMJVSD" %}<span class="qkt-calendario__dia" aria-hidden="true">{{ d }}</span>{% endfor %}
+                    {% for semana in c.semanas %}{% for d in semana %}
+                    <{% if d.url %}a href="{{ d.url }}"{% else %}span{% endif %} class="qkt-calendario__celda qkt-calendario__celda--{{ d.tono }}{% if d.finde %} is-finde{% endif %}{% if d.pasado %} is-pasado{% endif %}{% if d.hoy %} is-hoy{% endif %}" title="{{ d.fecha|date:"D j M" }}: {{ d.texto }}">{% if d.mes %}<span class="qkt-calendario__mes">{{ d.mes }}</span>{% endif %}{{ d.fecha.day }}{% if d.interes %}<span class="qkt-calendario__interes" aria-hidden="true"></span>{% endif %}</{% if d.url %}a{% else %}span{% endif %}>
+                    {% endfor %}{% endfor %}
+                </div>
+                <ul class="qkt-leyenda">
+                    <li><span class="qkt-leyenda__muestra qkt-calendario__celda--evento"></span>Evento</li>
+                    <li><span class="qkt-leyenda__muestra qkt-calendario__celda--pasadia"></span>Pasadía</li>
+                    <li><span class="qkt-leyenda__muestra qkt-calendario__celda--cerrado"></span>Cerrado</li>
+                    <li><span class="qkt-calendario__interes qkt-leyenda__muestra"></span>Libre con cotización abierta</li>
+                </ul>
+                {% if c.sabado_libre %}<p class="qkt-nota">El próximo sábado libre es el {{ c.sabado_libre|date:"j \d\e F"|lower }}.</p>{% endif %}
+            </div>
+        </section>
+        {% endif %}{% endwith %}
+    </div>
+    {% endif %}
+
+    {% if panel.adelante or panel.embudo %}
+    <div class="qkt-tablero qkt-tablero--mitades">
+        {% if panel.adelante %}
+        <section class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Ya vendido por mes</h2></div>
+            <div class="qkt-panel__cuerpo">
+                <ul class="qkt-barras">
+                {% for f in panel.adelante %}
                     <li>
-                        <a href="/admin/comercial/cotizacion/{{ evento.id }}/change/">
-                            <span class="qkt-agenda">
-                                <span class="qkt-agenda__fecha">{{ evento.fecha_evento|date:"d M" }}</span>
-                                <span>
-                                    {{ evento.nombre_evento|truncatechars:25 }}
-                                    <span class="qkt-sub">{{ evento.cliente.nombre|truncatechars:20 }}</span>
-                                </span>
-                            </span>
-                            <i class="fas fa-chevron-right qkt-vacio" aria-hidden="true"></i>
-                        </a>
+                        <div class="qkt-barras__fila"><span>{{ f.etiqueta }} <span class="qkt-sub">{{ f.ventas }}</span></span><span class="qkt-num{% if f.cubre %} qkt-num--exito{% endif %}">{{ f.monto|moneda }}</span></div>
+                        <div class="qkt-barras__pista"><span style="width:{{ f.ancho }}%"></span>{% if f.marca is not None %}<span class="qkt-barras__marca" style="left:calc({{ f.marca }}% - 2px)"></span>{% endif %}</div>
                     </li>
                 {% endfor %}
                 </ul>
-            {% else %}
-                <p class="qkt-vacio">Sin eventos próximos</p>
-            {% endif %}
+                <p class="qkt-nota">Venta confirmada sin IVA, según la fecha del servicio.{% if panel.equilibrio %} La marca amarilla es el equilibrio de este mes: {{ panel.equilibrio|moneda }}.{% endif %}</p>
             </div>
-        </div>
+        </section>
+        {% endif %}
+        {% if panel.embudo %}
+        <section class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Clientes nuevos en {{ panel.hoy|date:"F"|lower }}</h2></div>
+            <div class="qkt-panel__cuerpo">
+                <ul class="qkt-barras">
+                {% for f in panel.embudo %}
+                    <li>
+                        <div class="qkt-barras__fila"><a href="{{ f.url }}">{{ f.etiqueta }}</a><span><span class="qkt-num">{{ f.valor }}</span> <span class="qkt-sub">antes {{ f.anterior }}</span></span></div>
+                        <div class="qkt-barras__pista"><span style="width:{{ f.ancho }}%"></span></div>
+                    </li>
+                {% endfor %}
+                </ul>
+                <p class="qkt-nota">«Antes» es el mes pasado a esta misma fecha. Una contratación cuenta el día de su primer pago.</p>
+            </div>
+        </section>
+        {% endif %}
     </div>
+    {% endif %}
 </div>
-
-{% if not ocultar_finanzas %}
-{{ chart_labels|json_script:"chart-labels" }}
-{{ chart_ventas_quinta|json_script:"chart-ventas-quinta" }}
-{{ chart_gastos_quinta|json_script:"chart-gastos-quinta" }}
-<script>
-    var _dato = function (id) { return JSON.parse(document.getElementById(id).textContent); };
-    // Colores del sistema de diseño (static/css/qkt_ui.css), no literales
-    var _css = getComputedStyle(document.documentElement);
-    var _token = function (nombre) { return _css.getPropertyValue(nombre).trim(); };
-    new Chart(document.getElementById('financeChart').getContext('2d'), {
-        type: 'bar',
-        data: {
-            labels: _dato('chart-labels'),
-            datasets: [
-                { label: 'Ventas QKT', data: _dato('chart-ventas-quinta'), backgroundColor: _token('--ui-green'), borderRadius: 4 },
-                { label: 'Gastos QKT', data: _dato('chart-gastos-quinta'), backgroundColor: _token('--ui-error'), borderRadius: 4 }
-            ]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { position: 'bottom', labels: { color: _token('--ui-text-3'), font: { family: 'IBM Plex Sans' } } } },
-            scales: {
-                y: { beginAtZero: true, grid: { color: _token('--ui-line-soft') }, ticks: { color: _token('--ui-text-3') } },
-                x: { grid: { display: false }, ticks: { color: _token('--ui-text-3') } }
-            }
-        }
-    });
-</script>
-{% endif %}
 {% endblock %}

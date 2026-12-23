@@ -1,23 +1,22 @@
 ---
-titulo: Nómina semanal: generar y aprobar los recibos
+titulo: Nómina semanal: recibos y aprobación
 capitulo: Nómina y pagos
 orden: 1310
 roles: [DIRECCION]
 ---
-La nómina del personal por horas se genera cada semana a partir de las checadas de **Jibble** (o de un Excel) y deja un recibo por persona.
+El sistema ya no carga la nómina desde Excel ni desde Jibble. Los recibos anteriores se conservan con su PDF en **Nómina → Recibos**.
 
-### Generar los recibos
+### Dejar constancia de un pago por horas
 
-1. Entra a **Nómina → Recibos**.
-2. Si Jibble está configurado, arriba aparece el bloque de sincronización con el rango de la **semana pasada** (de lunes a domingo) ya capturado. Revisa las fechas y toca el botón de **sincronizar**.
-3. El sistema te dice cuántos recibos generó. Si no encuentra datos de ese periodo, lo avisa sin crear nada.
-4. Sin Jibble, usa la opción de **cargar nómina** con el Excel.
+1. Entra a **Nómina → Recibos** y toca **Agregar Recibo**.
+2. Elige al empleado y captura el periodo, las horas, la tarifa y el total. Escribe el periodo como **2026-10-05 al 2026-10-11**, para que cuente en su semana.
+3. Guarda.
 
-Cada recibo tiene su PDF (con el desglose de días y horas) y su póliza contable.
+Un recibo capturado a mano no genera PDF ni póliza contable.
 
 ### Aprobar la semana
 
-Cada **viernes a las 12:00** el sistema te manda por WhatsApp el resumen de la nómina de la semana (recibos no cancelados) con el botón **Aprobar**. También puedes hacerlo en **Nómina → Aprobaciones**.
+Si hubo recibos en la semana, el **viernes a las 12:00** el sistema te manda por WhatsApp el resumen con el botón **Aprobar**. También puedes hacerlo en **Nómina → Aprobaciones**. Sin recibos no llega nada.
 
 :::nota
 **Aprobar solo deja constancia** de quién la revisó y cuándo. No genera pólizas, no hace transferencias y no toca los recibos.
@@ -28,10 +27,6 @@ Cada **viernes a las 12:00** el sistema te manda por WhatsApp el resumen de la n
 Cuando pagas en efectivo, en **Nómina → Recibos** marca el recibo y elige **Marcar como pagado en efectivo (solo administrativo)**. Es solo un registro: no mueve dinero.
 
 ### Qué hacer si…
-
-:::quehacer Jibble no trae datos de la semana
-Revisa que el rango sea de lunes a domingo y que el personal haya checado. Si falta la configuración, aparece el aviso de que faltan las llaves de Jibble: se definen en las variables del servicio.
-:::
 
 :::quehacer Un empleado no recibe sus avisos o tareas de operación
 Su teléfono en **Nómina → Empleados** está vacío o mal escrito. Corrígelo.

@@ -201,7 +201,6 @@ class ReciboNomina(models.Model):
     empleado = models.ForeignKey(Empleado, on_delete=models.CASCADE)
     fecha_generacion = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de generación')
 
-    # Datos leídos del Excel
     periodo = models.CharField(max_length=100)
     horas_trabajadas = models.DecimalField(max_digits=10, decimal_places=2)
     tarifa_aplicada = models.DecimalField(max_digits=10, decimal_places=2)

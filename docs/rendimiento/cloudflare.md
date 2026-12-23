@@ -57,7 +57,7 @@ y **`www` sin registro DNS** (no resuelve).
      starts_with(http.request.uri.path, "/mi-evento"))`
    - 40 peticiones / 10 s por IP → Block 10 s.
    - Deja fuera a propósito los webhooks (`/api/whatsapp/webhook/`, `/pagos/openpay/webhook/`,
-     `/api/nomina/sync-jibble/`, `/api/contabilidad/estados-cuenta/correo/`): Meta y Openpay
+     `/api/contabilidad/estados-cuenta/correo/`): Meta y Openpay
      reintentan desde pocas IPs y un bloqueo perdería cobros o mensajes.
    - 40/10 s (≈240/min) está por encima de los límites finos de la app (≈60/min): el borde solo
      corta inundaciones; la app sigue haciendo el límite por vista. Holgado para IP compartidas de

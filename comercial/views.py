@@ -12,7 +12,6 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import Count, Q, Sum
-from django.db.models.functions import TruncMonth
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -36,11 +35,7 @@ from .models import (
     Producto,
 )
 from .services import CalculadoraBarraService, actualizar_item_cotizacion
-
-try:
-    from facturacion.models import SolicitudFactura
-except ImportError:
-    SolicitudFactura = None
+from .services_panel import armar_panel
 
 logger = logging.getLogger(__name__)
 
@@ -423,92 +418,15 @@ def configurar_plantilla_barra(request):
     return render(request, 'admin/comercial/configurar_plantilla_barra.html', context)
 
 
-def _grafica_multi_series_ordenada(series):
-    """Alinea N series ya agrupadas por mes (.values('mes').annotate(total=...))
-    sobre un único eje de meses (la unión de los meses de todas las series),
-    ordenado por la fecha real (no por orden de inserción) — un mes que solo
-    aparece en una serie debe seguir en su lugar cronológico y valer 0 en las
-    demás, en vez de quedar fuera de orden o faltarle datos.
-
-    `series` es una lista de tuplas (nombre, queryset). Devuelve
-    (labels_ordenados, {nombre: [valores alineados a labels_ordenados]})."""
-    valores_por_serie = {}
-    meses = set()
-    for nombre, queryset in series:
-        por_mes = {}
-        for fila in queryset:
-            if fila['mes']:
-                por_mes[fila['mes']] = float(fila['total'])
-                meses.add(fila['mes'])
-        valores_por_serie[nombre] = por_mes
-
-    meses_ordenados = sorted(meses)
-    labels = [mes.strftime('%B %Y') for mes in meses_ordenados]
-    resultado = {
-        nombre: [por_mes.get(mes, 0) for mes in meses_ordenados]
-        for nombre, por_mes in valores_por_serie.items()
-    }
-    return labels, resultado
-
-
 # ==========================================
 # 1. DASHBOARD
 # ==========================================
 @staff_member_required
 def ver_dashboard_kpis(request):
-    context = admin.site.each_context(request)
-    # Fecha local (America/Merida), no UTC: con timezone.now() el "mes actual"
-    # saltaba al mes siguiente a partir de las 18:00 del último día del mes.
-    hoy = timezone.localdate()
+    """Panel de inicio: cada quien ve solo los bloques de su área (`services_panel`)."""
+    return render(request, 'admin/dashboard.html',
+                  {**admin.site.each_context(request), 'panel': armar_panel(request.user)})
 
-    if es_vendedor(request.user):
-        # El personal de ventas no ve ventas, gastos, utilidad ni cartera (Issue #505):
-        # ni siquiera se calculan; solo su agenda.
-        context.update({
-            'ocultar_finanzas': True,
-            'ultimos_eventos': Cotizacion.objects.filter(fecha_evento__gte=hoy, estado='CONFIRMADA')
-                               .select_related('cliente').order_by('fecha_evento')[:5],
-        })
-        return render(request, 'admin/dashboard.html', context)
-
-    # --- Elián · Quinta Ko'ox Tanil (Eventos) ---
-    ventas_mes_quinta = Cotizacion.objects.filter(estado__in=ESTADOS_VENTA_REAL, fecha_evento__year=hoy.year, fecha_evento__month=hoy.month).aggregate(total=Sum('precio_final'))['total'] or 0
-    gastos_mes_quinta = Compra.objects.filter(unidad_negocio__clave='QUINTA', fecha_emision__year=hoy.year, fecha_emision__month=hoy.month).aggregate(total=Sum('total'))['total'] or 0
-    # Comisión de terminal (TPV): el banco la descuenta antes de depositar, así
-    # que es un gasto financiero real aunque no venga de una Compra — se resta
-    # del ingreso bruto igual que cualquier otro gasto para que la utilidad
-    # refleje el margen neto real.
-    comisiones_tpv_mes_quinta = Pago.objects.filter(fecha_pago__year=hoy.year, fecha_pago__month=hoy.month).aggregate(total=Sum('comision_tpv'))['total'] or 0
-    gastos_mes_quinta += comisiones_tpv_mes_quinta
-    utilidad_mes_quinta = ventas_mes_quinta - gastos_mes_quinta
-
-    ventas_data_quinta = Cotizacion.objects.filter(estado__in=ESTADOS_VENTA_REAL, fecha_evento__year=hoy.year).annotate(mes=TruncMonth('fecha_evento')).values('mes').annotate(total=Sum('precio_final')).order_by('mes')
-    gastos_data_quinta = Compra.objects.filter(unidad_negocio__clave='QUINTA', fecha_emision__year=hoy.year).annotate(mes=TruncMonth('fecha_emision')).values('mes').annotate(total=Sum('total')).order_by('mes')
-
-    # Un solo eje de meses para ventas y gastos.
-    chart_labels, series_grafica = _grafica_multi_series_ordenada([
-        ('ventas_quinta', ventas_data_quinta),
-        ('gastos_quinta', gastos_data_quinta),
-    ])
-
-    solicitudes_count = 0
-    if SolicitudFactura:
-        solicitudes_count = SolicitudFactura.objects.filter(fecha_solicitud__month=hoy.month).count()
-
-    ultimos_eventos = Cotizacion.objects.filter(fecha_evento__gte=hoy, estado='CONFIRMADA').order_by('fecha_evento')[:5]
-
-    context.update({
-        'ventas_mes_quinta': ventas_mes_quinta, 'gastos_mes_quinta': gastos_mes_quinta, 'utilidad_mes_quinta': utilidad_mes_quinta,
-        # Sin json.dumps: la plantilla los serializa con |json_script. Hoy solo
-        # llevan meses y cifras agregadas, pero el patrón |safe sobre json.dumps
-        # es el que abrió el XSS del calendario (ver comercial/views_calendario.py).
-        'chart_labels': chart_labels,
-        'chart_ventas_quinta': series_grafica['ventas_quinta'],
-        'chart_gastos_quinta': series_grafica['gastos_quinta'],
-        'solicitudes_count': solicitudes_count, 'ultimos_eventos': ultimos_eventos,
-        'es_jefe': request.user.is_superuser or request.user.groups.filter(name='Gerencia').exists()
-    })
-    return render(request, 'admin/dashboard.html', context)
 
 # ==========================================
 # 2. REPORTES
@@ -661,7 +579,6 @@ def ver_cartera_cxc(request):
     context = admin.site.each_context(request)
     hoy = timezone.now().date()
 
-    from django.db.models import Sum
     cotizaciones = Cotizacion.objects.filter(
         estado__in=['COTIZADA', 'CONFIRMADA', 'EJECUTADA']
     ).select_related('cliente').annotate(

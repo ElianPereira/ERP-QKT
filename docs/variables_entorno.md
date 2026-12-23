@@ -8,7 +8,7 @@ Catálogo de todas las variables que lee el ERP (Issue #424). **Solo nombres: ni
 ORIGEN_SERVICIO_DATO[_DISTINTIVO]
 ```
 
-- **ORIGEN**: quién la emite. Proveedor (`META`, `GOOGLE`, `ANTHROPIC`, `OPENPAY`, `CLOUDFLARE`, `BREVO`, `JIBBLE`), configuración propia (`ERP`) o framework (`DJANGO`).
+- **ORIGEN**: quién la emite. Proveedor (`META`, `GOOGLE`, `ANTHROPIC`, `OPENPAY`, `CLOUDFLARE`, `BREVO`), configuración propia (`ERP`) o framework (`DJANGO`).
 - **SERVICIO**: producto o módulo (`WA`, `R2`, `KOOXI`, `EMAIL`, `PORTAL`, `FISCAL`…).
 - **DATO**: `API_KEY`, `SECRET`, `TOKEN`, `ID`, `URL`, `EMAIL`, `PLANTILLA`, `MODELO`, `ACTIVO`, `MAX`, `TASA`, `HORAS`, `DIAS`, `SEGUNDOS`, `BUCKET`, `NUMERO`, `MODO`, `VERSION`.
 - **DISTINTIVO**: solo si hay más de una del mismo tipo (`PAGOS`, `PRIVADO`, `JUEZ`…).
@@ -131,13 +131,6 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 |---|---|---|---|---|---|
 | `BREVO_EMAIL_API_KEY` | API key de Brevo para enviar correo. | Brevo | Brevo → SMTP y API → API keys | web, Programador | `BREVO_API_KEY` |
 
-## JIBBLE — asistencia y nómina
-
-| Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
-|---|---|---|---|---|---|
-| `JIBBLE_NOMINA_ID` | Client ID de la API de Jibble. | Jibble | Jibble → Configuración → credenciales de API | web, Programador | `JIBBLE_CLIENT_ID` |
-| `JIBBLE_NOMINA_SECRET` | Client secret de la API de Jibble. | Jibble | Jibble → Configuración → credenciales de API | web, Programador | `JIBBLE_CLIENT_SECRET` |
-
 ## ERP — correo
 
 | Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
@@ -173,7 +166,6 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 | `ERP_CSP_ADMIN_SOLO_REPORTE` | CSP del admin en modo prueba. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `ADMIN_CSP_REPORT_ONLY` |
 | `ERP_CSP_PORTAL_ACTIVO` | CSP bloqueante del portal (tras revisar /csp-report/). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
 | `ERP_CSP_ADMIN_ACTIVO` | CSP bloqueante del admin (tras revisar /csp-report/). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
-| `ERP_NOMINA_WEBHOOK_TOKEN` | Token que autoriza el webhook de sincronización de Jibble. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `NOMINA_CRON_TOKEN` |
 | `ERP_SAT_FIEL_CIFRADO_SECRET` | Llave Fernet que cifra la e.firma (la genera el ERP, no el SAT). Generar una y no perderla. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `SAT_FIEL_ENCRYPTION_KEY` |
 | `ERP_ESTADOS_CORREO_SECRET` | Secreto compartido con el Worker de Cloudflare que reenvía el estado de cuenta BBVA al webhook (firma HMAC-SHA256). Generar con `openssl rand -hex 32`; el mismo valor va en el Worker. Vacío = el webhook rechaza todo. | ERP (configuración propia) | Railway → Shared Variables y secretos del Worker en Cloudflare | web | — |
 

@@ -1,7 +1,7 @@
 """
 Tests del backlog de seguridad (Issue #190), órdenes 19-21 (SEC-RL-001a/b/c):
 rate limiting en descargas del portal, APIs públicas del cotizador y el
-webhook de Openpay. El webhook de Jibble (nomina) se prueba en su propia app.
+webhook de Openpay.
 
 Ejecutar: python manage.py test comercial.test_rate_limit_publico --verbosity=2
 """
