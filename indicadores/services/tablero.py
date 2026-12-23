@@ -102,6 +102,22 @@ class TableroService:
             'equilibrio_ocupacion': equilibrio['base']['ocupacion_pct'],
         }
 
+    @classmethod
+    def este_mes(cls, anio: int, mes: int, hoy: date) -> dict:
+        """Solo el bloque «Este mes» (panel de inicio): mismas cifras que `generar()['mes']`, sin
+        calcular la tendencia, el embudo del mes ni el resumen."""
+        p = ParametrosNegocio.vigente()
+        inicio, fin = mes_rango(anio, mes)
+        economia = EconomiaUnitariaService.generar(*ventana_promedio(anio, mes, p), parametros=p)
+        costos = CostosFijosService.generar(corte(anio, mes, hoy), p)
+        capacidad = CapacidadService.generar(inicio, fin, p, economia, {})
+        equilibrio = EquilibrioService.generar(
+            anio, mes, p, {}, hoy, economia=economia, costos=costos, capacidad=capacidad)
+        plan = PlanAnualService.del_mes(anio, mes, p, hoy, economia=economia, costos=costos, overrides={})
+        metas = MetasService.generar(anio, mes, p, {}, hoy, equilibrio=equilibrio)
+        return {**cls._mes(equilibrio, metas, plan, OcupacionService.generar(inicio, fin), anio, mes),
+                'equilibrio': equilibrio['base']['pesos']}
+
     @staticmethod
     def _mes(eq, metas, plan, ocupacion, anio: int = 0, mes: int = 1) -> dict:
         """Lo que muestra «Este mes»: venta contra meta, utilidad proyectada con lo confirmado, equilibrio y ocupación."""

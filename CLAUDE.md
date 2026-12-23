@@ -299,6 +299,16 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Panel de control rehecho** (pedido del propietario: «útil solo en un 10-15%»; sin migración, sin zonas restringidas). Los logs
+  de producción de 30 días: 389 entradas al panel y sus seis atajos casi sin uso (Pagos y Nómina 0, Facturar y Financiero 1). `/admin/` lo arma
+  `comercial/services_panel.py` (solo lectura): por atender, este mes (venta contra meta, utilidad, cobrado, por cobrar, dinero en libros,
+  ocupación), agenda con saldo, calendario de 8 semanas, vendido por mes y clientes nuevos. **No define cifras propias**: las toma del servicio que ya las
+  define (`TableroService.este_mes` = mismo dato que Indicadores, sin tendencia; un test lo compara). Cada bloque pide el permiso de su área: venta, utilidad y
+  venta por mes solo Dirección; el Vendedor no ve dinero; un usuario sin permisos ya no ve ventas ni gastos (antes todo staff los veía). Un bloque que falla va
+  al log y no se pinta. **Se retiró la solicitud manual de factura** (`crear_solicitud`, `/admin/facturacion/nueva/`): cada pago genera la suya; para un caso
+  raro queda «Agregar» en Facturación → Solicitudes. Los reportes Pagos y Rentabilidad siguen en Reportes. Pendiente de decidir: la carga de nómina por
+  Excel y Jibble, sin un solo uso en esos 30 días.
+
 - 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
   restringidas; migraciones `comercial.0139` y `0141`, esta última borra la tabla). **Anticipo**: fuente única
   `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes

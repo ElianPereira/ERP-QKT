@@ -48,7 +48,6 @@ VISTAS_PROTEGIDAS = [
     ('cargar_nomina', {}),
     ('sync_jibble', {}),
     ('jibble_diagnostico', {}),
-    ('crear_solicitud', {}),
     ('reportes:balanza', {}),
     ('reportes:estado_resultados', {}),
     ('reportes:balance_general', {}),
