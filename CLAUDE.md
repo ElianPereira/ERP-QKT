@@ -308,11 +308,11 @@ salvo que queden obsoletas.
   multiplican por **litro** (la clave vieja decía «2L»). `WHATSAPP_NEGOCIO` y las `WA_*` no las leía nadie: la cuenta del cliente vive en
   `comercial/datos_bancarios.py` y el número público en `META_WA_KOOXI_NUMERO`.
 
-- 2026-12-23 — **Se retiran Espacios, Ocupación y Personal** (pedido del propietario; sin zonas restringidas; migración `comercial.0138`, **solo
-  estado: no toca tablas**). La Quinta se renta completa, así que nadie reservaba áreas por hora, y el personal del día lo cubren Responsables,
-  equipo de apoyo y tareas; solo alimentaban el calendario. La migración deja en el log del deploy cuántos registros hay. **Paso 2, pendiente**:
-  revisar ese conteo y borrar en otro deploy las tablas `comercial_asignacionespacio`, `comercial_asignacionpersonal` y `comercial_espacio` con sus
-  ContentType/Permission; hasta entonces, borrar una cotización o un empleado con asignaciones viejas falla en Postgres. `EspacioLanding` (sitio
+- 2026-12-23 — **Se retiran Espacios, Ocupación y Personal** (pedido del propietario; sin zonas restringidas; migraciones
+  `comercial.0138`, solo estado, y `0140`, borra las tres tablas y sus permisos). La Quinta se renta completa, así que nadie reservaba áreas por hora, y el personal del día lo cubren Responsables,
+  equipo de apoyo y tareas; solo alimentaban el calendario. En dos deploys porque la versión anterior sigue
+  atendiendo mientras corre `migrate`. Producción tenía 0 asignaciones y un espacio suelto, borrado con aprobación del propietario; `0140` falla
+  sin borrar nada si encuentra más. `EspacioLanding` (sitio
   público) es otra cosa y se queda. **«Órdenes» (`AccionWhatsApp`) no se puede quitar sola**: guarda la propuesta, su botón de un solo uso y su
   vencimiento; sin la tabla Dirección no puede ordenar descuentos, reembolsos, devoluciones ni bloqueos por WhatsApp.
 
