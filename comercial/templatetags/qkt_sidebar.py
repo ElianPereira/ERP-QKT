@@ -46,7 +46,7 @@ MODEL_SUBGROUPS = {
             'children': [
                 {
                     'name': 'Clientes',
-                    'icon': 'fas fa-user-friends',
+                    'icon': 'fas fa-address-card',
                     'model_strs': {
                         'comercial.cliente',
                         'comercial.portalcliente',
@@ -88,7 +88,7 @@ MODEL_SUBGROUPS = {
         },
         {
             'name': 'Descuentos',
-            'icon': 'fas fa-piggy-bank',
+            'icon': 'fas fa-tags',
             'model_strs': {
                 'comercial.tipoevento',
                 'comercial.descuento',
