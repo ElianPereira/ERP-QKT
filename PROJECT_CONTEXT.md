@@ -51,7 +51,7 @@ cliente, ambos servidos con templates Django normales.
 - **Catálogo / inventario**: `Insumo`, `SubProducto`, `RecetaSubProducto`,
   `Producto`, `ComponenteProducto`/`ProductoComponente` (paquetes),
   `PlantillaBarra`, `Proveedor`, `Compra`, `MovimientoInventario`,
-  `ConstanteSistema`.
+  `CostosBarra`.
 - **Ventas**: `Cliente`, `Cotizacion` (máquina de estados — el modelo más
   grande del proyecto, ~400 líneas), `ItemCotizacion`, `ContratoServicio`,
   `TipoEvento`, `Temporada`, `Descuento`/`DescuentoAplicado`.

@@ -14,7 +14,6 @@ from django.utils import timezone
 from comercial.models import (
     Cliente,
     Compra,
-    ConstanteSistema,
     Cotizacion,
     Insumo,
     ItemCotizacion,
@@ -250,6 +249,10 @@ class TransicionEstadosTest(TestCase):
             cantidad=1, precio_unitario=Decimal('10000.00')
         )
 
+    def _con_anticipo(self):
+        # `bulk_create` no dispara la confirmación automática por pago.
+        Pago.objects.bulk_create([Pago(cotizacion=self.cot, monto=self.cot.precio_final / 2, metodo='EFECTIVO')])
+
     def test_borrador_a_cotizada(self):
         ok, msg = self.cot.cambiar_estado('COTIZADA', self.user)
         self.assertTrue(ok)
@@ -258,6 +261,7 @@ class TransicionEstadosTest(TestCase):
     def test_borrador_a_confirmada_directo_permitido(self):
         # Una solicitud web nace en BORRADOR y se paga desde el portal sin
         # pasar por COTIZADA: confirmarla no debe exigir el paso intermedio.
+        self._con_anticipo()
         ok, msg = self.cot.cambiar_estado('CONFIRMADA', self.user)
         self.assertTrue(ok, msg)
         self.assertEqual(self.cot.estado, 'CONFIRMADA')
@@ -268,6 +272,7 @@ class TransicionEstadosTest(TestCase):
             incluye_refrescos=False,
         )
         Cotizacion.objects.filter(pk=otra.pk).update(estado='CONFIRMADA')
+        self._con_anticipo()
         ok, msg = self.cot.cambiar_estado('CONFIRMADA', self.user)
         self.assertFalse(ok)
         self.assertIn('no disponibles', msg)
@@ -307,9 +312,6 @@ class TransicionEstadosTest(TestCase):
         self.assertTrue(ok, msg)
 
     def test_anticipo_minimo_para_confirmar(self):
-        ConstanteSistema.objects.create(
-            clave='PORCENTAJE_ANTICIPO_MINIMO', valor=30, descripcion='Test'
-        )
         self.cot.estado = 'COTIZADA'
         self.cot.save(update_fields=['estado'])
         ok, msg = self.cot.cambiar_estado('CONFIRMADA', self.user)

@@ -299,10 +299,19 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
+  restringidas; migración `comercial.0139`; la tabla se borra en un segundo deploy). **Anticipo**: fuente única
+  `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes
+  una constante movía solo las dos últimas. **Costos de la barra**: `CostosBarra`, una sola fila oculta del menú (botón «Costos» en la
+  lista «Barra»; Ventas la consulta, solo Dirección la cambia), con lo que había en Constantes (hielo $88) y lo que estaba fijo en el
+  código (cerveza, ginebra, insumos por trago), ahora editable. El insumo elegido en la cotización sigue mandando. Refresco y agua se
+  multiplican por **litro** (la clave vieja decía «2L»). `WHATSAPP_NEGOCIO` y las `WA_*` no las leía nadie: la cuenta del cliente vive en
+  `comercial/datos_bancarios.py` y el número público en `META_WA_KOOXI_NUMERO`.
+
 - 2026-12-23 — **Se retiran Espacios, Ocupación y Personal** (pedido del propietario; sin zonas restringidas; migraciones
-  `comercial.0138`, solo estado, y `0139`, borra las tres tablas y sus permisos). La Quinta se renta completa, así que nadie reservaba áreas por hora, y el personal del día lo cubren Responsables,
+  `comercial.0138`, solo estado, y `0140`, borra las tres tablas y sus permisos). La Quinta se renta completa, así que nadie reservaba áreas por hora, y el personal del día lo cubren Responsables,
   equipo de apoyo y tareas; solo alimentaban el calendario. En dos deploys porque la versión anterior sigue
-  atendiendo mientras corre `migrate`. Producción tenía 0 asignaciones y un espacio suelto, borrado con aprobación del propietario; `0139` falla
+  atendiendo mientras corre `migrate`. Producción tenía 0 asignaciones y un espacio suelto, borrado con aprobación del propietario; `0140` falla
   sin borrar nada si encuentra más. `EspacioLanding` (sitio
   público) es otra cosa y se queda. **«Órdenes» (`AccionWhatsApp`) no se puede quitar sola**: guarda la propuesta, su botón de un solo uso y su
   vencimiento; sin la tabla Dirección no puede ordenar descuentos, reembolsos, devoluciones ni bloqueos por WhatsApp.

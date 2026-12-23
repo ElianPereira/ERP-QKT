@@ -222,7 +222,7 @@ def pronostico_anticipos(parametros: Optional[ParametroMarketing] = None) -> Dic
     """Anticipos esperados de los prospectos abiertos con cotización viva.
 
     Por cotización: prob(etapa del prospecto) × valor sin IVA × % de anticipo que confirma
-    (`Cotizacion.porcentaje_anticipo_confirmacion()`) / 100, en MXN. Sin cotización viva no hay valor que
+    (`Cotizacion.PORCENTAJE_PRIMER_PAGO`) / 100, en MXN. Sin cotización viva no hay valor que
     ponderar, así que esas etapas no aportan.
     """
     p = parametros or ParametroMarketing.vigente()
@@ -232,7 +232,7 @@ def pronostico_anticipos(parametros: Optional[ParametroMarketing] = None) -> Dic
     for lead in leads:
         cot = lead.cotizacion
         valor = venta_neta(cot)
-        esperado = q2(valor * p.prob_de(lead.etapa) * cot.porcentaje_anticipo_confirmacion() / 100)
+        esperado = q2(valor * p.prob_de(lead.etapa) * cot.PORCENTAJE_PRIMER_PAGO / 100)
         fila = por_servicio.setdefault(cot.tipo_servicio, {'cotizaciones': 0, 'valor': D0, 'esperado': D0})
         fila['cotizaciones'] += 1
         fila['valor'] += valor

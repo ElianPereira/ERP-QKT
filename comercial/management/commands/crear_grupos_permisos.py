@@ -33,10 +33,10 @@ GRUPOS_APPS = {
 }
 
 # Excepciones dentro de un área: (app_label, modelo) -> verbos permitidos,
-# en vez de los 4 estándar. Aquí solo ConstanteSistema (Ventas consulta
-# precios de referencia, pero cambiarlos queda reservado a superusuario).
+# en vez de los 4 estándar. CostosBarra: Ventas consulta
+# los costos de la barra, pero cambiarlos queda reservado a superusuario.
 EXCEPCIONES = {
-    ('comercial', 'constantesistema'): ('view',),
+    ('comercial', 'costosbarra'): ('view',),
     # La firma de un contrato es evidencia: nadie la edita ni la borra.
     ('comercial', 'firmacontrato'): ('view',),
     # Los movimientos del depósito son evidencia contable: se crean desde
@@ -46,7 +46,7 @@ EXCEPCIONES = {
 
 
 # Grupos con lista explícita (app, modelo) -> verbos, sin recorrer apps completas (Issue #505).
-# Vendedor: personal de ventas con acceso mínimo. Nunca `delete`; sin Descuento, ConstanteSistema,
+# Vendedor: personal de ventas con acceso mínimo. Nunca `delete`; sin Descuento, CostosBarra,
 # Compra, contabilidad, facturación, nómina, marketing, indicadores, cumplimiento ni reportes.
 # Los productos (y sus tres vistas por línea de negocio) solo en lectura; los costos y márgenes
 # los oculta el admin a este grupo (ventas.permisos.es_vendedor).

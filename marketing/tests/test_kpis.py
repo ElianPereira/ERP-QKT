@@ -270,7 +270,7 @@ class PronosticoTest(Base):
         cot2 = self.cotizacion('2000', tipo='PASADIA', estado='BORRADOR')
         self.lead(etapa='CONTACTADO', cot=cot2)
         self.lead(etapa='GANADO', cot=self.cotizacion('9999'))       # ya ganado: no es pronóstico
-        pct = cot.porcentaje_anticipo_confirmacion()
+        pct = cot.PORCENTAJE_PRIMER_PAGO
         esperado = (Decimal('10000') * Decimal('0.30') * pct / 100).quantize(Decimal('0.01'))
         esperado += (Decimal('2000') * Decimal('0.05') * pct / 100).quantize(Decimal('0.01'))
         r = kpis.pronostico_anticipos(self.p)
@@ -284,7 +284,7 @@ class PronosticoTest(Base):
         self.p.save()
         cot = self.cotizacion('1000', estado='COTIZADA')
         self.lead(etapa='COTIZADO', cot=cot)
-        pct = cot.porcentaje_anticipo_confirmacion()
+        pct = cot.PORCENTAJE_PRIMER_PAGO
         r = kpis.pronostico_anticipos(ParametroMarketing.vigente())
         self.assertEqual(r['total']['esperado'], (Decimal('500') * pct / 100).quantize(Decimal('0.01')))
 
