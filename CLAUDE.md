@@ -299,6 +299,16 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Costo, proveedor y ganancia por producto** (repaso costo-precio-venta, fase 2, Issue #587; sin zonas restringidas; migraciones
+  `comercial.0144`, cuatro campos, y `0145`, datos: no mueve precios ni inventa costos). Pantalla **Eventos → Costos** (`views_costos`,
+  solo superusuario) y sección «Cuánto te cuesta» en la ficha: `origen`, `proveedor`, `costo_unidad` (lo que se paga por la unidad que
+  se cobra) y `costo_con_factura` (le quita el IVA, que se recupera). **Dos costos distintos**: `Producto.costo_real()` es lo que cuesta
+  (`None` = falta capturarlo; un paquete suma los costos de lo que incluye) y es el que se muestra y se avisa; `calcular_costo()` es la
+  base del precio calculado y en un paquete suma PRECIOS. Sin precio fijo, escribir el costo sí fija el precio (costo más ganancia).
+  Un paquete con todos sus costos puede valer menos que la suma de sus partes; si falta alguno sigue la regla anterior. Cada cambio de
+  esa pantalla queda en el historial (antes → después). **Paquetes desde 50 personas**, de 10 en 10 hasta 150 (corrige el 31 de la
+  fase 1). **Refrescos también incluye barman.** Los vasos son propios. Falta la fase 3: pedir al proveedor al confirmarse la venta.
+
 - 2026-12-23 — **Nómina solo desde Jibble, automática** (pedido del propietario: quería retirar el Excel, no Jibble; migración `nomina.0009`, solo un texto de ayuda; sin zonas
   restringidas). `sync_jibble` corre en el programador **a diario 07:30 sobre la semana cerrada** (lunes a domingo): el lunes genera los recibos con PDF y
   los demás días completan lo que faltó. Sin pantallas ni webhook. Lee toda la semana antes de escribir: si Jibble falla un día, no genera nada
@@ -327,7 +337,7 @@ salvo que queden obsoletas.
   tener las dos cosas avisa en pantalla. **Cantidades**: `Producto.cantidad_para` es la fuente única; en el admin una cantidad vacía
   se calcula y `services_lineas` agrega renta, hora y persona adicional y reajusta al cambiar personas u horario **solo** en
   BORRADOR/COTIZADA; lo escrito a mano se respeta y una CONFIRMADA solo recibe aviso. **Vendedora**: no edita precio ni descuento (ni
-  mandándolos en el POST). **Aforo**: evento desde 10 personas; paquetes desde 31 (antes de 10 a 30 no se podía cotizar en la web).
+  mandándolos en el POST). **Aforo**: evento desde 10 personas; paquetes desde 31, hoy 50 (antes de 10 a 30 no se podía cotizar en la web).
   **Ayudas «?»**: `data-qkt-ayuda="texto"` + clase `qkt-ayuda` (`qkt_ui.js`), funciona con toque; el texto va en `help_texts` del
   formulario, así no pide migración. Fases 2 a 4 (costos por producto, subcontratados, Kooxi con extras) en el Issue del repaso.
 

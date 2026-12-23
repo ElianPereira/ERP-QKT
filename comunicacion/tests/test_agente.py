@@ -404,9 +404,9 @@ class HerramientasTest(TestCase):
         self.assertEqual(agente['total'], '$2,000.00')
 
         evento = herramientas_agente.cotizar_estimado(
-            servicio='EVENTO', personas=40, paquete_id=self.paquete.id, horas=7)
+            servicio='EVENTO', personas=60, paquete_id=self.paquete.id, horas=7)
         self.assertEqual(evento['total'], self._total_web(
-            servicio='EVENTO', personas=40, paquete=self.paquete.id, horas=7))
+            servicio='EVENTO', personas=60, paquete=self.paquete.id, horas=7))
 
     def test_topes_de_aforo_iguales_al_cotizador(self):
         self.assertIn('error', herramientas_agente.cotizar_estimado(servicio='PASADIA', personas=31))

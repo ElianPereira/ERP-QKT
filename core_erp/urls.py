@@ -21,6 +21,7 @@ from comercial.views import (
 )
 from comercial.views_calendario import calendario_unificado, calendario_unificado_eventos
 from comercial.views_catalogo import catalogo_descargar, catalogo_indice, catalogo_publico, catalogo_vista_previa
+from comercial.views_costos import costos_productos
 from comercial.views_cotizador import (
     api_csrf_cotizador,
     api_disponibilidad_fecha,
@@ -123,6 +124,7 @@ urlpatterns = [
     path('apple-touch-icon.png', apple_touch_icon, name='apple_touch_icon'),
     path('apple-touch-icon-precomposed.png', apple_touch_icon),
     path('admin/2fa/activar/', totp_activar_view, name='totp_activar'),
+    path('admin/comercial/costos/', costos_productos, name='costos_productos'),
     path('admin/comercial/catalogo/', catalogo_vista_previa, name='catalogo_vista_previa'),
     path('admin/2fa/verificar/', totp_verificar_view, name='totp_verificar'),
 

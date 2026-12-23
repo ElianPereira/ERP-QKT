@@ -81,6 +81,14 @@ def unidad(producto, servicio):
     return 'por día' if servicio == 'PASADIA' else 'por evento'
 
 
+def unidad_de_cobro(producto):
+    """La unidad con la que se captura su precio y su costo, sea extra, renta o cargo automático."""
+    roles = {'HORA_EXTRA': 'por hora', 'PERSONA_EXTRA_PASADIA': 'por persona'}
+    solo_pasadia = producto.cotizador_pasadia and not producto.cotizador_evento
+    return roles.get(producto.rol_cotizador) or unidad(
+        producto, 'PASADIA' if solo_pasadia or producto.rol_cotizador.startswith('BASE_PASADIA') else 'EVENTO')
+
+
 def _foto(foto, producto, ancho=ANCHO_FOTO_TARJETA):
     if not producto.imagen_promocional:
         return ''
@@ -155,7 +163,7 @@ class _Armado:
         } for clave in orden]
 
     def paquetes(self):
-        """Paquetes cerrados de Evento: precio por bloque y lo que se cobra una vez aparte."""
+        """Paquetes de Evento: precio por bloque y lo que se cobra una vez aparte."""
         resultado = []
         paquetes = Producto.objects.filter(
             es_paquete=True, visible_cotizador=True, cotizador_evento=True,
@@ -219,7 +227,8 @@ def armar_catalogo(servicio, *, avisar=True, foto=url_variante):
         paquetes = armado.paquetes()
         if paquetes:
             pasos.append({'tipo': 'paquetes', 'titulo': 'Paquetes',
-                          'intro': f'Todo listo en un solo precio, desde {MIN_PERSONAS_PAQUETE_EVENTO} personas.',
+                          'intro': f'Todo listo en un solo precio, desde {MIN_PERSONAS_PAQUETE_EVENTO} personas y '
+                                   f'de 10 en 10 hasta {MAX_PERSONAS_EVENTO}.',
                           'productos': paquetes})
     else:
         # formato_hora_ampm ya termina en «p.m.»: sin punto extra.

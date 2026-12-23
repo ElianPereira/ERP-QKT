@@ -14,10 +14,10 @@ MAX_PERSONAS_EVENTO = 150
 MAX_PERSONAS_PASADIA = 30
 
 # Evento desde 10 personas: con la renta de la Quinta y lo que el cliente elija
-# del catálogo abierto. Los paquetes cerrados son desde 31 (decisión del
-# propietario, 2026-12-23; antes era al revés y un evento chico no se podía cotizar).
+# del catálogo abierto. Los paquetes son desde 50 y de ahí de 10 en 10 hasta
+# MAX_PERSONAS_EVENTO (decisión del propietario, 2026-12-23).
 MIN_PERSONAS_EVENTO = 10
-MIN_PERSONAS_PAQUETE_EVENTO = 31
+MIN_PERSONAS_PAQUETE_EVENTO = 50
 
 # Hospedaje: la comodidad y el espacio se garantizan hasta la capacidad base
 # de cada habitación (`Producto.capacidad_base_hospedaje`, 4 en Ka'an y
@@ -39,3 +39,6 @@ DESCRIPCION_NIVEL_PASADIA = {
                 'mesas y sillas para 20 personas; de 21 a 30 personas se cobra un cargo por persona que '
                 'incluye su mobiliario. No incluye quedarse a dormir.'),
 }
+
+# Roles de producto que ya no se venden (Issue #567 y Pasadía sin niveles).
+ROLES_RETIRADOS = ('HABITACION_HOSPEDAJE', 'PERSONA_EXTRA_HOSPEDAJE', 'BASE_PASADIA')

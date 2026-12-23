@@ -990,6 +990,12 @@ JAZZMIN_SETTINGS = {
             "url": "catalogo_vista_previa",
             "icon": "fas fa-newspaper",
             "permissions": ["comercial.view_producto"],
+        }, {
+            "name": "Costos",
+            "url": "costos_productos",
+            "icon": "fas fa-balance-scale",
+            # Solo Dirección: ningún grupo tiene este permiso y la vista exige superusuario.
+            "permissions": ["indicadores.view_metamensual"],
         }],
         "contabilidad": [{
             "name": "Cobertura",

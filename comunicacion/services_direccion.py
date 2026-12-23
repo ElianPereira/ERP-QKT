@@ -77,12 +77,12 @@ def _hallazgos_margen(hoy):
 
     for producto in Producto.objects.order_by('id'):
         try:
-            costo = Decimal(producto.calcular_costo() or 0)
+            costo = Decimal(producto.costo_real() or 0)
             if costo > 0 and centavos(producto.sugerencia_precio()) < centavos(costo):
                 yield {'clave': f'margen:{producto.pk}', 'tipo': 'MARGEN',
                        'titulo': f'«{producto.nombre}» se vende con margen negativo',
                        'detalle': (f'Precio base {dinero(producto.sugerencia_precio())} contra costo {dinero(costo)} '
-                                   f'(sin IVA). Corrige el precio o la receta en Productos.')}
+                                   f'(sin IVA). Corrígelo en Eventos → Costos.')}
         except Exception:
             logger.exception("Hallazgos: no se pudo revisar el producto %s", producto.pk)
 
