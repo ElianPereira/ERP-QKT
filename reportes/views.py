@@ -59,7 +59,7 @@ def _render_pdf(request, template, context, filename):
 @staff_member_required
 @no_para_vendedor
 def selector_reportes(request):
-    """Página principal del centro de reportes."""
+    """Generador de reportes."""
     from contabilidad.models import CuentaContable, UnidadNegocio
 
     puede_contabilidad = request.user.has_perm('contabilidad.view_movimientocontable')
@@ -68,7 +68,7 @@ def selector_reportes(request):
     puede_facturacion = request.user.has_perm('facturacion.view_solicitudfactura')
 
     context = {
-        'title': 'Centro de Reportes',
+        'title': 'Generador de reportes',
         'unidades_negocio': UnidadNegocio.objects.filter(activa=True),
         'cuentas_padre': CuentaContable.objects.filter(
             activa=True, permite_movimientos=False, nivel__lte=2
