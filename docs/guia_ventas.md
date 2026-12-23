@@ -10,7 +10,7 @@ Guía de uso para la persona de ventas: cotizar, cobrar, cerrar visitas y ver su
 
 ## 2. Cotizar
 
-- **Eventos → Cotizaciones → Agregar**: elige o crea al cliente (teléfono y correo bien escritos), la fecha y los conceptos. El precio al cliente siempre lleva IVA incluido.
+- **Eventos → Cotizaciones → Agregar**: elige o crea al cliente (teléfono y correo bien escritos), la fecha, el horario, las personas y los productos. Deja la **cantidad vacía**: el sistema la calcula, agrega la renta y cobra lo mismo que la página web. El precio al cliente siempre lleva IVA incluido.
 - La cotización queda **a tu nombre** (*Atendido por*). Eso es lo que te acredita la venta.
 - Los descuentos y cortesías los autoriza la Dirección: no los prometas.
 - El Aviso de Privacidad lo acepta el cliente solo desde su portal o por WhatsApp; no tienes que hacer nada.

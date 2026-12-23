@@ -32,6 +32,7 @@ from operaciones.services_hoja import (
 from operaciones.views import hoja_operacion, hojas_operacion
 from ventas.permisos import es_vendedor
 
+from . import services_lineas
 from .admin_filtros import (
     CfdiCompraFilter,
     ConComisionTPVFilter,
@@ -85,6 +86,7 @@ from .models import (
     TipoEvento,
 )
 from .services import CalculadoraBarraService
+from .services_catalogo import unidad
 from .services_consentimiento import clientes_con_aceptacion_vigente, tiene_aceptacion_vigente
 from .widgets import TimeSlotWidget
 
@@ -349,18 +351,52 @@ class ProductoAdminForm(forms.ModelForm):
 
     precio_venta_fijo = forms.DecimalField(
         required=False, max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
-        label="Precio de venta fijo (con IVA incluido)",
+        label="Precio al cliente (con IVA)",
         help_text=(
-            "Precio final que paga el cliente, YA CON el 16% de IVA — no el "
-            "costo ni la base gravable. Se convierte solo a la base sin IVA "
-            "que usan cotizaciones y contabilidad. Vacío = se calcula solo "
-            "(costo × margen)."
+            "Lo que paga el cliente por una unidad, con IVA. El sistema separa el "
+            "IVA solo. Vacío: se calcula con el costo más la ganancia."
         ),
     )
 
     class Meta:
         model = Producto
         fields = '__all__'
+        labels = {
+            'visible_cotizador': 'Publicar en la web, el catálogo y Kooxi',
+            'cotizador_evento': 'En Eventos',
+            'cotizador_pasadia': 'En Pasadía',
+            'grupo_cotizador': 'Sección del catálogo',
+            'orden_cotizador': 'Posición',
+            'cantidad_por_persona': 'Se cobra según las personas',
+            'factor_personas': 'Una unidad por cada… personas',
+            'grupo_exclusion': 'No se combina con',
+            'rol_cotizador': 'Se cobra solo',
+            'margen_ganancia': 'Ganancia sobre el costo',
+            'es_paquete': 'Es un paquete de varios productos',
+            'requiere_licor': 'Necesita licor en la misma cotización',
+        }
+        help_texts = {
+            'nombre': 'Así lo lee el cliente en la web, la cotización y el contrato.',
+            'descripcion': 'Texto largo: qué incluye. Kooxi lo usa para responder.',
+            'descripcion_corta': 'Una línea debajo del nombre en el catálogo. Di qué incluye y qué no. '
+                                 'Ejemplo: «Incluye barman, hielo y vasos».',
+            'visible_cotizador': 'Sin marcar, el cliente no lo ve en ningún lado, pero tú sí puedes cotizarlo.',
+            'cotizador_evento': 'El cliente puede agregarlo a un evento.',
+            'cotizador_pasadia': 'El cliente puede agregarlo a una pasadía.',
+            'grupo_cotizador': 'Título bajo el que aparece: Mobiliario, Alimentos, Bebidas, Servicios o Extras.',
+            'orden_cotizador': 'Los números más bajos salen primero dentro de su sección.',
+            'cantidad_por_persona': 'Marcado: se multiplica por las personas del evento. '
+                                    'Sin marcar: se cobra una sola vez.',
+            'factor_personas': 'Para cuántas personas alcanza una unidad. Con 10, un evento de 80 personas paga 8; '
+                               'uno de 85, paga 9. Solo cuenta si se cobra según las personas.',
+            'grupo_exclusion': 'Escribe la misma palabra en dos productos y el cliente solo podrá elegir uno. '
+                               'Ejemplo: DJ.',
+            'rol_cotizador': 'Solo para lo que el sistema agrega por su cuenta: la renta, la hora adicional, los '
+                             'niveles de Pasadía y la persona extra. Déjalo vacío en todo lo demás.',
+            'margen_ganancia': 'Solo se usa si no hay precio fijo. 0.30 = costo más 30 %.',
+            'es_paquete': 'Se arma con otros productos en la pestaña Paquete.',
+            'requiere_licor': 'La cotización debe llevar también Licores Nacionales o Premium.',
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -379,54 +415,42 @@ class ProductoAdminForm(forms.ModelForm):
 class ProductoAdmin(admin.ModelAdmin):
     form = ProductoAdminForm
     inlines = [ComponenteInline, ProductoPaqueteInline]
-    list_display = ('miniatura', 'nombre', 'badge_grupo', 'costo_display', 'precio_display',
-                    'precio_iva_display', 'badge_cotizador', 'badge_paquete', 'badge_licor')
+    list_display = ('miniatura', 'nombre', 'badge_grupo', 'costo_display',
+                    'precio_iva_display', 'cobro_display', 'badge_cotizador', 'badge_paquete')
     list_filter = (('grupo_cotizador', con_titulo('Grupo')), ('visible_cotizador', con_titulo('Visible en cotizador')),
                    ServicioProductoFilter, ('es_paquete', con_titulo('Tipo')),
                    ('rol_cotizador', con_titulo('Rol en el cotizador')), ('requiere_licor', con_titulo('Requiere licor')))
     search_fields = ('nombre',)
     search_help_text = 'Nombre del producto'
     ordering = ('grupo_cotizador', 'orden_cotizador', 'nombre')
-    readonly_fields = ('precio_con_iva_form',)
+    readonly_fields = ('precio_con_iva_form', 'ejemplo_cobro')
     fieldsets = (
         (None, {
-            'fields': ('nombre', 'imagen_promocional', 'descripcion'),
+            'fields': ('nombre', 'descripcion_corta', 'descripcion', 'imagen_promocional'),
         }),
-        ('Precio', {
-            'fields': ('precio_venta_fijo', 'margen_ganancia', 'precio_con_iva_form'),
-            'description': (
-                'Con "Precio de venta fijo" capturado (el caso normal) el margen no se usa: '
-                'solo entra en juego si lo dejas vacío, para calcular el precio solo a partir '
-                'del costo de sus SubProductos/Paquete.'
-            ),
+        ('Cómo se cobra', {
+            'fields': ('precio_venta_fijo', 'cantidad_por_persona', 'factor_personas', 'ejemplo_cobro',
+                       'margen_ganancia', 'precio_con_iva_form'),
+            'description': 'Cuánto paga el cliente y por qué se multiplica.',
         }),
-        ('Cotizador público', {
-            'fields': (
-                'visible_cotizador',
-                ('cotizador_evento', 'cotizador_pasadia'),
-                ('grupo_cotizador', 'icono'),
-                ('descripcion_corta', 'orden_cotizador'),
-                'grupo_exclusion',
-                ('cantidad_por_persona', 'factor_personas'),
-                ('rol_cotizador', 'capacidad_base_hospedaje'),
-            ),
-            'description': (
-                '"Mostrar en cotizador web" + al menos un servicio marcado hace que el cliente '
-                'lo vea como extra elegible, agrupado por categoría. "Rol en el cotizador" es '
-                'solo para las piezas que el cotizador agrega o pide de forma especial '
-                '(el arrendamiento base, las habitaciones de Hospedaje) — vacío en el resto.'
-            ),
+        ('Dónde se ofrece', {
+            'fields': ('visible_cotizador', 'cotizador_evento', 'cotizador_pasadia', 'grupo_cotizador',
+                       'orden_cotizador'),
+            'description': 'Para publicarlo: márcalo como publicado y elige al menos un servicio.',
         }),
-        ('Avanzado', {
-            'fields': (('es_paquete', 'requiere_licor'),),
-            'description': (
-                '"¿Es un paquete?" solo afecta el costo calculado (suma el precio de venta de '
-                'los productos marcados en "Paquete" abajo) — no crea nada elegible por el '
-                'cliente por sí solo, eso lo decide "Cotizador público" arriba.'
-            ),
-            'classes': ('collapse',),
+        ('Reglas especiales', {
+            'fields': ('componente_barra', 'requiere_licor', 'grupo_exclusion', 'rol_cotizador', 'es_paquete'),
+            'description': 'La mayoría de los productos no necesita nada de aquí, salvo las bebidas.',
         }),
     )
+
+    def get_search_results(self, request, queryset, search_term):
+        queryset, repetidos = super().get_search_results(request, queryset, search_term)
+        if request.path.endswith('/autocomplete/'):
+            # Al cotizar no se ofrece lo que ya no se vende (Issue #567).
+            queryset = queryset.exclude(rol_cotizador__in=(
+                'HABITACION_HOSPEDAJE', 'PERSONA_EXTRA_HOSPEDAJE', 'BASE_PASADIA'))
+        return queryset, repetidos
 
     def get_list_display(self, request):
         columnas = super().get_list_display(request)
@@ -459,15 +483,34 @@ class ProductoAdmin(admin.ModelAdmin):
     def costo_display(self, obj):
         return ui.monto(obj.calcular_costo())
 
-    @admin.display(description='Precio (sin IVA)')
-    def precio_display(self, obj):
-        fijo = obj.precio_venta_fijo is not None and obj.precio_venta_fijo > 0
-        return format_html('{} {}', ui.monto(obj.sugerencia_precio()),
-                           ui.badge('Fijo' if fijo else 'Calc.', ui.INFO if fijo else ui.NEUTRO, categoria=True))
-
     def precio_iva_display(self, obj):
-        return ui.monto(impuestos.con_iva(obj.sugerencia_precio()))
+        fijo = obj.precio_venta_fijo is not None and obj.precio_venta_fijo > 0
+        return format_html('{} {}', ui.monto(impuestos.con_iva(obj.sugerencia_precio())),
+                           ui.badge('Fijo' if fijo else 'Calc.', ui.INFO if fijo else ui.NEUTRO, categoria=True))
     precio_iva_display.short_description = "Precio con IVA"
+
+    @staticmethod
+    def _unidad(obj):
+        unidades = {'HORA_EXTRA': 'por hora', 'PERSONA_EXTRA_PASADIA': 'por persona'}
+        servicio = 'PASADIA' if obj.cotizador_pasadia and not obj.cotizador_evento else 'EVENTO'
+        return unidades.get(obj.rol_cotizador) or unidad(
+            obj, 'PASADIA' if obj.rol_cotizador.startswith('BASE_PASADIA') else servicio)
+
+    @admin.display(description='Se cobra')
+    def cobro_display(self, obj):
+        return self._unidad(obj)
+
+    @admin.display(description='Así se cobra')
+    def ejemplo_cobro(self, obj):
+        """El mismo texto que ve el cliente y un ejemplo con números, para revisar la captura."""
+        if not obj or not obj.pk:
+            return 'Guarda el producto para ver un ejemplo.'
+        base = obj.sugerencia_precio()
+        texto = f'${impuestos.con_iva(base):,.2f} {self._unidad(obj)}'
+        if obj.cantidad_por_persona:
+            n = obj.cantidad_para(80)
+            texto += f'. Para 80 personas: {n} × = ${impuestos.con_iva(base * n):,.2f}'
+        return format_html('<strong>{}</strong>', texto)
 
     def precio_con_iva_form(self, obj):
         if not obj or not obj.pk:
@@ -480,7 +523,7 @@ class ProductoAdmin(admin.ModelAdmin):
             'guardar si capturaste un precio fijo nuevo.</span>',
             f'{impuestos.centavos(precio):,.2f}',
         )
-    precio_con_iva_form.short_description = "Base sin IVA (uso interno/contable)"
+    precio_con_iva_form.short_description = "Precio sin IVA (contabilidad)"
 
     @admin.display(description='Cotizador', ordering='visible_cotizador')
     def badge_cotizador(self, obj):
@@ -496,10 +539,6 @@ class ProductoAdmin(admin.ModelAdmin):
     def badge_paquete(self, obj):
         return ui.badge('Paquete' if obj.es_paquete else 'Simple', ui.INFO if obj.es_paquete else ui.NEUTRO,
                         categoria=True)
-
-    @admin.display(description='Licor', ordering='requiere_licor')
-    def badge_licor(self, obj):
-        return ui.badge('Requiere licor', ui.INFO, categoria=True) if obj.requiere_licor else ui.vacio()
 
     class Media:
         css = MEDIA_CONFIG['css']
@@ -686,35 +725,92 @@ class PlanPagoResumenInline(admin.StackedInline):
 # COTIZACIONES
 # ==========================================
 class ItemCotizacionForm(forms.ModelForm):
-    """Muestra 1,500.00 y no 1,500.000000 cuando el precio no usa los 6 decimales."""
+    """Muestra 1,500.00 y no 1,500.000000 cuando el precio no usa los 6 decimales.
+
+    La cantidad vacía se calcula al guardar con las personas de la cotización
+    (`CotizacionAdmin.save_formset`), igual que en el cotizador web. Una persona
+    de ventas elige producto y cantidad, nunca el precio."""
+    vendedor = False
 
     class Meta:
         model = ItemCotizacion
         fields = '__all__'
+        help_texts = {
+            'producto': 'Escribe parte del nombre para buscarlo. El precio se llena solo.',
+            'descripcion': 'Lo que lee el cliente. Vacía: se usa el nombre del producto.',
+            'cantidad': 'Déjala vacía y el sistema la calcula con el número de personas. '
+                        'Ejemplo: algo que se cobra por cada 10 personas, para 80, son 8.',
+            'precio_unitario': 'Precio sin IVA de una unidad. Vacío o en 0: se toma el del producto.',
+            'insumo': 'Material del inventario. Se cobra a su costo, sin ganancia: para vender usa Producto.',
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['cantidad'].required = False
+        self.fields['cantidad'].widget.attrs.update(placeholder='Automática', min='0')
+        if not self.instance.pk:
+            self.initial['cantidad'] = None
+        if self.vendedor:
+            self.fields['producto'].required = True
+        if 'precio_unitario' in self.fields:
+            self.fields['precio_unitario'].required = False
+            if not self.instance.pk:
+                self.initial['precio_unitario'] = None
         precio = self.initial.get('precio_unitario')
         if isinstance(precio, Decimal) and precio == impuestos.centavos(precio):
             self.initial['precio_unitario'] = impuestos.centavos(precio)
+
+    def clean(self):
+        datos = super().clean()
+        cantidad = datos.get('cantidad')
+        if cantidad is None and 'cantidad' not in self.errors:
+            self.instance.cantidad_pendiente = True
+            datos['cantidad'] = Decimal('1')
+        elif self.vendedor and cantidad is not None and cantidad <= 0:
+            self.add_error('cantidad', 'La cantidad debe ser mayor a cero. Los descuentos los aplica Dirección.')
+        if 'precio_unitario' in self.fields and datos.get('precio_unitario') is None:
+            datos['precio_unitario'] = Decimal('0')
+        if self.instance.pk and 'producto' in self.changed_data:
+            # Otro producto: el precio y el texto del anterior ya no valen.
+            if 'precio_unitario' not in self.changed_data:
+                datos['precio_unitario'] = self.instance.precio_unitario = Decimal('0')
+            if 'descripcion' not in self.changed_data:
+                datos['descripcion'] = ''
+        return datos
 
 
 class ItemCotizacionInline(admin.TabularInline):
     model = ItemCotizacion
     form = ItemCotizacionForm
     extra = 1
-    raw_id_fields = ['producto', 'insumo']
-    fields = ('producto', 'insumo', 'descripcion', 'cantidad', 'precio_unitario', 'subtotal')
-    readonly_fields = ('subtotal',)
+    autocomplete_fields = ['producto']
+    raw_id_fields = ['insumo']
+    fields = ('producto', 'insumo', 'descripcion', 'cantidad', 'precio_unitario', 'importe')
+    readonly_fields = ('importe', 'precio_con_iva')
+    verbose_name = 'concepto'
+    verbose_name_plural = 'Conceptos'
 
-    @admin.display(description='Subtotal')
-    def subtotal(self, obj):
-        return ui.monto(obj.subtotal())
+    @admin.display(description='Importe con IVA')
+    def importe(self, obj):
+        return ui.monto(impuestos.con_iva(obj.subtotal())) if obj.pk else ui.vacio()
+
+    @admin.display(description='Precio con IVA')
+    def precio_con_iva(self, obj):
+        return ui.monto(impuestos.con_iva(obj.precio_unitario)) if obj.pk else 'Automático'
+
+    def get_formset(self, request, obj=None, **kwargs):
+        kwargs['form'] = type('ItemCotizacionForm', (self.form,), {'vendedor': es_vendedor(request.user)})
+        formset = super().get_formset(request, obj, **kwargs)
+        # Aquí solo se elige: el bote de basura del catálogo borraba el producto, no el renglón.
+        producto = formset.form.base_fields['producto'].widget
+        producto.can_add_related = producto.can_change_related = producto.can_delete_related = False
+        return formset
 
     def get_fields(self, request, obj=None):
-        campos = super().get_fields(request, obj)
-        # El insumo es un concepto de costo: el personal de ventas cotiza con productos.
-        return [c for c in campos if c != 'insumo'] if es_vendedor(request.user) else campos
+        # Ventas cotiza con productos y a su precio: ni insumos (son costo) ni precio editable.
+        if es_vendedor(request.user):
+            return ['producto', 'descripcion', 'cantidad', 'precio_con_iva', 'importe']
+        return super().get_fields(request, obj)
 
     # Una venta del sistema anterior no se recalcula: editar sus conceptos
     # dejaría el total desalineado sin aviso.
@@ -786,8 +882,33 @@ def autocompletar_cotizacion_nueva(obj):
     obj.nombre_evento = ' - '.join(partes)[:200]
 
 
+class CotizacionAdminForm(forms.ModelForm):
+    """Ayudas del formulario en lenguaje llano; van aquí y no en el modelo porque solo son texto."""
+
+    class Meta:
+        model = Cotizacion
+        fields = '__all__'
+        help_texts = {
+            'cliente': 'Búscalo con la lupa. Si es nuevo, dalo de alta con el botón +.',
+            'tipo_servicio': 'Evento: fiesta con la renta de la Quinta. Pasadía: día de alberca, de 11 a.m. a 7 p.m., '
+                             'hasta 30 personas.',
+            'nombre_evento': 'En una cotización nueva se llena solo con el servicio y el nombre del cliente.',
+            'hora_inicio': 'Con la hora de inicio y de fin el sistema calcula las horas adicionales.',
+            'hora_fin': 'Un evento incluye 6 horas. Lo que pase de ahí se cobra como hora adicional.',
+            'num_personas': 'Decide cuánto se cobra de lo que va por persona (mobiliario, comida, bebidas). Si lo '
+                            'cambias antes de confirmar, las cantidades se actualizan solas.',
+            'estado': 'Borrador y Cotizada: el precio puede cambiar. Confirmada: ya apartó la fecha y el precio '
+                      'queda fijo. Se confirma sola con el primer pago.',
+            'horas_servicio': 'Se calcula con la hora de inicio y de fin.',
+            'clima': 'Con calor se compra más hielo y bebida. Cambia la lista de compras.',
+            'descuento': 'En pesos y sin IVA. Para aplicar una promoción usa Descuentos, en el menú de la lista.',
+            'precio_final': 'Lo que paga el cliente, con IVA incluido.',
+        }
+
+
 @admin.register(Cotizacion)
 class CotizacionAdmin(admin.ModelAdmin):
+    form = CotizacionAdminForm
     inlines = [ItemCotizacionInline, PagoInline, PlanPagoResumenInline]
     list_display = ('folio_cotizacion', 'evento_display', 'fecha_display', 'servicio_badge', 'estado_badge',
                     'pago_badge', 'identificacion_badge', 'total_display', 'saldo_display',
@@ -816,9 +937,11 @@ class CotizacionAdmin(admin.ModelAdmin):
             'fields': ('fecha_actividad', 'hora_actividad_inicio', 'hora_actividad_fin'),
             'description': 'Solo Hospedaje: captúralo si la estancia incluye un evento (ej. recalentado).',
         }),
-        ('Configuración de Barra', {
+        ('Barra por casillas', {
             'fields': ('incluye_refrescos', 'incluye_cerveza', 'incluye_licor_nacional', 'incluye_licor_premium', 'incluye_cocteleria_basica', 'incluye_cocteleria_premium', 'clima', 'horas_servicio', 'factor_utilidad_barra', 'resumen_barra_html'),
-            'description': 'Selecciona los componentes para armar el paquete.'
+            'description': 'Déjala vacía: <strong>la barra se vende como producto en Conceptos</strong> (Cerveza, '
+                           'Licores, Refrescos) y con eso salen la lista de compras y la hoja de operación. '
+                           'Marcar una casilla suma <strong>otro cargo</strong>, calculado por costo.',
         }),
         ('Insumos Base (Costos)', {
             'fields': ('insumo_hielo', 'insumo_refresco', 'insumo_agua', 'insumo_barman', 'insumo_auxiliar', 'insumo_alcohol_basico', 'insumo_alcohol_premium'),
@@ -838,9 +961,8 @@ class CotizacionAdmin(admin.ModelAdmin):
     )
     readonly_fields = ('subtotal', 'iva', 'retencion_isr', 'retencion_iva', 'precio_final', 'enviar_email_btn', 'resumen_barra_html', 'cancelada_por', 'fecha_cancelacion', 'identificacion_revisada_por', 'identificacion_revisada_en', 'atendido_por', 'privacidad_cliente', 'comision_ventas', 'seguimiento_venta')
 
-    # Costos y márgenes que el grupo Vendedor no ve (Issue #505).
-    CAMPOS_DE_COSTO = ('factor_utilidad_barra', 'resumen_barra_html')
-    SECCIONES_DE_COSTO = ('Insumos Base (Costos)',)
+    # Costos y márgenes que el grupo Vendedor no ve (Issue #505), y las casillas que cambian el precio.
+    SECCIONES_DE_COSTO = ('Insumos Base (Costos)', 'Barra por casillas')
 
     def get_fieldsets(self, request, obj=None):
         conjuntos = super().get_fieldsets(request, obj)
@@ -856,8 +978,12 @@ class CotizacionAdmin(admin.ModelAdmin):
             conjuntos = [*conjuntos, ('Comisión de ventas', {'fields': ('comision_ventas',)})]
         if not es_vendedor(request.user):
             return conjuntos
-        return [(titulo, {**opc, 'fields': tuple(c for c in opc['fields'] if c not in self.CAMPOS_DE_COSTO)})
-                for titulo, opc in conjuntos if titulo not in self.SECCIONES_DE_COSTO]
+        return [(titulo, opc) for titulo, opc in conjuntos if titulo not in self.SECCIONES_DE_COSTO]
+
+    def get_readonly_fields(self, request, obj=None):
+        # El descuento es un cambio de precio: solo Dirección.
+        extra = ('descuento',) if es_vendedor(request.user) else ()
+        return tuple(super().get_readonly_fields(request, obj)) + extra
 
     def get_form(self, request, obj=None, **kwargs):
         """Hospedaje se retiró de la venta (Issue #567): solo lo conserva una
@@ -1070,6 +1196,13 @@ class CotizacionAdmin(admin.ModelAdmin):
         if not obj.pk:
             obj.usuario = request.user
             autocompletar_cotizacion_nueva(obj)
+        if not obj.es_historica and obj.estado in Cotizacion.ESTADOS_PRECIO_ABIERTO \
+                and 'horas_servicio' not in getattr(form, 'changed_data', ()):
+            obj.horas_servicio = services_lineas.horas_de(obj) or obj.horas_servicio
+        if change:
+            obj.antes_de_guardar = {
+                **Cotizacion.objects.filter(pk=obj.pk).values('num_personas', 'horas_servicio').first(),
+                'tenia_base': services_lineas.tiene_base(obj)}
         super().save_model(request, obj, form, change)
         if not change:
             # El alta en el admin por una persona de ventas la deja como atendida por ella.
@@ -1085,11 +1218,52 @@ class CotizacionAdmin(admin.ModelAdmin):
         for instance in instances:
             if isinstance(instance, Pago) and not instance.pk:
                 instance.usuario = request.user
+            if isinstance(instance, ItemCotizacion) and instance.producto_id:
+                cot = formset.instance
+                if getattr(instance, 'cantidad_pendiente', False):
+                    instance.cantidad = services_lineas.cantidad_automatica(
+                        instance.producto, cot.num_personas, cot.horas_servicio) or 1
+                if not instance.descripcion:
+                    instance.descripcion = services_lineas.descripcion_automatica(instance.producto, cot.num_personas)
             instance.save()
         formset.save_m2m()
         cot = formset.instance
         if isinstance(cot, Cotizacion):
             cot.persistir_totales()
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        self._alinear_conceptos(request, form.instance, change)
+
+    def _alinear_conceptos(self, request, cot, change):
+        """Deja los conceptos como los cobraría el cotizador web y dice en pantalla qué cambió."""
+        antes = getattr(cot, 'antes_de_guardar', None)
+        if cot.es_historica or not cot.pk or (change and antes is None):
+            return
+        cambio = change and (antes['num_personas'], antes['horas_servicio']) != (cot.num_personas, cot.horas_servicio)
+        avisos = []
+        if cot.estado in Cotizacion.ESTADOS_PRECIO_ABIERTO:
+            if cambio:
+                avisos += services_lineas.ajustar_cantidades(cot, antes['num_personas'], antes['horas_servicio'])
+            # Dirección puede quitar la renta a propósito; el personal de ventas no.
+            con_base = not change or (es_vendedor(request.user) and antes['tenia_base'])
+            if con_base or cambio:
+                avisos += services_lineas.completar_lineas(cot, con_base=con_base)
+        if avisos:
+            cot.refresh_from_db()
+            messages.info(request, f"{' '.join(avisos)} Total: ${cot.precio_final:,.2f} con IVA.")
+        if cot.estado in Cotizacion.ESTADOS_PRECIO_ABIERTO and cot.tipo_servicio in ('EVENTO', 'PASADIA') \
+                and not services_lineas.tiene_base(cot):
+            messages.warning(request, 'Esta cotización no cobra la renta de la Quinta ni un paquete. Revisa si es '
+                                      'lo que quieres.')
+        faltan = services_lineas.cantidades_por_debajo(cot)
+        if faltan and cot.estado in (*Cotizacion.ESTADOS_PRECIO_ABIERTO, 'CONFIRMADA'):
+            messages.warning(request, f"Revisa las cantidades para {cot.num_personas} personas: {'; '.join(faltan)}.")
+        repetida = cot.barra_por_productos() & {
+            c for c in Producto.COMPONENTES_BARRA.values() if getattr(cot, c)}
+        if repetida:
+            messages.warning(request, 'La barra se está cobrando dos veces: está en Conceptos y también en «Barra por '
+                                      'casillas». Deja solo una.')
 
     def ver_contrato(self, obj):
         # Va al formulario intermedio (no genera nada todavía) — ahí se ven

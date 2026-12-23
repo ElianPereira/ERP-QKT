@@ -299,6 +299,18 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Se vende y se surte lo mismo desde el admin, la web y Kooxi** (repaso costo-precio-venta, fase 1; precios tocados con
+  aprobación del propietario; sin zonas restringidas; migraciones `comercial.0142`, un campo, y `0143`, datos: no mueve precios).
+  **Barra**: la web la vende como producto, pero la lista de compras y la Hoja de operación solo leían las casillas `incluye_*` y salían
+  vacías. `Producto.componente_barra` dice qué surte cada bebida y `Cotizacion.barra_contratada()` une casillas y productos: usarla
+  siempre para surtir. **El precio de «Servicio de Barra» sigue saliendo solo de las casillas** (si sumara los productos cobraría doble);
+  tener las dos cosas avisa en pantalla. **Cantidades**: `Producto.cantidad_para` es la fuente única; en el admin una cantidad vacía
+  se calcula y `services_lineas` agrega renta, hora y persona adicional y reajusta al cambiar personas u horario **solo** en
+  BORRADOR/COTIZADA; lo escrito a mano se respeta y una CONFIRMADA solo recibe aviso. **Vendedora**: no edita precio ni descuento (ni
+  mandándolos en el POST). **Aforo**: evento desde 10 personas; paquetes desde 31 (antes de 10 a 30 no se podía cotizar en la web).
+  **Ayudas «?»**: `data-qkt-ayuda="texto"` + clase `qkt-ayuda` (`qkt_ui.js`), funciona con toque; el texto va en `help_texts` del
+  formulario, así no pide migración. Fases 2 a 4 (costos por producto, subcontratados, Kooxi con extras) en el Issue del repaso.
+
 - 2026-12-23 — **«Centro de reportes» pasa a ser «Generador»** (pedido del propietario; sin migración, sin zonas restringidas). Vive como
   primer submódulo de Reportes (`custom_links` + `order_with_respect_to`, donde un enlace se ordena por su nombre en minúsculas); se quitó el
   botón que obligaba a pasar por Historial y la vista duplicada `admin:reportes_selector`, que nadie usaba.

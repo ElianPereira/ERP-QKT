@@ -423,11 +423,15 @@ class HerramientasTest(TestCase):
         r = herramientas_agente.cotizar_estimado(servicio='EVENTO', personas=60)
         self.assertEqual(r['total'], '$4,000.00')
         self.assertEqual(r['total'], self._total_web(servicio='EVENTO', personas=60))
-        self.assertIn('error', herramientas_agente.cotizar_estimado(servicio='EVENTO', personas=30))
+        self.assertEqual(herramientas_agente.cotizar_estimado(servicio='EVENTO', personas=25)['total'], '$4,000.00')
+        self.assertIn('error', herramientas_agente.cotizar_estimado(servicio='EVENTO', personas=9))
+        self.assertIn('error', herramientas_agente.cotizar_estimado(
+            servicio='EVENTO', personas=30, paquete_id=self.paquete.id))
+        self.assertEqual(herramientas_agente.ver_opciones(servicio='EVENTO', personas=30)['paquetes'], [])
 
         opcion = herramientas_agente.ver_opciones(servicio='EVENTO', personas=30)['solo_renta']
         self.assertEqual((opcion['nombre'], opcion['precio_total']), (renta.nombre, '$4,000.00'))
-        self.assertEqual(opcion['minimo_personas'], 31)
+        self.assertEqual(opcion['minimo_personas'], 10)
 
     def test_disponibilidad_no_revela_datos_de_otra_reservacion(self):
         manana = (timezone.localdate() + timedelta(days=10)).isoformat()
