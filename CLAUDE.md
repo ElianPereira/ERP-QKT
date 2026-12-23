@@ -299,7 +299,6 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
-<<<<<<< HEAD
 - 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
   restringidas; migraciones `comercial.0138` y, en un segundo deploy, `0139`, que borra la tabla). **Anticipo**: fuente única
   `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes
@@ -308,12 +307,11 @@ salvo que queden obsoletas.
   código (cerveza, ginebra, insumos por trago), ahora editable. El insumo elegido en la cotización sigue mandando. Refresco y agua se
   multiplican por **litro** (la clave vieja decía «2L»). `WHATSAPP_NEGOCIO` y las `WA_*` no las leía nadie: la cuenta del cliente vive en
   `comercial/datos_bancarios.py` y el número público en `META_WA_KOOXI_NUMERO`.
-=======
+
 - 2026-12-23 — **Íconos del menú sin repetir** (pedido del propietario; sin migración, sin zonas restringidas). Declaraciones (`fa-landmark`) y
   Bancos (`fa-university`) tenían nombre distinto pero el mismo edificio, y otros 24 íconos se usaban en dos o más apartados. Ahora cada app,
   apartado, grupo y enlace lleva el suyo (Bancos = edificio, Declaraciones = %), y los títulos de sus pantallas y el Centro de reportes
   usan el del apartado. `test_menu_admin` compara el **dibujo** (glifo del CSS de Font Awesome, resuelve alias) y las familias `PARECIDOS`.
->>>>>>> origin/main
 
 - 2026-12-23 — **Publicar sin corte** (sin migración, sin zonas restringidas). Cada deploy daba ~15 s de 502: Railway apagaba la
   versión anterior al arrancar el contenedor, antes de que `migrate` + seed + grupos terminaran y gunicorn abriera el puerto.
