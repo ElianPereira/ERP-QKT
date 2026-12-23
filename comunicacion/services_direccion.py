@@ -353,7 +353,7 @@ def _url_aprobacion(aprobacion) -> str:
 
 
 def enviar_nomina_semanal(hoy=None) -> int:
-    """El viernes: total a pagar de la semana a DIRECCION con [Aprobar]. Una sola vez por semana."""
+    """Total de nómina de la semana anterior (lunes a domingo) a DIRECCION con [Aprobar]. Una sola vez por semana."""
     from nomina.models import AprobacionNomina
     from nomina.services_aprobacion import registrar_semana
 
@@ -362,7 +362,7 @@ def enviar_nomina_semanal(hoy=None) -> int:
     if not telefono:
         logger.error("Nómina semanal: no hay responsable de DIRECCION")
         return 0
-    aprobacion = registrar_semana(hoy)
+    aprobacion = registrar_semana(hoy - timedelta(days=7))
     if aprobacion is None or aprobacion.notificada_en or aprobacion.aprobada_en:
         return 0
     aviso = Aviso(

@@ -8,7 +8,7 @@ Catálogo de todas las variables que lee el ERP (Issue #424). **Solo nombres: ni
 ORIGEN_SERVICIO_DATO[_DISTINTIVO]
 ```
 
-- **ORIGEN**: quién la emite. Proveedor (`META`, `GOOGLE`, `ANTHROPIC`, `OPENPAY`, `CLOUDFLARE`, `BREVO`), configuración propia (`ERP`) o framework (`DJANGO`).
+- **ORIGEN**: quién la emite. Proveedor (`META`, `GOOGLE`, `ANTHROPIC`, `OPENPAY`, `CLOUDFLARE`, `BREVO`, `JIBBLE`), configuración propia (`ERP`) o framework (`DJANGO`).
 - **SERVICIO**: producto o módulo (`WA`, `R2`, `KOOXI`, `EMAIL`, `PORTAL`, `FISCAL`…).
 - **DATO**: `API_KEY`, `SECRET`, `TOKEN`, `ID`, `URL`, `EMAIL`, `PLANTILLA`, `MODELO`, `ACTIVO`, `MAX`, `TASA`, `HORAS`, `DIAS`, `SEGUNDOS`, `BUCKET`, `NUMERO`, `MODO`, `VERSION`.
 - **DISTINTIVO**: solo si hay más de una del mismo tipo (`PAGOS`, `PRIVADO`, `JUEZ`…).
@@ -130,6 +130,13 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 | Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
 |---|---|---|---|---|---|
 | `BREVO_EMAIL_API_KEY` | API key de Brevo para enviar correo. | Brevo | Brevo → SMTP y API → API keys | web, Programador | `BREVO_API_KEY` |
+
+## JIBBLE — asistencia y nómina
+
+| Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
+|---|---|---|---|---|---|
+| `JIBBLE_NOMINA_ID` | Client ID de la API de Jibble (recibos de nómina). | Jibble | Jibble → Configuración → credenciales de API | Programador | `JIBBLE_CLIENT_ID` |
+| `JIBBLE_NOMINA_SECRET` | Client secret de la API de Jibble (recibos de nómina). | Jibble | Jibble → Configuración → credenciales de API | Programador | `JIBBLE_CLIENT_SECRET` |
 
 ## ERP — correo
 
