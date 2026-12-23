@@ -93,7 +93,8 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
   **una sola palabra** con acentos (así se lee en el menú lateral:
   "Pólizas", "Reglas", "Eliminadas") e **ícono propio** en
   `JAZZMIN_SETTINGS['icons']`, además de su lugar en
-  `order_with_respect_to`. Lo vigila `core_erp/test_menu_admin.py`.
+  `order_with_respect_to`. El ícono es afín al apartado y **no se repite en todo el
+  menú** (tampoco un alias ni un dibujo casi igual). Lo vigila `core_erp/test_menu_admin.py`.
 - **Sistema de diseño del admin, siempre** (no esperar a que el
   propietario lo note): toda pantalla, botón, aviso o diálogo nuevo o
   modificado usa los componentes y tokens de `static/css/qkt_ui.css`
@@ -297,6 +298,11 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 `FECHA — decisión/error → resolución o estado`. Agrega una línea nueva
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
+
+- 2026-12-23 — **Íconos del menú sin repetir** (pedido del propietario; sin migración, sin zonas restringidas). Declaraciones (`fa-landmark`) y
+  Bancos (`fa-university`) tenían nombre distinto pero el mismo edificio, y otros 24 íconos se usaban en dos o más apartados. Ahora cada app,
+  apartado, grupo y enlace lleva el suyo (Bancos = edificio, Declaraciones = %), y los títulos de sus pantallas y el Centro de reportes
+  usan el del apartado. `test_menu_admin` compara el **dibujo** (glifo del CSS de Font Awesome, resuelve alias) y las familias `PARECIDOS`.
 
 - 2026-12-23 — **Publicar sin corte** (sin migración, sin zonas restringidas). Cada deploy daba ~15 s de 502: Railway apagaba la
   versión anterior al arrancar el contenedor, antes de que `migrate` + seed + grupos terminaran y gunicorn abriera el puerto.

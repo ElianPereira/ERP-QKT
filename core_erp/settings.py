@@ -604,14 +604,15 @@ JAZZMIN_SETTINGS = {
     "site_logo": "img/logo.png",
     "login_logo": "img/logo.png",
 
+    # Un ícono = un solo apartado, afín a lo que hace. No basta con otro nombre: Font Awesome
+    # tiene alias del mismo dibujo y dibujos casi iguales (lo vigila core_erp/test_menu_admin.py).
     "icons": {
         # COMERCIAL
         "comercial":                        "fas fa-store",
         "comercial.Cotizacion":             "fas fa-file-invoice-dollar",
         "comercial.Cliente":                "fas fa-user-friends",
-        "comercial.Pago":                   "fas fa-credit-card",
-        "comercial.Gasto":                  "fas fa-receipt",
-        "comercial.Producto":               "fas fa-box-open",
+        "comercial.Pago":                   "fas fa-money-bill-wave",
+        "comercial.Producto":               "fas fa-box",
         "comercial.ProductoEventos":        "fas fa-glass-cheers",
         "comercial.ProductoPasadia":        "fas fa-umbrella-beach",
         "comercial.SubProducto":            "fas fa-cubes",
@@ -619,81 +620,80 @@ JAZZMIN_SETTINGS = {
         "comercial.PlantillaBarra":         "fas fa-cocktail",
         "comercial.Proveedor":              "fas fa-truck",
         "comercial.Compra":                 "fas fa-shopping-cart",
-        "comercial.MovimientoInventario":   "fas fa-boxes",
+        "comercial.MovimientoInventario":   "fas fa-warehouse",
         "comercial.PortalCliente":          "fas fa-door-open",
-        "comercial.ConstanteSistema":       "fas fa-cog",
-        "comercial.ContratoServicio":       "fas fa-handshake",
+        "comercial.ConstanteSistema":       "fas fa-hashtag",
+        "comercial.ContratoServicio":       "fas fa-file-contract",
         "comercial.Espacio":                "fas fa-map-marker-alt",
-        "comercial.AsignacionEspacio":      "fas fa-map-pin",
+        "comercial.AsignacionEspacio":      "fas fa-chair",
         "comercial.AsignacionPersonal":     "fas fa-user-check",
         "comercial.PlanPago":               "fas fa-calendar-alt",
         "comercial.RecordatorioPago":       "fas fa-bell",
         "comercial.OpenpayTransaccion":     "fas fa-exchange-alt",
-        "comercial.AccionWhatsApp":         "fas fa-mobile-alt",
+        "comercial.AccionWhatsApp":         "fas fa-comment-dollar",
         "comercial.ImagenLanding":          "fas fa-images",
-        "comercial.TestimonioLanding":      "fas fa-star",
+        "comercial.TestimonioLanding":      "fas fa-quote-left",
         "comercial.EspacioLanding":         "fas fa-vector-square",
         "comercial.PreguntaFrecuente":      "fas fa-question-circle",
         "comercial.TipoEvento":             "fas fa-list",
-        "comercial.Descuento":              "fas fa-percentage",
-        "comercial.DescuentoAplicado":      "fas fa-history",
+        "comercial.Descuento":              "fas fa-ticket-alt",
+        "comercial.DescuentoAplicado":      "fas fa-check-circle",
         "comercial.Temporada":              "fas fa-calendar-week",
-        "comercial.GuiaTipoServicio":       "fas fa-book-open",
+        "comercial.GuiaTipoServicio":       "fas fa-map-signs",
         "comercial.FirmaContrato":          "fas fa-pen-nib",
         "comercial.DepositoGarantia":       "fas fa-lock",
         "comercial.Contracargo":            "fas fa-undo-alt",
-        "comercial.SolicitudCancelacion":   "fas fa-calendar-times",
+        "comercial.SolicitudCancelacion":   "fas fa-ban",
         "comercial.BloqueoFecha":           "fas fa-calendar-times",
 
         # CONTABILIDAD
         "contabilidad":                     "fas fa-calculator",
-        "contabilidad.poliza":              "fas fa-file-invoice",
+        "contabilidad.poliza":              "fas fa-book",
         "contabilidad.cuentacontable":      "fas fa-sitemap",
         "contabilidad.movimientocontable":  "fas fa-arrows-alt-h",
-        "contabilidad.conciliacionbancaria":    "fas fa-balance-scale",
+        "contabilidad.conciliacionbancaria":    "fas fa-check-double",
         "contabilidad.cuentabancaria":      "fas fa-university",
         "contabilidad.unidadnegocio":       "fas fa-building",
         "contabilidad.configuracioncontable":   "fas fa-cogs",
-        "contabilidad.saldoapertura":       "fas fa-hourglass-start",
+        "contabilidad.saldoapertura":       "fas fa-flag",
         "contabilidad.estadocuentabancario":    "fas fa-file-alt",
         "contabilidad.reglaconciliacion":   "fas fa-magic",
         "contabilidad.credencialsat":       "fas fa-key",
         "contabilidad.solicituddescargasat": "fas fa-cloud-download-alt",
-        "contabilidad.cfdisat":             "fas fa-file-invoice",
+        "contabilidad.cfdisat":             "fas fa-receipt",
         "contabilidad.correoestadocuenta":  "fas fa-envelope-open-text",
-        "contabilidad.abonoidentificado":   "fas fa-hand-holding-usd",
+        "contabilidad.abonoidentificado":   "fas fa-donate",
         "contabilidad.polizaeliminada":     "fas fa-trash-alt",
         "contabilidad.arqueocaja":          "fas fa-cash-register",
-        "contabilidad.declaracionimpuesto": "fas fa-landmark",
+        "contabilidad.declaracionimpuesto": "fas fa-percentage",
         "contabilidad.correoimpuesto":      "fas fa-inbox",
 
         # LEGAL
         "legal":                            "fas fa-gavel",
         "legal.DocumentoLegal":             "fas fa-scroll",
         "legal.AceptacionLegal":            "fas fa-signature",
-        "legal.Finalidad":                  "fas fa-bullseye",
+        "legal.Finalidad":                  "fas fa-check-square",
         "legal.SolicitudARCO":              "fas fa-user-shield",
 
         # NÓMINA
-        "nomina":                           "fas fa-money-check-alt",
+        "nomina":                           "fas fa-wallet",
         "nomina.Empleado":                  "fas fa-user-tie",
-        "nomina.ReciboNomina":              "fas fa-file-contract",
+        "nomina.ReciboNomina":              "fas fa-money-check-alt",
         "nomina.DocumentoEmpleado":         "fas fa-folder-open",
-        "nomina.CondicionesPago":           "fas fa-handshake",
+        "nomina.CondicionesPago":           "fas fa-file-circle-check",
 
         # VENTAS
-        "ventas":                           "fas fa-hand-holding-usd",
-        "ventas.ComisionContratacion":      "fas fa-percentage",
-        "ventas.MovimientoComision":        "fas fa-exchange-alt",
+        "ventas":                           "fas fa-handshake",
+        "ventas.ComisionContratacion":      "fas fa-hand-holding-usd",
+        "ventas.MovimientoComision":        "fas fa-money-bill-transfer",
         "ventas.CorteComision":             "fas fa-cut",
         "ventas.EventoVenta":               "fas fa-stream",
-        "ventas.EntregaEfectivo":           "fas fa-hand-holding",
+        "ventas.EntregaEfectivo":           "fas fa-sack-dollar",
 
         # FACTURACIÓN
         "facturacion":                      "fas fa-stamp",
-        "facturacion.ClienteFiscal":        "fas fa-id-card",
         "facturacion.SolicitudFactura":     "fas fa-file-signature",
-        "facturacion.ConfiguracionContador": "fas fa-user-cog",
+        "facturacion.ConfiguracionContador": "fas fa-user-graduate",
 
         # COMUNICACIÓN
         "comunicacion":                     "fas fa-comments",
@@ -704,10 +704,10 @@ JAZZMIN_SETTINGS = {
         "comunicacion.BajaWhatsApp":        "fas fa-bell-slash",
         "comunicacion.Responsable":         "fas fa-address-book",
         "comunicacion.Pendiente":           "fas fa-clipboard-list",
-        "comunicacion.EncuestaPostEvento":  "fas fa-star-half-alt",
-        "comunicacion.InspeccionDeposito":  "fas fa-clipboard-check",
+        "comunicacion.EncuestaPostEvento":  "fas fa-smile",
+        "comunicacion.InspeccionDeposito":  "fas fa-magnifying-glass-dollar",
         "comunicacion.Hallazgo":            "fas fa-binoculars",
-        "nomina.AprobacionNomina":          "fas fa-clipboard-check",
+        "nomina.AprobacionNomina":          "fas fa-thumbs-up",
 
         # AUTH
         "auth":                             "fas fa-shield-alt",
@@ -716,24 +716,24 @@ JAZZMIN_SETTINGS = {
 
         # REPORTERÍA
         "reportes":                          "fas fa-chart-bar",
-        "reportes.reportegenerado":          "fas fa-clipboard-list",
+        "reportes.reportegenerado":          "fas fa-archive",
 
         # INDICADORES (solo Dirección)
         "indicadores":                       "fas fa-chart-line",
         "indicadores.ParametrosNegocio":     "fas fa-sliders-h",
-        "indicadores.MetaMensual":           "fas fa-bullseye",
+        "indicadores.MetaMensual":           "fas fa-flag-checkered",
 
         # OPERACIONES
         "operaciones":                       "fas fa-broom",
         "operaciones.PlantillaChecklist":    "fas fa-tasks",
-        "operaciones.TareaProgramada":       "fas fa-clock",
+        "operaciones.TareaProgramada":       "fas fa-wrench",
         "operaciones.EjecucionCron":         "fas fa-history",
 
         # CUMPLIMIENTO
         "cumplimiento":                      "fas fa-clipboard-check",
-        "cumplimiento.Tramite":              "fas fa-stamp",
-        "cumplimiento.Vigencia":             "fas fa-calendar-check",
-        "cumplimiento.AvisoVencimiento":     "fas fa-bell",
+        "cumplimiento.Tramite":              "fas fa-certificate",
+        "cumplimiento.Vigencia":             "fas fa-hourglass-half",
+        "cumplimiento.AvisoVencimiento":     "fas fa-exclamation-triangle",
 
         # === MARKETING ===
         "marketing":                         "fas fa-bullhorn",
@@ -741,14 +741,17 @@ JAZZMIN_SETTINGS = {
         "marketing.Campana":                 "fas fa-bullseye",
         "marketing.Anuncio":                 "fas fa-ad",
         "marketing.GastoPublicitario":       "fas fa-coins",
-        "marketing.ParametroMarketing":      "fas fa-sliders-h",
-        "marketing.Decision":                "fas fa-balance-scale",
+        "marketing.ParametroMarketing":      "fas fa-flask",
+        "marketing.Decision":                "fas fa-lightbulb",
         "marketing.AccionAnuncio":           "fas fa-bolt",
-        "marketing.EventoConversion":        "fas fa-exchange-alt",
-        "marketing.Referido":                "fas fa-user-friends",
+        "marketing.EventoConversion":        "fas fa-mouse-pointer",
+        "marketing.Referido":                "fas fa-share-alt",
         "marketing.AutorizacionMedios":      "fas fa-camera",
         "marketing.ResenaGoogle":            "fas fa-star",
-        "manual.DescargaManual":             "fas fa-book-reader",
+
+        # MANUAL
+        "manual":                            "fas fa-life-ring",
+        "manual.DescargaManual":             "fas fa-file-download",
     },
 
     # Modelos que siguen registrados en el admin (autocompletado, popups de
@@ -798,7 +801,6 @@ JAZZMIN_SETTINGS = {
         "comercial.Cotizacion",
         "comercial.Cliente",
         "comercial.Pago",
-        "comercial.Gasto",
         "comercial.ProductoEventos",
         "comercial.ProductoPasadia",
         "comercial.Producto",
@@ -865,7 +867,6 @@ JAZZMIN_SETTINGS = {
 
         # === FACTURACIÓN ===
         "facturacion",
-        "facturacion.ClienteFiscal",
         "facturacion.SolicitudFactura",
         "facturacion.ConfiguracionContador",
 
@@ -947,15 +948,15 @@ JAZZMIN_SETTINGS = {
             "permissions": ["auth.view_user"],
         }],
         "indicadores": [
-            {"name": "Este mes", "url": "indicadores:tablero", "icon": "fas fa-chart-line",
+            {"name": "Este mes", "url": "indicadores:tablero", "icon": "fas fa-calendar-day",
              "permissions": ["indicadores.view_metamensual"]},
-            {"name": "Plan del año", "url": "indicadores:plan", "icon": "fas fa-th-large",
+            {"name": "Plan del año", "url": "indicadores:plan", "icon": "fas fa-route",
              "permissions": ["indicadores.view_metamensual"]},
         ],
         "ventas": [{
             "name": "Tablero",
             "url": "ventas:tablero",
-            "icon": "fas fa-chart-bar",
+            "icon": "fas fa-tachometer-alt",
             "permissions": ["ventas.view_cortecomision"],
         }],
         "manual": [{
@@ -972,7 +973,7 @@ JAZZMIN_SETTINGS = {
         "cumplimiento": [{
             "name": "Tablero",
             "url": "cumplimiento:tablero",
-            "icon": "fas fa-th-list",
+            "icon": "fas fa-traffic-light",
             "permissions": ["cumplimiento.view_tramite"],
         }],
         "comunicacion": [{
@@ -986,13 +987,13 @@ JAZZMIN_SETTINGS = {
         "comercial": [{
             "name": "Catálogo",
             "url": "catalogo_vista_previa",
-            "icon": "fas fa-book",
+            "icon": "fas fa-newspaper",
             "permissions": ["comercial.view_producto"],
         }],
         "contabilidad": [{
             "name": "Cobertura",
             "url": "contabilidad:panel_cobertura",
-            "icon": "fas fa-clipboard-check",
+            "icon": "fas fa-puzzle-piece",
             "permissions": ["contabilidad.view_movimientocontable"],
         }],
     },

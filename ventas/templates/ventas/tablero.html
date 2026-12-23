@@ -5,7 +5,7 @@
 {% block content %}
 <div class="qkt-pagina qkt-pagina--ancha">
     <div class="qkt-pagina__cabecera">
-        <h1 class="qkt-pagina__titulo"><i class="fas fa-chart-bar" aria-hidden="true"></i> Ventas · {{ d.desde|date:"d/m/Y" }} al {{ d.hasta|date:"d/m/Y" }}</h1>
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-tachometer-alt" aria-hidden="true"></i> Ventas · {{ d.desde|date:"d/m/Y" }} al {{ d.hasta|date:"d/m/Y" }}</h1>
         <form method="get" class="qkt-filtros-pagina">
             <label class="qkt-campo"><span>Desde</span><input type="date" name="desde" value="{{ d.desde|date:'Y-m-d' }}"></label>
             <label class="qkt-campo"><span>Hasta</span><input type="date" name="hasta" value="{{ d.hasta|date:'Y-m-d' }}"></label>
@@ -65,7 +65,7 @@
 
     {% if d.efectivo %}
     <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-hand-holding" aria-hidden="true"></i> Efectivo pendiente de entregar</h2></div>
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-sack-dollar" aria-hidden="true"></i> Efectivo pendiente de entregar</h2></div>
         <div class="qkt-panel__cuerpo--tabla">
             <table class="qkt-tabla"><tbody>
             {% for vendedor, saldo in d.efectivo %}<tr><th>{{ vendedor.nombre }}</th><td class="qkt-der qkt-num">{{ saldo|moneda }}</td></tr>{% endfor %}

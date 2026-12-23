@@ -3,10 +3,31 @@
 Todo modelo registrado que aparece en el menú lleva un nombre de una sola
 palabra (`verbose_name_plural`) e ícono propio en `JAZZMIN_SETTINGS['icons']`.
 Sin esto, un apartado nuevo sale con un nombre largo y el ícono genérico.
+
+Ningún dibujo se repite en todo el menú (apps, apartados, grupos y enlaces).
 """
+import re
+from collections import defaultdict
+from pathlib import Path
+
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase
+
+from comercial.templatetags.qkt_sidebar import MODEL_SUBGROUPS
+
+# Dibujos distintos para Font Awesome pero iguales a simple vista a 16 px: a lo más uno de cada familia.
+PARECIDOS = [
+    {'fa-university', 'fa-landmark', 'fa-landmark-dome', 'fa-landmark-flag'},
+    {'fa-cog', 'fa-cogs'},
+    {'fa-tag', 'fa-tags'},
+    {'fa-users', 'fa-user-friends'},
+    {'fa-map-pin', 'fa-thumbtack'},
+    {'fa-hand-holding', 'fa-hand-holding-usd'},
+    {'fa-star', 'fa-star-half-alt'},
+    {'fa-chart-bar', 'fa-chart-column', 'fa-chart-simple'},
+]
 
 
 def _modelos_en_menu():
@@ -20,7 +41,50 @@ def _modelos_en_menu():
         yield clave, str(modelo._meta.verbose_name_plural)
 
 
+def _iconos_del_menu():
+    """(apartado, clases del ícono) de todo lo que puede pintar el menú lateral, ocultos incluidos."""
+    jazzmin = settings.JAZZMIN_SETTINGS
+    yield from jazzmin['icons'].items()
+    for app, enlaces in jazzmin['custom_links'].items():
+        for enlace in enlaces:
+            yield f"{app} → {enlace['name']}", enlace['icon']
+    pendientes = [grupo for grupos in MODEL_SUBGROUPS.values() for grupo in grupos]
+    while pendientes:
+        grupo = pendientes.pop()
+        yield f"grupo {grupo['name']}", grupo['icon']
+        pendientes.extend(grupo.get('children', []))
+
+
+def _dibujos():
+    """Nombre del ícono → glifo, leído del Font Awesome que carga el admin (resuelve los alias)."""
+    css = Path(finders.find('vendor/fontawesome-free/css/all.min.css')).read_text(encoding='utf-8')
+    dibujos = {}
+    for selectores, glifo in re.findall(r'([^{}]+)\{content:"([^"]+)"\}', css):
+        for nombre in re.findall(r'\.(fa-[\w-]+):before', selectores):
+            dibujos[nombre] = glifo
+    return dibujos
+
+
 class MenuAdminTest(SimpleTestCase):
+    def test_ningun_icono_se_repite(self):
+        dibujos = _dibujos()
+        usos = defaultdict(list)
+        for apartado, clases in _iconos_del_menu():
+            nombre = clases.split()[-1]
+            self.assertIn(nombre, dibujos, f'{apartado}: ese ícono no existe en Font Awesome.')
+            usos[dibujos[nombre]].append(f'{apartado} ({nombre})')
+        self.assertEqual([u for u in usos.values() if len(u) > 1], [], 'Cada apartado lleva un ícono distinto.')
+
+    def test_ningun_icono_se_confunde_con_otro(self):
+        usados = {clases.split()[-1] for _, clases in _iconos_del_menu()}
+        choques = [sorted(familia & usados) for familia in PARECIDOS if len(familia & usados) > 1]
+        self.assertEqual(choques, [], 'Se ven iguales en el menú: cambia uno.')
+
+    def test_cada_seccion_tiene_icono(self):
+        iconos = settings.JAZZMIN_SETTINGS['icons']
+        secciones = {clave.split('.')[0] for clave, _ in _modelos_en_menu()}
+        self.assertEqual([s for s in sorted(secciones) if s not in iconos], [])
+
     def test_cada_apartado_tiene_icono_propio(self):
         iconos = {k.lower() for k in settings.JAZZMIN_SETTINGS['icons']}
         faltan = [clave for clave, _ in _modelos_en_menu() if clave not in iconos]
