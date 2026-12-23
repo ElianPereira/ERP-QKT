@@ -313,10 +313,10 @@ def calcular(cot: Cotizacion, solicitud: SolicitudCancelacion, hoy=None) -> dict
     arrepentimiento = bool(firma and firma.firmado_en and
                            _dias_habiles_desde(timezone.localtime(firma.firmado_en).date(), hoy)
                            <= DIAS_ARREPENTIMIENTO)
-    tramo, pct_pen, pct_reem = reglas_contrato.condicion_cancelacion(cot.tipo_servicio, dias, solicitud.fuerza_mayor)
+    tramo, pct_pen, pct_reem = reglas_contrato.condicion_cancelacion(dias, solicitud.fuerza_mayor)
     if arrepentimiento:
         tramo, pct_pen, pct_reem = 'Dentro de los 5 días hábiles posteriores a la firma', Decimal('0'), Decimal('100')
-    if cot.tipo_servicio == 'HOSPEDAJE' or arrepentimiento:
+    if arrepentimiento:
         penalizacion = impuestos.centavos(pagado * pct_pen / 100)
         reembolso = impuestos.centavos(pagado * pct_reem / 100)
     else:

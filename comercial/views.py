@@ -557,7 +557,6 @@ def contexto_plan_pagos(cotizacion, plan):
     from . import reglas_contrato as rc
 
     dias = Cotizacion.DIAS_PAGO_TOTAL.get(cotizacion.tipo_servicio, Cotizacion.DIAS_PAGO_TOTAL['EVENTO'])
-    tabla = 'HOSPEDAJE' if cotizacion.tipo_servicio == 'HOSPEDAJE' else 'SERVICIO'
     return {
         'titulo': 'Plan de pagos',
         'cotizacion': cotizacion,
@@ -565,7 +564,7 @@ def contexto_plan_pagos(cotizacion, plan):
         'parcialidades': plan.parcialidades.all(),
         'dias_pago_total': dias,
         'fecha_pago_total': cotizacion.fecha_evento - timedelta(days=dias),
-        'tabla_cancelacion': rc.TABLA_CANCELACION[tabla],
+        'tabla_cancelacion': rc.TABLA_CANCELACION,
         'instruccion_transferencia': datos_bancarios.instruccion_transferencia(cotizacion),
     }
 

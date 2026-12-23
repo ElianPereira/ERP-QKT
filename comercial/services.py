@@ -126,7 +126,7 @@ def calcular_desglose_proporcional(monto_pago, cotizacion):
     Así el par base/IVA conserva intacta la invariante que el PAC valida
     (`iva == base * tasa`, tolerancia de un centavo) sin que el impuesto
     estatal se meta en esa cuenta. En una cotización sin ISH —toda la que no
-    sea hospedaje directo, y todas mientras ERP_FISCAL_TASA_ISH valga 0— el reparto es
+    sea una reservación de hospedaje anterior con ISH— el reparto es
     exactamente el de antes.
     """
     precio_final = Decimal(str(cotizacion.precio_final))
@@ -742,7 +742,7 @@ class ContratoService:
             'aforo_maximo_evento':          MAX_PERSONAS_EVENTO,
             'aforo_maximo_pasadia':         MAX_PERSONAS_PASADIA,
             'dias_reprogramacion_clima':    rc.DIAS_REPROGRAMACION_CLIMA,
-            'tabla_cancelacion':            rc.TABLA_CANCELACION['SERVICIO'],
+            'tabla_cancelacion':            rc.TABLA_CANCELACION,
             'registro_profeco':             self._registro_propio(),
         }
 

@@ -61,7 +61,6 @@ USER appuser
 CMD python manage.py migrate --noinput && \
     (python manage.py seed_documentos_legales --publicar || true) && \
     (python manage.py crear_grupos_permisos || true) && \
-    (python manage.py diagnosticar_retiro_hospedaje || true) && \
     gunicorn core_erp.wsgi:application \
         --bind 0.0.0.0:${PORT:-8080} \
         --worker-class gthread \

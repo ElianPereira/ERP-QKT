@@ -20,7 +20,6 @@ El depósito **no es un pago de la venta**: es dinero que se devuelve si no hay 
 | Servicio | Depósito |
 |---|---|
 | Evento | {{ deposito_evento_pct }}% del precio final |
-| Hospedaje (solo reservaciones anteriores) | ${{ deposito_por_habitacion }} por cada habitación contratada (más el recargo por mascota que marca el contrato, si aplica) |
 | Pasadía | No lleva |
 
 - Se devuelve dentro de **{{ dias_devolucion_deposito }} días naturales** después del servicio, una vez que el encargado revisa la Quinta.

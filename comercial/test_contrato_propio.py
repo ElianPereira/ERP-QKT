@@ -53,12 +53,6 @@ class DepositoSugeridoTest(ContratoPropioBase):
         cot.refresh_from_db()
         self.assertEqual(deposito_sugerido(cot), Decimal('2320.01'))
 
-    def test_hospedaje_cuenta_habitaciones_no_noches(self):
-        cot = self._cot('HOSPEDAJE', fecha_salida=date(2026, 12, 7))
-        self._habitacion(cot, "Ka'an Room")
-        self._habitacion(cot, 'Otoch Room')
-        self.assertEqual(deposito_sugerido(cot), Decimal('1000.00'))
-
     def test_pasadia_no_lleva_deposito(self):
         self.assertEqual(deposito_sugerido(self._cot('PASADIA')), Decimal('0.00'))
 

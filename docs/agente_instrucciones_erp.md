@@ -34,7 +34,7 @@
 ## 3. Agente Operativo, Empresarial y Contable
 **Frecuencia:** quincenal / mensual.
 
-1. **Cumplimiento fiscal/legal:** precios IVA-incluido, estado PROFECO (NOM-174), ISH del hospedaje directo (`TASA_ISH`), vigencia de documentos legales (privacidad/T&C) y consentimientos.
+1. **Cumplimiento fiscal/legal:** precios IVA-incluido, estado PROFECO (NOM-174), vigencia de documentos legales (privacidad/T&C) y consentimientos.
 2. **Flujo de caja y cobranza:** modelos de cuentas por cobrar, automatización de recordatorios de pago, detectar transacciones mal clasificadas o cuenta bancaria incorrecta.
 3. **Pricing y rentabilidad:** validar que descuentos, aforo ampliado y add-ons no erosionen margen; señalar inconsistencias en mezcla de negocio.
 4. **Logística/operación:** blindar validación de fechas (check-in 14:00 / check-out 10:00, ventanas de limpieza) para evitar sobreventas entre eventos y hospedaje.
@@ -70,7 +70,6 @@ Toda sugerencia estratégica se entrega como documento en `/docs/` — nunca se 
 - [x] ~~Migración Cloudinary → DigitalOcean Spaces~~ — obsoleto: el storage ya es Cloudflare R2.
 - [ ] Pixel de Meta no instalado (campañas en Traffic, no Conversions).
 - [ ] Registro PROFECO NOM-174 pendiente.
-- [ ] Definir `TASA_ISH` en Railway (ISH del hospedaje directo).
 - [ ] Módulo de depósito en garantía ausente.
 
 ## 6. Ejecución y Configuración (Claude Code Routines)

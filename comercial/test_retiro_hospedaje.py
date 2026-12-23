@@ -7,23 +7,22 @@ import importlib
 import json
 from datetime import timedelta
 from decimal import Decimal
-from io import StringIO
 
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from comercial.models import Cliente, Cotizacion, ItemCotizacion, Pago, PreguntaFrecuente, Producto
+from comercial.models import Cliente, Cotizacion, ItemCotizacion, PreguntaFrecuente, Producto
 from comunicacion.herramientas_agente import SERVICIOS, cotizar_estimado, mi_reservacion, ver_opciones
 from comunicacion.models import ConversacionWhatsApp
 from comunicacion.services_notificaciones import motivo_para_no_seguir
 from core_erp.test_utils import login_superuser_con_totp
 
 migracion = importlib.import_module('comercial.migrations.0135_retiro_hospedaje')
+cierre = importlib.import_module('comercial.migrations.0136_hospedaje_cierre')
 
 
 def _habitacion():
@@ -36,7 +35,7 @@ def _estancia(estado='BORRADOR', dias=60):
     cliente = Cliente.objects.create(nombre='Cliente Secreto', telefono='5555550001', tipo_persona='FISICA')
     entrada = timezone.localdate() + timedelta(days=dias)
     cot = Cotizacion.objects.create(
-        cliente=cliente, nombre_evento='H', tipo_servicio='HOSPEDAJE', incluye_refrescos=False,
+        cliente=cliente, nombre_evento='H', tipo_servicio='HOSPEDAJE', incluye_refrescos=False, tasa_ish_aplicada=Decimal('0.045'),
         fecha_evento=entrada, fecha_salida=entrada + timedelta(days=2))
     ItemCotizacion.objects.create(cotizacion=cot, producto=_habitacion(), cantidad=2,
                                   precio_unitario=Decimal('1000.00'))
@@ -107,7 +106,6 @@ class ReservacionesExistentesTest(TestCase):
         self.assertIn('datos_transferencia', mi_reservacion(conv)['reservaciones'][0])
 
 
-@override_settings(ERP_FISCAL_TASA_ISH=Decimal('0.045'))
 class AdminTest(TestCase):
     def setUp(self):
         login_superuser_con_totp(self.client, User.objects.create_superuser('dir', 'd@example.com', 'x'))
@@ -152,27 +150,15 @@ class MigracionTest(TestCase):
         self.assertEqual(propia.respuesta, 'El hospedaje es bonito.')
 
     def test_ninguna_pregunta_sembrada_sigue_ofreciendo_hospedaje(self):
-        salida = StringIO()
-        call_command('diagnosticar_retiro_hospedaje', stdout=salida)
-        self.assertNotIn('Pregunta frecuente #', salida.getvalue())
-        self.assertTrue(PreguntaFrecuente.objects.filter(pregunta=migracion.PREGUNTA_NUEVA, activo=True).exists())
+        activas = PreguntaFrecuente.objects.filter(activo=True)
+        self.assertTrue(activas.filter(pregunta=migracion.PREGUNTA_NUEVA).exists())
+        for p in activas.exclude(pregunta=migracion.PREGUNTA_NUEVA):
+            self.assertNotIn('hospedaje', f'{p.pregunta} {p.respuesta}'.lower().replace('no incluye hospedaje', ''))
 
-
-class DiagnosticoTest(TestCase):
-    def test_lista_folios_por_grupo_sin_datos_personales_y_sin_escribir(self):
-        confirmada, pagada, libre = _estancia('CONFIRMADA'), _estancia(dias=70), _estancia(dias=80)
-        Pago.objects.bulk_create([Pago(cotizacion=pagada, monto=Decimal('100.00'), metodo='EFECTIVO')])
-        PreguntaFrecuente.objects.create(pregunta='¿Hay cuartos?', respuesta='Sí, hospedaje por noche.')
-        antes = list(Cotizacion.objects.order_by('pk').values())
-        salida = StringIO()
-        call_command('diagnosticar_retiro_hospedaje', stdout=salida)
-        texto = salida.getvalue()
-        grupos = texto.split('== ')
-        for titulo, cot in (('Confirmadas por atender', confirmada), ('Sin apartar CON pago', pagada),
-                            ('Sin apartar y sin pago', libre)):
-            grupo = next(g for g in grupos if g.startswith(titulo))
-            self.assertIn(f': 1 ==\nCOT-{cot.pk:03d}', grupo)
-        self.assertIn('¿Hay cuartos?', texto)
-        self.assertNotIn('Secreto', texto)
-        self.assertNotIn('5555550001', texto)
-        self.assertEqual(list(Cotizacion.objects.order_by('pk').values()), antes)
+    def test_el_cierre_desactiva_solo_las_tres_preguntas(self):
+        for texto in [*cierre.PREGUNTAS, '¿Hay estacionamiento?']:
+            PreguntaFrecuente.objects.create(pregunta=texto, respuesta='Sí.', activo=True)
+        antes = PreguntaFrecuente.objects.filter(activo=True).count()
+        cierre.desactivar(apps, None)
+        self.assertEqual(PreguntaFrecuente.objects.filter(activo=True).count(), antes - 3)
+        self.assertFalse(PreguntaFrecuente.objects.filter(pregunta__in=cierre.PREGUNTAS, activo=True).exists())

@@ -558,7 +558,7 @@ def portal_solicitar_cancelacion(request, token):
             abierta.refresh_from_db()
     return render(request, 'portal/solicitar_cancelacion.html', {
         'portal': portal, 'cotizacion': cotizacion, 'solicitud': abierta, 'error': error, 'aviso': aviso,
-        'tabla': reglas_contrato.TABLA_CANCELACION['HOSPEDAJE' if cotizacion.tipo_servicio == 'HOSPEDAJE' else 'SERVICIO'],
+        'tabla': reglas_contrato.TABLA_CANCELACION,
         'puede_solicitar': cotizacion.estado == 'CONFIRMADA',
     })
 

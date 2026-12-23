@@ -364,7 +364,7 @@ class TablasDinamicasTest(TestCase):
         HorarioVisita.objects.create(dia_semana=2, hora_inicio='10:00', hora_fin='12:00', duracion_minutos=60)
         por_slug = {s.slug: s for s in sv.cargar_secciones()}
         canc = strip_tags(sv.render_cuerpo(por_slug['cambios-y-cancelaciones'], {'VENTAS'}))
-        for tramo, *_ in reglas_contrato.TABLA_CANCELACION['SERVICIO'] + reglas_contrato.TABLA_CANCELACION['HOSPEDAJE']:
+        for tramo, *_ in reglas_contrato.TABLA_CANCELACION:
             self.assertIn(tramo, canc)
         visitas = strip_tags(sv.render_cuerpo(por_slug['agendar-una-visita'], {'VENTAS'}))
         self.assertIn('10:00 a 12:00', visitas)

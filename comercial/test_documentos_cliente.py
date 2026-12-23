@@ -93,11 +93,11 @@ class DocumentosClienteTest(TestCase):
         fecha_total = (self.cot.fecha_evento - timedelta(days=15)).strftime('%d/%m/%Y')
         self.assertIn(fecha_total, texto)
 
-    def test_plan_de_pagos_de_hospedaje_usa_su_tabla_y_los_quince_dias(self):
+    def test_plan_de_pagos_de_hospedaje_no_lleva_la_tabla_de_evento(self):
         cot = self._cotizacion('HOSPEDAJE', 'Estancia Ka\'an', dias=40)
         self._plan(cot)
         texto = _texto(self.client.get(reverse('plan_pagos_pdf', args=[cot.pk])))
-        self.assertIn('Menos de 7 días naturales o no presentación 100% 0%', texto)
+        self.assertNotIn('Más de 60 días naturales antes', texto)
         self.assertIn('15 días naturales antes de la fecha del servicio', texto)
         self.assertNotIn('Cambio de fecha', texto)
 

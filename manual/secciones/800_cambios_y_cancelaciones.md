@@ -24,14 +24,7 @@ La penalización depende de cuánto falta para la fecha.
 
 | Cuándo cancela | Penalización | Reembolso |
 |---|---|---|
-{% for tramo, pena, reembolso in tabla_cancelacion.SERVICIO %}| {{ tramo }} | {{ pena }} | {{ reembolso }} |
-{% endfor %}
-
-**Hospedaje**, solo para reservaciones anteriores (el reembolso es sobre lo que el cliente ya pagó):
-
-| Cuándo cancela | Penalización | Reembolso |
-|---|---|---|
-{% for tramo, pena, reembolso in tabla_cancelacion.HOSPEDAJE %}| {{ tramo }} | {{ pena }} | {{ reembolso }} |
+{% for tramo, pena, reembolso in tabla_cancelacion %}| {{ tramo }} | {{ pena }} | {{ reembolso }} |
 {% endfor %}
 
 Además, si el cliente cancela dentro de los **5 días hábiles posteriores a firmar el contrato**, se le devuelve el 100%.
