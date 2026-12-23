@@ -18,12 +18,26 @@ La cotización es el documento con el que el cliente decide. Cuando la creas tú
 2. En **Cliente** busca al cliente. Si es nuevo, toca el **+** junto al campo y captura su nombre, teléfono y correo.
 3. Elige el **Tipo de servicio**, el **Tipo de evento** y escribe un **Nombre del evento** corto (por ejemplo, "XV años de Ana").
 4. Captura la **Fecha del evento**, la **hora de inicio y fin** y el **número de personas**.
-5. Más abajo, en **Conceptos**, agrega una línea por cada producto o paquete: elige el producto, la cantidad y el precio se llena solo.
-6. Guarda. El sistema calcula el subtotal, el IVA y el **precio final con IVA incluido**: ese es el importe que le dices al cliente.
+5. En la pestaña **Conceptos**, agrega un renglón por cada producto: escribe parte del nombre y elígelo. Deja la **cantidad vacía**: el sistema la calcula con el número de personas. El precio también se llena solo.
+6. Guarda. El sistema agrega la renta de la Quinta (o la Pasadía) y las horas o personas adicionales, y calcula el subtotal, el IVA y el **precio final con IVA incluido**: ese es el importe que le dices al cliente.
 
 :::correcto
 El estado queda en *Borrador*. Una cotización puede guardarse en borrador las veces que haga falta hasta que esté lista.
 :::
+
+### Cómo se calcula cada cosa
+
+| Se cobra… | Ejemplo para 80 personas |
+|---|---|
+| Por cada 10 personas (mobiliario, comida, bebidas) | 8 veces el precio |
+| Por evento (la renta, un DJ) | 1 vez |
+| Por hora adicional, después de las {{ horas_base_evento }} incluidas | Una por hora |
+
+- Son las mismas cuentas que hacen la página web y Kooxi: el cliente recibe el mismo total por cualquier lado.
+- Si cambian las personas o el horario, corrígelos y guarda: las cantidades se ajustan solas y un aviso te dice qué cambió. Una cantidad que escribiste a mano no se toca.
+- Eventos: de {{ min_personas_evento }} a {{ max_personas_evento }} personas. Los paquetes cerrados, desde {{ min_personas_paquete }}; con menos, se arma a la medida.
+- La barra se vende como producto: Cerveza, Licores y Refrescos. La cerveza y los licores incluyen barman, hielo y vasos.
+- ¿Dudas con un campo? Toca el **?** junto a su nombre.
 
 ### Enviarla al cliente
 
@@ -45,7 +59,7 @@ Una cotización sin ningún pago **expira a los {{ dias_expiracion_sin_pago }} d
 
 ### Qué no puedes hacer (y está bien)
 
-Como vendedora no aplicas descuentos ni cortesías y no cancelas cotizaciones. Si el cliente pide un descuento, **no lo prometas**: pásalo a la Dirección.
+Como vendedora no cambias precios, no aplicas descuentos ni cortesías y no cancelas cotizaciones. Si el cliente pide un descuento, **no lo prometas**: pásalo a la Dirección.
 
 ### Qué hacer si…
 

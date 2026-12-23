@@ -212,8 +212,9 @@ def _sin_ceros(valor):
 
 def contexto_negocio() -> dict:
     """Valores que el texto inserta con `{{ … }}`; se resuelven al usarse."""
-    from comercial import reglas_contrato
+    from comercial import reglas_contrato, reglas_eventos
     from comercial.models import Cotizacion
+    from comercial.views_cotizador import HORAS_BASE_EVENTO
     from comunicacion.models import HorarioVisita
 
     def horarios_visita():
@@ -228,6 +229,10 @@ def contexto_negocio() -> dict:
         'deposito_evento_pct': _sin_ceros(reglas_contrato.PORCENTAJE_DEPOSITO_EVENTO * 100),
         'deposito_inspeccion_horas': settings.ERP_DEPOSITO_INSPECCION_HORAS,
         'dias_devolucion_deposito': reglas_contrato.DIAS_DEVOLUCION_DEPOSITO,
+        'horas_base_evento': HORAS_BASE_EVENTO,
+        'min_personas_evento': reglas_eventos.MIN_PERSONAS_EVENTO,
+        'min_personas_paquete': reglas_eventos.MIN_PERSONAS_PAQUETE_EVENTO,
+        'max_personas_evento': reglas_eventos.MAX_PERSONAS_EVENTO,
         'horarios_visita': horarios_visita,
         'sesion_minutos': settings.ERP_SESION_INACTIVIDAD_SEGUNDOS // 60,
         'login_ventana_minutos': settings.ERP_ADMIN_LOGIN_VENTANA_SEGUNDOS // 60,

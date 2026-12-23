@@ -1,3 +1,4 @@
+import math
 import secrets
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -374,6 +375,26 @@ class Producto(ImagenPublicaMixin, models.Model):
         ('PERSONA_EXTRA_PASADIA', 'Persona extra en Pasadía (aforo ampliado 21-30, incluye mobiliario; NO aplica si el cliente eligió Premium)'),
     ]
 
+    # Qué parte de la barra surte este producto → casilla equivalente de
+    # `Cotizacion`. De aquí salen la lista de compras y la Hoja de operación.
+    COMPONENTES_BARRA = {
+        'REFRESCOS': 'incluye_refrescos',
+        'CERVEZA': 'incluye_cerveza',
+        'LICOR_NACIONAL': 'incluye_licor_nacional',
+        'LICOR_PREMIUM': 'incluye_licor_premium',
+        'COCTELERIA': 'incluye_cocteleria_basica',
+        'MIXOLOGIA': 'incluye_cocteleria_premium',
+    }
+    LICORES_BASE = ('LICOR_NACIONAL', 'LICOR_PREMIUM')
+    COMPONENTE_BARRA_CHOICES = [
+        ('REFRESCOS', 'Refrescos y mezcladores'),
+        ('CERVEZA', 'Cerveza'),
+        ('LICOR_NACIONAL', 'Licores nacionales'),
+        ('LICOR_PREMIUM', 'Licores premium'),
+        ('COCTELERIA', 'Coctelería clásica'),
+        ('MIXOLOGIA', 'Mixología / coctelería de autor'),
+    ]
+
     # Categorías reales del negocio (Issue #287): un extra de Evento/Pasadía/
     # Hospedaje se agrupa así en el cotizador público, sea cual sea el
     # servicio — `api_productos_cotizador` las usa tal cual, sin distinguir
@@ -467,6 +488,17 @@ class Producto(ImagenPublicaMixin, models.Model):
         verbose_name="¿Requiere licor base en la cotización?",
         help_text="Si está activo, la cotización debe incluir 'Licores Nacionales' o 'Licores Premium'",
     )
+    componente_barra = models.CharField(
+        max_length=15, blank=True, choices=COMPONENTE_BARRA_CHOICES, verbose_name='Parte de la barra',
+        help_text='Solo para bebidas: qué surte este producto. Con esto el sistema arma la lista de compras y la '
+                  'Hoja de operación. Vacío en lo que no es barra.',
+    )
+
+    def cantidad_para(self, personas):
+        """Unidades que se cobran para ese número de personas; 1 si el precio no depende de ellas."""
+        if self.cantidad_por_persona and self.factor_personas > 0:
+            return max(1, math.ceil(int(personas or 0) / self.factor_personas))
+        return 1
 
     def calcular_costo(self):
         if self.es_paquete:
@@ -1183,15 +1215,32 @@ class Cotizacion(models.Model):
                 .filter(producto__isnull=False)
                 .select_related('producto')
             )
-            nombres = {it.producto.nombre for it in items_prod}
-            requiere_licor = any(getattr(it.producto, 'requiere_licor', False) for it in items_prod)
+            requiere_licor = any(it.producto.requiere_licor for it in items_prod)
 
-            if requiere_licor and not (nombres & {'Licores Nacionales', 'Licores Premium'}):
+            if requiere_licor and not any(it.producto.componente_barra in Producto.LICORES_BASE for it in items_prod):
                 raise ValidationError(
                     'La cotización incluye un producto que requiere licor base '
                     '(p. ej. "Coctelería De Autor Y Clásicos Por 3 Horas"). '
                     'Agrega "Licores Nacionales" o "Licores Premium".'
                 )
+
+    def barra_contratada(self):
+        """Casillas de barra que hay que surtir: las marcadas a mano más lo vendido como producto
+        (web, Kooxi, admin o dentro de un paquete). No mueve el precio: solo las casillas crean
+        el concepto «Servicio de Barra»; un producto ya trae el suyo."""
+        campos = {campo for campo in Producto.COMPONENTES_BARRA.values() if getattr(self, campo)}
+        return campos | self.barra_por_productos()
+
+    def barra_por_productos(self):
+        if not self.pk:
+            return set()
+        productos = [i.producto for i in self.items.all() if i.producto_id]
+        claves = {p.componente_barra for p in productos}
+        paquetes = [p.pk for p in productos if p.es_paquete]
+        if paquetes:
+            claves |= set(ProductoComponente.objects.filter(producto_padre_id__in=paquetes)
+                          .values_list('producto_hijo__componente_barra', flat=True))
+        return {Producto.COMPONENTES_BARRA[c] for c in claves if c}
 
     def _validar_actividad(self):
         datos = (self.fecha_actividad, self.hora_actividad_inicio, self.hora_actividad_fin)

@@ -34,10 +34,10 @@
                     <span class="text-red">* </span>
                     {% endif %}
                     {% if field.field.help_text %}
-                    {# Ayuda como tooltip al pasar el mouse (como un comentario de Excel), no un #}
-                    {# párrafo fijo debajo del campo — pedido del propietario: la explicación #}
-                    {# siempre visible en cada campo de cada formulario se sentía "contaminante". #}
-                    <img src="{% static 'admin/img/icon-unknown.svg' %}" class="help help-tooltip" width="12" height="12" alt="({{ field.field.help_text|striptags }})" title="{{ field.field.help_text|striptags }}">
+                    {# Ayuda detrás de un «?» y no como párrafo fijo (pedido del propietario: siempre #}
+                    {# visible se sentía "contaminante"). El globo lo abre qkt_ui.js con clic, toque, #}
+                    {# teclado o al pasar el mouse. #}
+                    <button type="button" class="qkt-ayuda" data-qkt-ayuda="{{ field.field.help_text|striptags }}" aria-label="Ayuda: {{ field.field.label|capfirst }}" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button>
                     {% endif %}
                 </label>
                 <div class="{% if not line.fields|length == 1 %} col-auto  fieldBox {% else %} col-sm-9 {% endif %}

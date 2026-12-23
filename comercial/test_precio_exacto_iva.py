@@ -114,7 +114,7 @@ class PrecioExactoTest(TestCase):
         self.assertIn('value="2068.965517"', html)
         self.assertIn('value="1500.00"', html)
         self.assertNotIn('1500.000000', html)
-        self.assertIn('$2,068.97', html)
+        self.assertIn('$2,400.00', html)  # el importe del concepto se ve con IVA
 
 
 class MigracionPreciosTest(TestCase):

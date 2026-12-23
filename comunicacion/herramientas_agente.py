@@ -28,7 +28,8 @@ from comercial.models import Cotizacion, PreguntaFrecuente, Producto
 from comercial.reglas_eventos import (
     MAX_PERSONAS_EVENTO,
     MAX_PERSONAS_PASADIA,
-    MIN_PERSONAS_PERSONALIZADO_EVENTO,
+    MIN_PERSONAS_EVENTO,
+    MIN_PERSONAS_PAQUETE_EVENTO,
 )
 from comercial.views_cotizador import (
     HORAS_BASE_EVENTO,
@@ -99,7 +100,7 @@ HERRAMIENTAS = [
             'de una selección concreta, con el mismo cálculo del cotizador web. Úsala para '
             'cualquier precio que vayas a decir. Para Evento, con paquete_id cotiza ese paquete '
             '(sale de ver_opciones); sin paquete_id cotiza solo la renta del lugar, que se '
-            f'contrata a partir de {MIN_PERSONAS_PERSONALIZADO_EVENTO} personas.'
+            f'contrata a partir de {MIN_PERSONAS_EVENTO} personas; los paquetes, desde {MIN_PERSONAS_PAQUETE_EVENTO}.'
         ),
         'input_schema': {
             'type': 'object',
@@ -423,17 +424,17 @@ def consultar_disponibilidad(fecha=None):
 
 def _solo_renta(personas):
     """La renta del lugar sin paquete: la línea base que el cotizador web cobra
-    en «Arma tu propio evento». Se ofrece con la misma regla de aforo mínimo."""
+    en «Arma tu propio evento», con su mismo aforo mínimo."""
     base = Producto.objects.filter(rol_cotizador='BASE_EVENTO').first()
     if not base:
         return None
     return {
         'nombre': base.nombre,
         'precio_total': _formato(estimar_total(
-            servicio='EVENTO', num_personas=max(personas, MIN_PERSONAS_PERSONALIZADO_EVENTO),
+            servicio='EVENTO', num_personas=max(personas, MIN_PERSONAS_EVENTO),
             horas_evento=HORAS_BASE_EVENTO)['total']),
         'incluye': _incluye(base),
-        'minimo_personas': MIN_PERSONAS_PERSONALIZADO_EVENTO,
+        'minimo_personas': MIN_PERSONAS_EVENTO,
     }
 
 
@@ -456,13 +457,13 @@ def ver_opciones(servicio=None, personas=None):
                     servicio='EVENTO', paquete_id=p.id, num_personas=n,
                     horas_evento=HORAS_BASE_EVENTO)['total']),
                 'incluye': _incluye(p),
-            } for p in paquetes],
+            } for p in (paquetes if n >= MIN_PERSONAS_PAQUETE_EVENTO else [])],
             'solo_renta': _solo_renta(n),
             'reglas': (
                 f'{HORAS_BASE_EVENTO} horas incluidas y hasta {HORAS_MAX_EVENTO - HORAS_BASE_EVENTO} '
                 f'horas extra con costo. Aforo máximo {MAX_PERSONAS_EVENTO} personas. '
                 f'La renta sola (y armar el evento a la medida) es desde '
-                f'{MIN_PERSONAS_PERSONALIZADO_EVENTO} personas; con menos, solo paquetes.'
+                f'{MIN_PERSONAS_EVENTO} personas; los paquetes son desde {MIN_PERSONAS_PAQUETE_EVENTO} personas.'
             ),
             'cotizador_web': f'{URL_COTIZADOR}?servicio=EVENTO',
             'catalogo': _catalogo('EVENTO'),
@@ -522,13 +523,13 @@ def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, 
             return {'error': f'No hay eventos de más de {MAX_PERSONAS_EVENTO} personas.'}
         if horas_ev > HORAS_MAX_EVENTO:
             return {'error': f'Un evento dura como máximo {HORAS_MAX_EVENTO} horas.'}
-        if paquete_id in (None, ''):
-            # Solo la renta del lugar: misma regla de aforo mínimo que el cotizador web.
-            if personas < MIN_PERSONAS_PERSONALIZADO_EVENTO:
-                return {'error': f'La renta sola del lugar es a partir de '
-                                 f'{MIN_PERSONAS_PERSONALIZADO_EVENTO} personas; con menos, '
-                                 'ofrece los paquetes (ver_opciones).'}
-        elif not Producto.objects.filter(
+        if personas < MIN_PERSONAS_EVENTO:
+            return {'error': f'Los eventos son a partir de {MIN_PERSONAS_EVENTO} personas; con menos, '
+                             'ofrece la pasadía.'}
+        if paquete_id not in (None, '') and personas < MIN_PERSONAS_PAQUETE_EVENTO:
+            return {'error': f'Los paquetes son a partir de {MIN_PERSONAS_PAQUETE_EVENTO} personas; con menos, '
+                             'ofrece la renta del lugar (solo_renta) y lo que quiera agregar del catálogo.'}
+        if paquete_id not in (None, '') and not Producto.objects.filter(
             id=_entero(paquete_id) or 0, es_paquete=True, visible_cotizador=True,
         ).exists():
             return {'error': 'Ese paquete no existe: usa ver_opciones.'}

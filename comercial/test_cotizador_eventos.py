@@ -21,7 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from comercial.models import Cliente, Cotizacion, Producto, ProductoComponente
-from comercial.reglas_eventos import MAX_PERSONAS_EVENTO, MIN_PERSONAS_PERSONALIZADO_EVENTO
+from comercial.reglas_eventos import MAX_PERSONAS_EVENTO, MIN_PERSONAS_EVENTO, MIN_PERSONAS_PAQUETE_EVENTO
 from comercial.views_cotizador import _agregar_item, _lineas_cotizador
 from comunicacion.tests.utils import RespuestaFalsa, limpiar_cache_emisor, wa_settings
 
@@ -97,14 +97,10 @@ class RedondeoAforoTest(TestCase):
         cotizacion = Cotizacion.objects.latest('id')
         self.assertEqual(cotizacion.num_personas, 60)
 
-    def test_un_aforo_menor_a_veinte_sube_al_minimo(self):
-        # Vía "Elige un paquete" (con paquete_id): el piso de
-        # MIN_PERSONAS_PERSONALIZADO_EVENTO solo aplica al camino
-        # personalizado, no a esta rama.
-        paquete = _crear_paquete()
+    def test_un_aforo_chico_sube_a_su_bloque_de_diez(self):
         self.client.post(
             reverse('cotizador_enviar'),
-            data=json.dumps(_payload(personas='5', paquete_id=paquete.id)),
+            data=json.dumps(_payload(personas='15')),
             content_type='application/json',
         )
         cotizacion = Cotizacion.objects.latest('id')
@@ -262,10 +258,9 @@ class EnvioPaqueteEventoTest(TestCase):
         self.assertEqual(nombres, {base.nombre, extra.nombre})
 
 
-class MinimoPersonalizadoEventoTest(TestCase):
-    """"Arma tu propio evento" (sin paquete_id) exige
-    MIN_PERSONAS_PERSONALIZADO_EVENTO personas — pedido del propietario:
-    con un evento chico, solo se ofrece un paquete de precio fijo."""
+class MinimoPersonasEventoTest(TestCase):
+    """Evento desde MIN_PERSONAS_EVENTO armado a la medida; los paquetes, desde
+    MIN_PERSONAS_PAQUETE_EVENTO (decisión del propietario, 2026-12-23)."""
 
     def setUp(self):
         limpiar_cache_emisor()
@@ -280,26 +275,33 @@ class MinimoPersonalizadoEventoTest(TestCase):
                 content_type='application/json',
             )
 
-    def test_personalizado_con_menos_del_minimo_se_rechaza(self):
-        respuesta = self._enviar(personas='30')
+    def test_menos_del_minimo_se_rechaza(self):
+        respuesta = self._enviar(personas=str(MIN_PERSONAS_EVENTO - 1))
         self.assertEqual(respuesta.status_code, 400)
         self.assertFalse(Cotizacion.objects.exists())
 
-    def test_personalizado_justo_en_el_minimo_se_acepta(self):
+    def test_evento_chico_a_la_medida_cobra_lo_que_se_exhibio(self):
         Producto.objects.create(
-            nombre='Paquete Esencial QKT', precio_venta_fijo=Decimal('4000.00'),
+            nombre='Renta la Quinta', precio_venta_fijo=Decimal('4000.00'),
             visible_cotizador=True, cotizador_evento=True, rol_cotizador='BASE_EVENTO',
         )
-        respuesta = self._enviar(personas=str(MIN_PERSONAS_PERSONALIZADO_EVENTO))
-        self.assertEqual(respuesta.status_code, 200)
-        self.assertTrue(Cotizacion.objects.exists())
+        mesas = Producto.objects.create(
+            nombre='Mesas', precio_venta_fijo=Decimal('300.00'), visible_cotizador=True,
+            cotizador_evento=True, cantidad_por_persona=True, factor_personas=10,
+        )
+        for personas in (MIN_PERSONAS_EVENTO, 25, 30):
+            with self.subTest(personas=personas):
+                exhibido = self.client.get(reverse('api_total_cotizador'), {
+                    'servicio': 'EVENTO', 'personas': personas, 'extras': mesas.id}).json()
+                self.assertEqual(self._enviar(personas=str(personas), extras_ids=[mesas.id]).status_code, 200)
+                cot = Cotizacion.objects.latest('id')
+                self.assertEqual(cot.precio_final, Decimal(exhibido['total']))
+                self.assertEqual(cot.items.get(producto=mesas).cantidad, -(-personas // 10))
 
-    def test_un_paquete_elegido_no_exige_el_minimo(self):
-        # El piso solo aplica al catálogo abierto: con paquete_id, cualquier
-        # número de personas dentro del aforo normal sigue funcionando.
+    def test_paquete_exige_su_minimo(self):
         paquete = _crear_paquete()
-        respuesta = self._enviar(personas='30', paquete_id=paquete.id)
-        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(self._enviar(personas='30', paquete_id=paquete.id).status_code, 400)
+        self.assertEqual(self._enviar(personas=str(MIN_PERSONAS_PAQUETE_EVENTO), paquete_id=paquete.id).status_code, 200)
 
 
 class PaqueteEscalaPorPersonasTest(TestCase):

@@ -47,6 +47,13 @@ No mandes al cliente capturas de pantalla del sistema ni listas armadas a mano: 
 Para ver el resultado sin esperar, entra a **Comercial → Catálogo** (vista previa). Ahí también aparece la lista de lo que **no** se está publicando y por qué.
 
 :::rol DIRECCION
+### Leer la ficha de un producto
+
+- **Cómo se cobra**: el precio con IVA y si se multiplica por las personas. **Así se cobra** muestra un ejemplo con números: revísalo antes de publicar.
+- **Dónde se ofrece**: si se publica y en qué servicio.
+- **Reglas especiales**: en una bebida elige su **Parte de la barra**; sin eso no llega a la lista de compras.
+- Junto a cada campo hay un **?** que explica para qué sirve.
+
 ### Productos sin precio
 
 Si un producto está marcado para el cotizador web pero su precio es $0.00, no se publica y te llega un pendiente «Producto visible en el catálogo sin precio». Captura el precio en el producto y el pendiente se puede cerrar.

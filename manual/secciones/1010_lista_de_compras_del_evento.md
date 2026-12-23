@@ -4,7 +4,11 @@ capitulo: Mantenimiento y compras
 orden: 1010
 roles: [ENCARGADO, DIRECCION]
 ---
-Para los eventos, el sistema calcula qué hay que comprar para la barra a partir de lo contratado. No hace falta armar la lista a mano.
+Para los eventos, el sistema calcula qué hay que comprar para la barra a partir de lo contratado. Da igual si la barra se vendió en la página, con Kooxi o en el ERP. No hace falta armar la lista a mano.
+
+:::nota
+Los vasos no vienen en la lista: revisa aparte que alcancen.
+:::
 
 ### Cuándo llega
 

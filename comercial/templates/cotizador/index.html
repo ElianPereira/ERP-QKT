@@ -121,6 +121,7 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--crema);color:var(--
 .extra-opt.selected .extra-check{background:var(--verde);border-color:var(--verde);color:white;}
 .extra-nom{font-size:.78rem;font-weight:500;color:var(--verde-d);}
 .extra-desc{font-size:.65rem;font-weight:300;color:var(--texto-s);}
+.extra-precio{font-size:.72rem;font-weight:500;color:var(--verde-d);margin-top:.2rem;}
 .extra-hint-licor{font-size:.62rem;color:var(--morado);font-weight:500;margin-top:.3rem;}
 .extra-opt.requiere-licor{border-left:3px solid var(--morado);}
 .licor-warning{background:#FFF3E0;border:1.5px solid #FFB300;border-radius:4px;padding:.65rem .9rem;font-size:.76rem;color:#E65100;display:none;margin-bottom:.8rem;}
@@ -654,8 +655,9 @@ const HORAS_MAX_EVENTO = 9;
 // Mismo valor que comercial/reglas_eventos.py. El servidor vuelve a
 // validarlo: esto es para que el cliente no llegue a un rechazo evitable.
 const MAX_PERSONAS_EVENTO = 150;
-// Idem: MIN_PERSONAS_PERSONALIZADO_EVENTO en reglas_eventos.py.
-const MIN_PERSONAS_PERSONALIZADO = 31;
+// Idem: MIN_PERSONAS_EVENTO y MIN_PERSONAS_PAQUETE_EVENTO en reglas_eventos.py.
+const MIN_PERSONAS_EVENTO = 10;
+const MIN_PERSONAS_PAQUETE = 31;
 
 // Formatea un importe decimal que llega como string desde el servidor, sin
 // convertirlo a float (perdería el centavo en importes grandes).
@@ -758,7 +760,7 @@ function actualizarPanelSegunServicio() {
     // que no va en múltiplos de 10) se redondea al más cercano.
     slider.min = 10; slider.max = MAX_PERSONAS_EVENTO; slider.step = 10;
     var vRedondeado = v < 1 ? 20 : Math.round(v / 10) * 10;
-    slider.value = Math.min(Math.max(vRedondeado, 10), MAX_PERSONAS_EVENTO);
+    slider.value = Math.min(Math.max(vRedondeado, MIN_PERSONAS_EVENTO), MAX_PERSONAS_EVENTO);
   } else if (esPasadia) {
     // Aforo base 20 (incluido en tarifa), aforo ampliado 21-30 con cargo
     // extra por persona (incluye mobiliario) — Reglamento Interno v1.2.
@@ -832,19 +834,19 @@ function configurarPaso3() {
 // ─── "Elige un paquete" (Evento) ────────────────────────────────────────────
 
 // Aforo que el servidor va a cotizar de verdad para Evento: sube al
-// siguiente tramo de 10 (mínimo 20) — réplica exacta de
+// siguiente tramo de 10 — réplica exacta de
 // _redondear_personas(n, 'EVENTO') en views_cotizador.py. Aplica igual a
 // los dos caminos (paquete y personalizado): el costeo por bloque de 10
 // personas es la norma del negocio, no algo exclusivo de un catálogo cerrado.
 function aforoCotizable() {
   var el = document.getElementById('personas');
   var n = Math.min(parseInt((el && el.value) || '50', 10), MAX_PERSONAS_EVENTO);
-  return Math.max(20, Math.ceil(n / 10) * 10);
+  return Math.max(MIN_PERSONAS_EVENTO, Math.ceil(n / 10) * 10);
 }
 
 function selCaminoEvento(val) {
   var n = parseInt((document.getElementById('personas') || {}).value || '0', 10);
-  if (val === 'PERSONALIZADO' && n < MIN_PERSONAS_PERSONALIZADO) return;
+  if (val === 'PAQUETE' && n < MIN_PERSONAS_PAQUETE) return;
   if (val === 'PAQUETE' && document.getElementById('camino-btn-paquete').disabled) return;
   caminoEventoSel = val;
   document.getElementById('camino-btn-paquete').classList.toggle('active', val === 'PAQUETE');
@@ -869,22 +871,15 @@ function actualizarCaminoEvento() {
   var avisoTramo = cotizado !== n
     ? ' Se cotiza por bloques de 10: tu evento se calcula para ' + cotizado + ' personas.' : '';
 
-  // "Arma tu propio evento" solo a partir de MIN_PERSONAS_PERSONALIZADO
-  // (pedido del propietario): con menos personas se fuerza de vuelta a
-  // "Elige un paquete", tanto el botón como el camino seleccionado.
-  var btnPersonalizado = document.getElementById('camino-btn-personalizado');
-  var personalizadoDisponible = n >= MIN_PERSONAS_PERSONALIZADO;
-  btnPersonalizado.disabled = !personalizadoDisponible;
-  if (!personalizadoDisponible && caminoEventoSel === 'PERSONALIZADO') {
-    caminoEventoSel = 'PAQUETE';
-    document.getElementById('camino-btn-paquete').classList.add('active');
-    btnPersonalizado.classList.remove('active');
+  // Los paquetes son desde MIN_PERSONAS_PAQUETE: con menos, o si no hay
+  // ninguno publicado, el evento se arma del catálogo abierto.
+  marcarPaquetesDisponibles();
+  if (document.getElementById('camino-btn-paquete').disabled && caminoEventoSel === 'PAQUETE') {
+    selCaminoEvento('PERSONALIZADO');  // vuelve a entrar aquí con el camino correcto
+    return;
   }
 
-  desc.textContent = !personalizadoDisponible
-    ? '"Arma tu propio evento" está disponible a partir de ' + MIN_PERSONAS_PERSONALIZADO
-      + ' personas. Con menos, elige uno de nuestros paquetes de precio fijo.'
-    : (caminoEventoSel === 'PAQUETE'
+  desc.textContent = (caminoEventoSel === 'PAQUETE'
       ? 'Precio cerrado, sin necesidad de elegir nada más.'
       : 'Elige mobiliario, alimentos, bebidas, servicios y extras uno por uno.') + avisoTramo;
 
@@ -897,13 +892,18 @@ function actualizarCaminoEvento() {
   }
 }
 
+// Hasta que el servidor diga lo contrario, se supone que hay paquetes.
+var hayPaquetes = true;
+
 // Sin paquetes para el aforo actual, el botón "Elige un paquete" se
 // deshabilita en vez de rebotar al cliente a Personalizar al picarlo.
 function marcarPaquetesDisponibles(hay) {
+  if (hay !== undefined) hayPaquetes = hay;
   var btn = document.getElementById('camino-btn-paquete');
-  btn.disabled = !hay;
-  btn.querySelector('.nivel-precio').textContent = hay
-    ? 'Precio fijo, todo incluido' : 'Próximamente';
+  var n = parseInt((document.getElementById('personas') || {}).value || '50', 10);
+  btn.disabled = !hayPaquetes || n < MIN_PERSONAS_PAQUETE;
+  btn.querySelector('.nivel-precio').textContent = !hayPaquetes ? 'Próximamente'
+    : (n < MIN_PERSONAS_PAQUETE ? 'Desde ' + MIN_PERSONAS_PAQUETE + ' personas' : 'Precio fijo, todo incluido');
 }
 
 async function cargarPaquetesEvento() {
@@ -1124,6 +1124,7 @@ function renderizarExtras(grupos, targetId) {
         + '<div class="extra-check">✓</div>'
         + '<div><div class="extra-nom">' + esc(p.nombre) + '</div>'
         + (p.descripcion ? '<div class="extra-desc">' + esc(p.descripcion) + '</div>' : '')
+        + (p.precio_texto ? '<div class="extra-precio">' + esc(p.precio_texto) + '</div>' : '')
         + (p.requiere_licor ? '<div class="extra-hint-licor">Debe acompañarse con Licores Nacionales o Premium</div>' : '')
         + (p.requiere_refrescos && !p.requiere_licor ? '<div class="extra-hint-refrescos">Requiere Refrescos y Mezcladores</div>' : '')
         + '</div></div>';

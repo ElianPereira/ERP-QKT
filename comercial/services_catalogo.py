@@ -21,7 +21,13 @@ from core_erp.horarios import formato_hora_ampm
 from core_erp.imagenes import posicion, url_variante
 
 from .models import ImagenLanding, Producto
-from .reglas_eventos import DESCRIPCION_NIVEL_PASADIA, MAX_PERSONAS_EVENTO, MAX_PERSONAS_PASADIA
+from .reglas_eventos import (
+    DESCRIPCION_NIVEL_PASADIA,
+    MAX_PERSONAS_EVENTO,
+    MAX_PERSONAS_PASADIA,
+    MIN_PERSONAS_EVENTO,
+    MIN_PERSONAS_PAQUETE_EVENTO,
+)
 
 # Horarios y horas base viven con el cotizador; el catálogo los repite tal cual.
 from .views_cotizador import HORA_FIN_PASADIA, HORA_INICIO_PASADIA, HORAS_BASE_EVENTO
@@ -197,12 +203,12 @@ def armar_catalogo(servicio, *, avisar=True, foto=url_variante):
     horario_pasadia = f'{formato_hora_ampm(HORA_INICIO_PASADIA)} a {formato_hora_ampm(HORA_FIN_PASADIA)}'
 
     if servicio == 'EVENTO':
-        subtitulo = f'Bodas, XV años, cumpleaños y eventos sociales. Hasta {MAX_PERSONAS_EVENTO} personas.'
+        subtitulo = f'Bodas, XV años, cumpleaños y eventos sociales. De {MIN_PERSONAS_EVENTO} a {MAX_PERSONAS_EVENTO} personas.'
         base = armado.por_rol('BASE_EVENTO')
         if base:
             hora_extra = armado.por_rol('HORA_EXTRA')
             base['unidad'] = 'por evento'
-            base['puntos'] = [f'{HORAS_BASE_EVENTO} horas de evento', f'Hasta {MAX_PERSONAS_EVENTO} personas']
+            base['puntos'] = [f'{HORAS_BASE_EVENTO} horas de evento', f'De {MIN_PERSONAS_EVENTO} a {MAX_PERSONAS_EVENTO} personas']
             if hora_extra:
                 base['adicional'] = {'nombre': 'Hora adicional', 'precio': hora_extra['precio'],
                                      'unidad': 'por hora'}
@@ -213,7 +219,8 @@ def armar_catalogo(servicio, *, avisar=True, foto=url_variante):
         paquetes = armado.paquetes()
         if paquetes:
             pasos.append({'tipo': 'paquetes', 'titulo': 'Paquetes',
-                          'intro': 'Todo listo en un solo precio.', 'productos': paquetes})
+                          'intro': f'Todo listo en un solo precio, desde {MIN_PERSONAS_PAQUETE_EVENTO} personas.',
+                          'productos': paquetes})
     else:
         # formato_hora_ampm ya termina en «p.m.»: sin punto extra.
         subtitulo = (f'Un día completo en la Quinta, de {horario_pasadia} '
