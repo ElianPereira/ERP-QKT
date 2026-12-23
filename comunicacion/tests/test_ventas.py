@@ -171,7 +171,9 @@ class LlegadaYPaseTest(MocksVisitas, TestCase):
         self.assertFalse(error, salida)
 
     def _visita_hoy(self):
-        inicio = timezone.now() + timedelta(minutes=20)
+        ahora = timezone.localtime()
+        # Nunca después de hoy: a las 23:50, «en 20 minutos» ya sería mañana.
+        inicio = min(ahora + timedelta(minutes=20), ahora.replace(hour=23, minute=59, second=59))
         return Visita.objects.create(nombre='Guadalupe', telefono=TEL_CLIENTE, conversacion=self.conv,
                                      estado='CONFIRMADA', inicio=inicio)
 
