@@ -25,7 +25,7 @@
 <div class="nota">
   <p><strong>Vista previa para revisión.</strong> Este documento no es un contrato emitido ni tiene
   efectos entre las partes. Su texto está sujeto a validación legal.</p>
-  {% if registro_obligatorio and not registro_profeco %}
+  {% if not registro_profeco %}
   <p><strong>Pendiente de registro ante PROFECO.</strong> La NOM-174-SCFI-2007 obliga a registrar este
   contrato; hasta tener el número, se emite sin leyenda de registro.</p>
   {% endif %}
@@ -37,15 +37,9 @@
   <tbody>
     <tr><td class="dato">Cliente</td><td>{{ nombre_fiscal }}</td></tr>
     <tr><td class="dato">Servicio</td><td>{{ tipo_display }} — {{ cotizacion.nombre_evento }}</td></tr>
-    {% if cotizacion.tipo_servicio == 'HOSPEDAJE' %}
-    <tr><td class="dato">Llegada</td><td>{{ fecha_evento }}, a partir de las {{ hora_ini }}</td></tr>
-    <tr><td class="dato">Salida</td><td>{{ fecha_salida }}, a más tardar a las {{ hora_fin }} ({{ noches }} noche{{ noches|pluralize }})</td></tr>
-    <tr><td class="dato">Huéspedes declarados</td><td>{{ cotizacion.num_personas }}</td></tr>
-    {% else %}
     <tr><td class="dato">Fecha</td><td>{{ fecha_evento }}</td></tr>
     <tr><td class="dato">Horario contratado</td><td>{{ hora_ini }} a {{ hora_fin }}</td></tr>
     <tr><td class="dato">Personas declaradas</td><td>{{ cotizacion.num_personas }}</td></tr>
-    {% endif %}
     <tr><td class="dato">Precio total (IVA incluido)</td><td><strong>{{ precio_total }}</strong></td></tr>
     <tr><td class="dato">Pagado a la fecha</td><td>{{ total_pagado_str }}</td></tr>
     <tr><td class="dato">Saldo pendiente</td><td><strong>{{ saldo_str }}</strong></td></tr>
@@ -88,8 +82,8 @@
   LA QUINTA se obliga a prestar a EL CLIENTE el servicio de <strong>{{ tipo_display|lower }}</strong> descrito en el
   resumen y en el <strong>Anexo {{ tipo_display }}</strong>, que incluye el uso temporal de las instalaciones
   señaladas en él, en la fecha y el horario pactados. EL CLIENTE se obliga a pagar el precio convenido.
-  Este contrato es de prestación de servicios: no constituye arrendamiento ni otorga a EL CLIENTE la posesión
-  del inmueble.
+  Este contrato es de prestación de servicios: no constituye arrendamiento, no otorga a EL CLIENTE la posesión
+  del inmueble y <strong>no incluye hospedaje ni pernocta</strong>.
 </p>
 
 <h3>Segunda. Precio</h3>
@@ -118,8 +112,7 @@
 {% if tiene_deposito %}
 <h3>Cuarta. Depósito en garantía</h3>
 <p>
-  EL CLIENTE entrega un depósito en garantía de <strong>{{ deposito_str }}</strong>{% if cotizacion.tipo_servicio == 'HOSPEDAJE' %},
-  más <strong>{{ deposito_mascota_str }}</strong> si ingresa con mascota{% endif %}, que no forma parte del precio y debe
+  EL CLIENTE entrega un depósito en garantía de <strong>{{ deposito_str }}</strong>, que no forma parte del precio y debe
   cubrirse junto con el saldo del servicio. LA QUINTA lo devolverá dentro de los
   <strong>{{ dias_devolucion_deposito }} días naturales</strong> siguientes a la conclusión del servicio, por el mismo medio de pago.
   Solo podrá descontar los daños documentados, la limpieza extraordinaria y el tiempo excedente previstos en el Anexo y
@@ -265,8 +258,6 @@
   {% include 'contratos/propio/_anexo_evento.html' %}
 {% elif cotizacion.tipo_servicio == 'PASADIA' %}
   {% include 'contratos/propio/_anexo_pasadia.html' %}
-{% elif cotizacion.tipo_servicio == 'HOSPEDAJE' %}
-  {% include 'contratos/propio/_anexo_hospedaje.html' %}
 {% endif %}
 
 <div class="firmas">

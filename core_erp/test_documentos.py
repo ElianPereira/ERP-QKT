@@ -36,7 +36,6 @@ PLANTILLAS_MIGRADAS = sorted(
         # Fase 4: contratos (solo estilos; el texto no cambia).
         _BASE / 'comercial' / 'templates' / 'contratos' / 'propio' / 'contrato.html',
         _BASE / 'comercial' / 'templates' / 'contratos' / 'contrato_pdf.html',
-        _BASE / 'comercial' / 'templates' / 'contratos' / 'contrato_hospedaje_pdf.html',
         _BASE / 'comercial' / 'templates' / 'contratos' / 'constancia_firma.html',
         # Ventas: estado de comisiones (Issue #505).
         _BASE / 'ventas' / 'templates' / 'ventas' / 'estado_comisiones.html',

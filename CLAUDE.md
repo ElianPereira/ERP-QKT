@@ -271,8 +271,8 @@ documento en `/docs/` vía Pull Request — nunca se implementa directo.
   sin registro** (decisión del propietario, informado del riesgo LFPC): al
   tener el número, definir `PROFECO_REGISTRO_EVENTOS` en Railway —aparece
   la leyenda en el contrato— y actualizar el renglón PROFECO de los TyC
-  (hoy "en proceso de registro") con una versión nueva. El registro de **Hospedaje** es voluntario (no está en
-  el numeral 5.1): `PROFECO_REGISTRO_HOSPEDAJE` solo si se decide registrar.
+  (hoy "en proceso de registro") con una versión nueva. Hospedaje ya no se
+  contrata (Issue #567) y no requiere registro.
 - [x] ~~ISH Airbnb sin resolver~~ — resuelto el 2026-09-17, y la premisa
   era equivocada: el ISH de Airbnb **no es un pendiente de la Quinta**. La
   columna del CSV se llama "Impuesto liquidado **por Airbnb**" y la propia
@@ -354,6 +354,15 @@ salvo que queden obsoletas.
   un borrador re-sella la tasa. `diagnosticar_retiro_hospedaje` (solo lectura, corre en el `CMD`; quitarlo en el cierre) lista en el
   log del deploy los folios por decidir y los textos que aún lo ofrecen. Faltan: contratos y documentos legales, Indicadores/Marketing y
   cierre. Cambió `AVISO_INICIAL`: las conversaciones abiertas lo reciben una vez más.
+
+- 2026-12-22 — **Hospedaje, etapa 2: contratos y documentos legales** (Issue #567; `legal/` tocado con aprobación explícita; sin
+  migración). `ContratoService.TIPOS` = Evento y Pasadía; se retiraron la plantilla PROFECO y el anexo de Hospedaje y
+  `ERP_PROFECO_REGISTRO_HOSPEDAJE` (los contratos emitidos se conservan). Contrato propio v1.1: la Primera y los anexos dicen que no
+  incluye hospedaje ni pernocta. Con el visto bueno del abogado se publican, vigentes desde el 23/12/2026, Términos v2.5,
+  Política v2.4, Reglamento v1.5, Aviso v2.8 y Simplificado v2.2 (el Aviso nuevo vuelve a pedir la aceptación a los clientes con una
+  contratación en curso). La numeración de secciones no cambió (la 10 de Términos y la 18 del
+  Reglamento ahora son «Uso de habitaciones»). `TABLA_CANCELACION['HOSPEDAJE']` y el depósito por habitación se quitan en el cierre.
+  El diagnóstico en producción dio 0 reservaciones vivas (3 cerradas, 1 expirada).
 
 - 2026-12-22 — **Recorte automático de fotos (enfoque)** (pedido del propietario: una sola foto que se vea bien en la
   landing horizontal y en la portada vertical del PDF, sin elegir recortes a mano; sin zonas restringidas; migración
