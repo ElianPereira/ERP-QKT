@@ -21,7 +21,7 @@ def borrar(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('comercial', '0139_costosbarra'),
+        ('comercial', '0140_borrar_tablas_espacios_personal'),
         ('contenttypes', '0002_remove_content_type_name'),
         ('auth', '0012_alter_user_first_name_max_length'),
         ('admin', '0003_logentry_add_action_flag_choices'),
