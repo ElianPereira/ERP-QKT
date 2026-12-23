@@ -54,8 +54,7 @@ cliente, ambos servidos con templates Django normales.
   `CostosBarra`.
 - **Ventas**: `Cliente`, `Cotizacion` (máquina de estados — el modelo más
   grande del proyecto, ~400 líneas), `ItemCotizacion`, `ContratoServicio`,
-  `Espacio`, `AsignacionEspacio`, `AsignacionPersonal`, `TipoEvento`,
-  `Temporada`, `Descuento`/`DescuentoAplicado`.
+  `TipoEvento`, `Temporada`, `Descuento`/`DescuentoAplicado`.
 - **Pagos**: `Pago` ("Pagos" en el admin — ya reflejados en
   cuenta), `PlanPago`/`ParcialidadPago`, `RecordatorioPago`,
   `OpenpayTransaccion` (log de cada cargo/webhook de Openpay),
@@ -162,8 +161,8 @@ completo). Grupos principales:
   `contabilidad`): balanza y estado de resultados con filtros propios
   (fuera del módulo genérico de reportes).
 - **Calendario unificado** — `/admin/calendario/` (+ `eventos/` por AJAX,
-  acotado a `start`/`end`): cotizaciones, asignaciones de espacio y de
-  personal (`comercial/views_calendario.py`). La disponibilidad de fechas
+  acotado a `start`/`end`): cotizaciones y bloqueos de
+  fechas (`comercial/views_calendario.py`). La disponibilidad de fechas
   vive en `comercial/disponibilidad.py`.
 - **Nómina / Facturación** — rutas puntuales montadas en `core_erp/urls.py`
   (carga de nómina, sync con Jibble, alta de solicitud de factura); ambas

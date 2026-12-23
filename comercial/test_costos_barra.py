@@ -13,7 +13,7 @@ from comercial.models import Cliente, CostosBarra, Cotizacion, Insumo
 from comercial.services import CalculadoraBarraService
 from core_erp.test_utils import login_superuser_con_totp
 
-migracion = import_module('comercial.migrations.0138_costosbarra')
+migracion = import_module('comercial.migrations.0139_costosbarra')
 
 
 class CostosBarraTest(TestCase):

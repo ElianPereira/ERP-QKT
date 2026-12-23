@@ -1,9 +1,8 @@
 """
 Calendario unificado de la Quinta
 =================================
-Cotizaciones (eventos, pasadías, hospedaje), bloqueos de fechas,
-asignaciones de espacio y de personal en un solo FullCalendar. Seleccionar
-días abre el alta de un `BloqueoFecha` con esas fechas.
+Cotizaciones (eventos, pasadías, hospedaje) y bloqueos de fechas en un solo
+FullCalendar. Seleccionar días abre el alta de un `BloqueoFecha` con esas fechas.
 """
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
@@ -13,7 +12,7 @@ from django.urls import reverse
 from django.utils.dateparse import parse_date
 
 from .disponibilidad import bloqueos_activos, rango_traslapa
-from .models import AsignacionEspacio, AsignacionPersonal, Cotizacion
+from .models import Cotizacion
 
 
 def _construir_eventos_calendario(fecha_inicio, fecha_fin, con_hoja=False):
@@ -59,31 +58,6 @@ def _construir_eventos_calendario(fecha_inicio, fecha_fin, con_hoja=False):
             'color': '#c0392b',
             'url': f'/admin/comercial/bloqueofecha/{b.id}/change/',
             'extendedProps': {'tipo': 'bloqueo'}
-        })
-
-    asignaciones_esp = AsignacionEspacio.objects.filter(
-        fecha__gte=fecha_inicio, fecha__lt=fecha_fin,
-    ).select_related('espacio', 'cotizacion__cliente')
-    for a in asignaciones_esp:
-        eventos_lista.append({
-            'title': f"{a.espacio.nombre}: COT-{a.cotizacion_id:03d}",
-            'start': f"{a.fecha.strftime('%Y-%m-%d')}T{a.hora_inicio.strftime('%H:%M:%S')}",
-            'end': f"{a.fecha.strftime('%Y-%m-%d')}T{a.hora_fin.strftime('%H:%M:%S')}" if a.hora_fin > a.hora_inicio else None,
-            'color': '#9b59b6',
-            'url': f'/admin/comercial/asignacionespacio/{a.id}/change/',
-            'extendedProps': {'tipo': 'espacio'}
-        })
-
-    asignaciones_per = AsignacionPersonal.objects.filter(
-        fecha__gte=fecha_inicio, fecha__lt=fecha_fin,
-    ).select_related('empleado')
-    for a in asignaciones_per:
-        eventos_lista.append({
-            'title': f"{a.empleado.nombre} ({a.get_rol_display()})",
-            'start': f"{a.fecha.strftime('%Y-%m-%d')}T{a.hora_inicio.strftime('%H:%M:%S')}",
-            'color': '#16a085',
-            'url': f'/admin/comercial/asignacionpersonal/{a.id}/change/',
-            'extendedProps': {'tipo': 'personal'}
         })
 
     return eventos_lista

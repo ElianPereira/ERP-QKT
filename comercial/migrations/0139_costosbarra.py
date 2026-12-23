@@ -35,7 +35,7 @@ def copiar_costos(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("comercial", "0137_faq_habitaciones"),
+        ("comercial", "0138_retiro_espacios_personal"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

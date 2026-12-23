@@ -300,13 +300,21 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
-  restringidas; migraciones `comercial.0138` y, en un segundo deploy, `0139`, que borra la tabla). **Anticipo**: fuente única
+  restringidas; migración `comercial.0139`; la tabla se borra en un segundo deploy). **Anticipo**: fuente única
   `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes
   una constante movía solo las dos últimas. **Costos de la barra**: `CostosBarra`, una sola fila oculta del menú (botón «Costos» en la
   lista «Barra»; Ventas la consulta, solo Dirección la cambia), con lo que había en Constantes (hielo $88) y lo que estaba fijo en el
   código (cerveza, ginebra, insumos por trago), ahora editable. El insumo elegido en la cotización sigue mandando. Refresco y agua se
   multiplican por **litro** (la clave vieja decía «2L»). `WHATSAPP_NEGOCIO` y las `WA_*` no las leía nadie: la cuenta del cliente vive en
   `comercial/datos_bancarios.py` y el número público en `META_WA_KOOXI_NUMERO`.
+
+- 2026-12-23 — **Se retiran Espacios, Ocupación y Personal** (pedido del propietario; sin zonas restringidas; migración `comercial.0138`, **solo
+  estado: no toca tablas**). La Quinta se renta completa, así que nadie reservaba áreas por hora, y el personal del día lo cubren Responsables,
+  equipo de apoyo y tareas; solo alimentaban el calendario. La migración deja en el log del deploy cuántos registros hay. **Paso 2, pendiente**:
+  revisar ese conteo y borrar en otro deploy las tablas `comercial_asignacionespacio`, `comercial_asignacionpersonal` y `comercial_espacio` con sus
+  ContentType/Permission; hasta entonces, borrar una cotización o un empleado con asignaciones viejas falla en Postgres. `EspacioLanding` (sitio
+  público) es otra cosa y se queda. **«Órdenes» (`AccionWhatsApp`) no se puede quitar sola**: guarda la propuesta, su botón de un solo uso y su
+  vencimiento; sin la tabla Dirección no puede ordenar descuentos, reembolsos, devoluciones ni bloqueos por WhatsApp.
 
 - 2026-12-23 — **Íconos del menú sin repetir** (pedido del propietario; sin migración, sin zonas restringidas). Declaraciones (`fa-landmark`) y
   Bancos (`fa-university`) tenían nombre distinto pero el mismo edificio, y otros 24 íconos se usaban en dos o más apartados. Ahora cada app,
