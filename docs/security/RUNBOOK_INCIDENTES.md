@@ -177,6 +177,7 @@ final, para no dejar una ventana sin credencial válida.
 | WhatsApp / Meta Cloud API | `WA_CLOUD_API_TOKEN` | Meta for Developers | Un token de usuario del sistema **no expira solo**, pero si se revoca desde Meta hay que generar uno nuevo y confirmar que sigue siendo "permanente" (no el de 24h de prueba) — ver el error 190 que ya documenta `comunicacion/services.py` |
 | Cloudflare R2 (bucket público) | `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY` | Panel de Cloudflare R2 | Afecta imágenes de landing servidas públicamente — sin downtime si se rota con la cuenta de acceso, no el bucket |
 | Cloudflare R2 (bucket privado) | `CLOUDFLARE_R2_PRIVATE_ACCESS_KEY_ID`, `CLOUDFLARE_R2_PRIVATE_SECRET_ACCESS_KEY` | Panel de Cloudflare R2 | Afecta descargas de documentos sensibles (ARCO, nómina, contratos) — confirmar que `core_erp/descargas.py` sigue funcionando tras rotar |
+| Jibble | `JIBBLE_NOMINA_ID`, `JIBBLE_NOMINA_SECRET` | Panel de Jibble | La tarea `sync_jibble` falla y avisa a Dirección; al actualizarlas en Programador completa la semana sola |
 | Feed iCal | `ICAL_PUBLIC_TOKEN` | Se genera un valor nuevo | Hay que actualizar la URL registrada en Airbnb con el `?token=` nuevo, o Airbnb deja de sincronizar en silencio (ver Memoria, incidente original de esta variable) |
 
 **Todas las variables de entorno viven únicamente en Railway** — no hay

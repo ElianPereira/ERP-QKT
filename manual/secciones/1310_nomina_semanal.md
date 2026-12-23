@@ -4,29 +4,32 @@ capitulo: Nómina y pagos
 orden: 1310
 roles: [DIRECCION]
 ---
-El sistema ya no carga la nómina desde Excel ni desde Jibble. Los recibos anteriores se conservan con su PDF en **Nómina → Recibos**.
+Los recibos salen solos de las checadas de **Jibble**. No hay que subir archivos ni tocar botones.
 
-### Dejar constancia de un pago por horas
+### Qué hace el sistema
 
-1. Entra a **Nómina → Recibos** y toca **Agregar Recibo**.
-2. Elige al empleado y captura el periodo, las horas, la tarifa y el total. Escribe el periodo como **2026-10-05 al 2026-10-11**, para que cuente en su semana.
-3. Guarda.
-
-Un recibo capturado a mano no genera PDF ni póliza contable.
-
-### Aprobar la semana
-
-Si hubo recibos en la semana, el **viernes a las 12:00** el sistema te manda por WhatsApp el resumen con el botón **Aprobar**. También puedes hacerlo en **Nómina → Aprobaciones**. Sin recibos no llega nada.
+1. Cada mañana a las **7:30** revisa la semana anterior, de lunes a domingo. El lunes genera los recibos; los demás días solo completa lo que haya faltado.
+2. Calcula las horas a pagar por la tarifa del empleado. La fracción de hora cuenta solo si llega a 54 minutos.
+3. Guarda cada recibo con su PDF en **Nómina → Recibos**. Nadie recibe dos de la misma semana.
+4. A las **9:00** te manda por WhatsApp el total con el botón **Aprobar**. También puedes hacerlo en **Nómina → Aprobaciones**. Sin recibos no llega nada.
 
 :::nota
 **Aprobar solo deja constancia** de quién la revisó y cuándo. No genera pólizas, no hace transferencias y no toca los recibos.
 :::
+
+### Dar de alta a alguien nuevo
+
+Regístralo en Jibble y en **Nómina → Empleados** con el **mismo nombre** y su tarifa por hora. Los acentos y las mayúsculas no importan.
 
 ### Marcar un recibo como pagado
 
 Cuando pagas en efectivo, en **Nómina → Recibos** marca el recibo y elige **Marcar como pagado en efectivo (solo administrativo)**. Es solo un registro: no mueve dinero.
 
 ### Qué hacer si…
+
+:::quehacer Llega el pendiente «Nómina: por revisar»
+Alguien checó en Jibble y no está entre los empleados activos, o le faltó checar la salida. En el primer caso, dalo de alta: su recibo sale a la mañana siguiente si aún es la misma semana. En el segundo, corrige las horas a mano en su recibo; si no tiene recibo, corrige la checada en Jibble.
+:::
 
 :::quehacer Un empleado no recibe sus avisos o tareas de operación
 Su teléfono en **Nómina → Empleados** está vacío o mal escrito. Corrígelo.

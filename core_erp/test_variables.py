@@ -19,7 +19,7 @@ from core_erp.variables import env
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CATALOGO = BASE_DIR / 'docs' / 'variables_entorno.md'
-REGLA = re.compile(r'^(DJANGO|META|GOOGLE|ANTHROPIC|OPENPAY|CLOUDFLARE|BREVO|ERP)_[A-Z0-9_]+$')
+REGLA = re.compile(r'^(DJANGO|META|GOOGLE|ANTHROPIC|OPENPAY|CLOUDFLARE|BREVO|JIBBLE|ERP)_[A-Z0-9_]+$')
 EXENTAS = {'DATABASE_URL', 'PORT'}  # además de RAILWAY_*
 IGNORAR = {'.git', '.venv', 'venv', 'node_modules', 'staticfiles', 'graphify-out', '__pycache__', 'migrations'}
 
@@ -175,7 +175,7 @@ LLAVES = [
     'META_WA_KOOXI_TOKEN', 'META_WA_KOOXI_ID', 'META_WA_PLANTILLA_PAGO', 'ANTHROPIC_API_KEY_KOOXI',
     'OPENPAY_PAGOS_ID', 'OPENPAY_PAGOS_MODO', 'OPENPAY_WEBHOOK_SECRET',
     'ERP_KOOXI_MAX_RESPUESTAS_DIA', 'ERP_KOOXI_NUMEROS_PRUEBA', 'ERP_EMAIL_REMITENTE_PAGOS',
-    'ERP_SAT_FIEL_CIFRADO_SECRET', 'ERP_PORTAL_URL', 'ERP_CSP_PUBLICO_ACTIVO',
+    'ERP_SAT_FIEL_CIFRADO_SECRET', 'ERP_PORTAL_URL', 'ERP_CSP_PUBLICO_ACTIVO', 'JIBBLE_NOMINA_ID',
 ]
 PARES = {  # nombre nuevo → (nombre anterior, valor de prueba)
     'DJANGO_SECRET_KEY': ('SECRET_KEY', 'sk-prueba-0001'), 'DJANGO_DEBUG': ('DEBUG', 'True'),
@@ -191,7 +191,7 @@ PARES = {  # nombre nuevo → (nombre anterior, valor de prueba)
     'ERP_KOOXI_MAX_RESPUESTAS_DIA': ('WA_AGENTE_MAX_RESPUESTAS_DIA', '77'),
     'ERP_KOOXI_NUMEROS_PRUEBA': ('WA_AGENTE_NUMEROS_PRUEBA', '5211,5222'),
     'ERP_SAT_FIEL_CIFRADO_SECRET': ('SAT_FIEL_ENCRYPTION_KEY', 'marcador-sat'), 'ERP_PORTAL_URL': ('PORTAL_URL', 'https://portal.prueba.test'),
-    'ERP_CSP_PUBLICO_ACTIVO': ('PUBLIC_CSP_ENABLED', 'False'),
+    'ERP_CSP_PUBLICO_ACTIVO': ('PUBLIC_CSP_ENABLED', 'False'), 'JIBBLE_NOMINA_ID': ('JIBBLE_CLIENT_ID', 'marcador-jibble'),
     'CLOUDFLARE_R2_PRIVADO_BUCKET': ('CLOUDFLARE_R2_PRIVATE_BUCKET_NAME', 'bucket-privado'),
     'CLOUDFLARE_R2_PUBLICO_BUCKET': ('CLOUDFLARE_R2_BUCKET_NAME', 'bucket-publico'),
     'BREVO_EMAIL_API_KEY': ('BREVO_API_KEY', 'marcador-brevo'),
@@ -223,6 +223,7 @@ class ArranqueConNombresTest(SimpleTestCase):
         self.assertEqual(a['ERP_SAT_FIEL_CIFRADO_SECRET'], 'marcador-sat')
         self.assertEqual(a['ERP_PORTAL_URL'], 'https://portal.prueba.test')
         self.assertIs(a['ERP_CSP_PUBLICO_ACTIVO'], False)
+        self.assertEqual(a['JIBBLE_NOMINA_ID'], 'marcador-jibble')
         self.assertEqual(valores['storages'], ['bucket-privado', 'bucket-publico'])
         self.assertEqual(valores['anymail'], 'marcador-brevo')
 

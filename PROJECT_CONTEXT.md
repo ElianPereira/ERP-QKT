@@ -36,7 +36,7 @@ cliente, ambos servidos con templates Django normales.
 |---|---|
 | `comercial` | Núcleo del negocio: cotizaciones, clientes, productos/inventario, pagos, portal de cliente, cotizador público, landing, descuentos. La app más grande con diferencia. |
 | `contabilidad` | Catálogo de cuentas, pólizas, movimientos contables, conciliación bancaria, estados de cuenta. |
-| `nomina` | Empleados, expediente, condiciones de pago y recibos (capturados a mano). |
+| `nomina` | Empleados, expediente, condiciones de pago y recibos, que salen solos de Jibble (`sync_jibble`, en el programador). |
 | `facturacion` | Solicitudes de factura y configuración del contador. |
 | `comunicacion` | Registro/envío de comunicaciones al cliente (emails transaccionales, recordatorios). |
 | `reportes` | Módulo centralizado de reportes PDF/Excel que reutiliza datos de las demás apps (`reportes/services/*.py` por dominio). |

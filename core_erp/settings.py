@@ -572,6 +572,10 @@ MEDIA_URL = '/media/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# --- JIBBLE (asistencia para los recibos de nómina) ---
+JIBBLE_NOMINA_ID = env('JIBBLE_NOMINA_ID', default='')
+JIBBLE_NOMINA_SECRET = env('JIBBLE_NOMINA_SECRET', default='')
+
 # --- OPENPAY (checkout propio: tarjeta/efectivo/SPEI + webhook) ---
 # OPENPAY_PAGOS_MODO controla el ambiente (sandbox/production) y con eso la URL
 # base de la API (ver comercial/services_openpay.py) y el modo de Openpay.js

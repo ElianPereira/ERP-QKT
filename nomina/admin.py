@@ -387,7 +387,7 @@ class ReciboNominaAdmin(admin.ModelAdmin):
 @admin.register(AprobacionNomina)
 class AprobacionNominaAdmin(admin.ModelAdmin):
     """Visto bueno semanal de Dirección (Issue #431). Solo deja constancia de quién y
-    cuándo: sin póliza ni transferencia. Nace del cron del viernes; aquí solo se aprueba."""
+    cuándo: sin póliza ni transferencia. Nace del programador (lunes); aquí solo se aprueba."""
     list_display = ('semana', 'recibos', 'total_display', 'estado_badge', 'aprobada_por_nombre', 'aprobada')
     list_filter = ('semana_inicio',)
     actions = ['aprobar']
