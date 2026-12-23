@@ -24,6 +24,8 @@ APPS_PROPIAS = ('comercial', 'contabilidad', 'facturacion', 'nomina', 'reportes'
 PANTALLAS_PROPIAS = {
     '/admin/comunicacion/conversacionwhatsapp/': ('admin:comunicacion_conversacionwhatsapp_tabla', 'qkt-chat'),
 }
+# Modelos de una sola fila: la lista lleva directo a su ficha.
+UNA_SOLA_FILA = {'/admin/comercial/costosbarra/'}
 
 
 class TodasLasListasCarganTest(TestCase):
@@ -37,8 +39,10 @@ class TodasLasListasCarganTest(TestCase):
                 continue
             url = reverse(f'admin:{modelo._meta.app_label}_{modelo._meta.model_name}_changelist')
             with self.subTest(url=url):
-                response = self.client.get(url)
+                response = self.client.get(url, follow=url in UNA_SOLA_FILA)
                 self.assertEqual(response.status_code, 200)
+                if url in UNA_SOLA_FILA:
+                    continue
                 propia = PANTALLAS_PROPIAS.get(url)
                 if propia:
                     # Pantalla propia (p. ej. la bandeja de chats): su tabla clásica conserva la barra.

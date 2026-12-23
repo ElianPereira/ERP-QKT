@@ -622,7 +622,7 @@ JAZZMIN_SETTINGS = {
         "comercial.Compra":                 "fas fa-shopping-cart",
         "comercial.MovimientoInventario":   "fas fa-warehouse",
         "comercial.PortalCliente":          "fas fa-door-open",
-        "comercial.ConstanteSistema":       "fas fa-hashtag",
+        "comercial.CostosBarra":            "fas fa-wine-bottle",
         "comercial.ContratoServicio":       "fas fa-file-contract",
         "comercial.PlanPago":               "fas fa-calendar-alt",
         "comercial.RecordatorioPago":       "fas fa-bell",
@@ -765,6 +765,8 @@ JAZZMIN_SETTINGS = {
         "comercial.SubProducto",
         # Solo para la acción «Cambiar cuenta bancaria» sobre un movimiento de depósito (corrección).
         "comercial.MovimientoDeposito",
+        # Se abre con el botón «Costos» de la lista «Barra»
+        "comercial.CostosBarra",
         # El catálogo plano de Productos se reorganizó en 3 submódulos por
         # línea de negocio (Eventos/Pasadía, ver
         # admin_lineas_negocio.py) — son proxies del mismo modelo/tabla, así
@@ -808,7 +810,6 @@ JAZZMIN_SETTINGS = {
         "comercial.Compra",
         "comercial.MovimientoInventario",
         "comercial.PortalCliente",
-        "comercial.ConstanteSistema",
         "comercial.ContratoServicio",
         "comercial.FirmaContrato",
         "comercial.BloqueoFecha",

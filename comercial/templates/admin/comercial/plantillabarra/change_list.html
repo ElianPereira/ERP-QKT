@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_urls %}
+
+{% block object-tools-items %}
+    {% if perms.comercial.view_costosbarra %}
+    <a href="{% url 'admin:comercial_costosbarra_changelist' %}" class="qkt-btn qkt-btn--secundario"><i class="fas fa-wine-bottle" aria-hidden="true"></i> Costos</a>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

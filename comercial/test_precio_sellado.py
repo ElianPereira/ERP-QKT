@@ -15,7 +15,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
-from comercial.models import Cliente, ConstanteSistema, Cotizacion, ItemCotizacion
+from comercial.models import Cliente, CostosBarra, Cotizacion, ItemCotizacion
 from comunicacion.models import Pendiente
 
 
@@ -43,7 +43,7 @@ class PrecioSelladoTest(TestCase):
         self.cot.refresh_from_db()
 
     def _subir_costo_hielo(self):
-        ConstanteSistema.objects.update_or_create(clave='PRECIO_HIELO_20KG', defaults={'valor': Decimal('900.00')})
+        CostosBarra.objects.update(hielo=Decimal('900.00'))
 
     def test_borrador_sigue_a_los_costos_de_hoy(self):
         barra = self._barra()

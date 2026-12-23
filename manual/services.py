@@ -222,7 +222,7 @@ def contexto_negocio() -> dict:
 
     return {
         'dias_pago_total': Cotizacion.DIAS_PAGO_TOTAL,
-        'porcentaje_anticipo': lambda: _sin_ceros(Cotizacion().porcentaje_anticipo_confirmacion()),
+        'porcentaje_anticipo': _sin_ceros(Cotizacion.PORCENTAJE_PRIMER_PAGO),
         'tabla_cancelacion': reglas_contrato.TABLA_CANCELACION,
         'dias_expiracion_sin_pago': Cotizacion.DIAS_EXPIRACION_SIN_PAGO,
         'deposito_evento_pct': _sin_ceros(reglas_contrato.PORCENTAJE_DEPOSITO_EVENTO * 100),
