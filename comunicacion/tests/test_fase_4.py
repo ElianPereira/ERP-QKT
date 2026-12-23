@@ -280,7 +280,7 @@ class DesviacionTest(MocksWA, TestCase):
 # ───────────────────────────── Nómina ─────────────────────────────────────────
 
 class NominaSemanalTest(MocksWA, TestCase):
-    VIERNES = date(2026, 10, 23)
+    LUNES = date(2026, 10, 26)  # se manda la semana anterior
 
     def setUp(self):
         super().setUp()
@@ -296,7 +296,7 @@ class NominaSemanalTest(MocksWA, TestCase):
                                            tarifa_aplicada=Decimal('100'), total_pagado=Decimal(total), estado=estado)
 
     def test_manda_el_total_de_la_semana_sin_cancelados_con_boton_aprobar(self):
-        self.assertEqual(services_direccion.enviar_nomina_semanal(self.VIERNES), 1)
+        self.assertEqual(services_direccion.enviar_nomina_semanal(self.LUNES), 1)
         ap = AprobacionNomina.objects.get()
         self.assertEqual((ap.total, ap.recibos, ap.semana_inicio), (Decimal('2300.75'), 2, date(2026, 10, 19)))
         self.assertIn('$2,300.75', self.textos()[0])
@@ -304,18 +304,18 @@ class NominaSemanalTest(MocksWA, TestCase):
         self.assertIsNotNone(ap.notificada_en)
 
     def test_una_semana_ya_avisada_no_se_manda_otra_vez(self):
-        services_direccion.enviar_nomina_semanal(self.VIERNES)
+        services_direccion.enviar_nomina_semanal(self.LUNES)
         self.enviar_whatsapp_botones.reset_mock()
-        self.assertEqual(services_direccion.enviar_nomina_semanal(self.VIERNES), 0)
+        self.assertEqual(services_direccion.enviar_nomina_semanal(self.LUNES), 0)
         self.enviar_whatsapp_botones.assert_not_called()
 
     def test_sin_recibos_no_manda_nada(self):
         ReciboNomina.objects.all().delete()
-        self.assertEqual(services_direccion.enviar_nomina_semanal(self.VIERNES), 0)
+        self.assertEqual(services_direccion.enviar_nomina_semanal(self.LUNES), 0)
         self.assertEqual(AprobacionNomina.objects.count(), 0)
 
     def test_aprobar_deja_registro_de_quien_y_cuando_sin_polizas_ni_cambios_en_recibos(self):
-        services_direccion.enviar_nomina_semanal(self.VIERNES)
+        services_direccion.enviar_nomina_semanal(self.LUNES)
         ap = AprobacionNomina.objects.get()
         polizas = Poliza.objects.count()
         respuesta = services_direccion.atender_boton(TEL_DIR, f'nom:{ap.pk}:ok')
@@ -330,7 +330,7 @@ class NominaSemanalTest(MocksWA, TestCase):
         self.assertEqual(services_direccion.atender_boton(TEL_DIR, f'nom:{ap.pk}:ok'), 'Esa nómina ya estaba aprobada.')
 
     def test_solo_aprueba_el_telefono_de_direccion(self):
-        services_direccion.enviar_nomina_semanal(self.VIERNES)
+        services_direccion.enviar_nomina_semanal(self.LUNES)
         ap = AprobacionNomina.objects.get()
         self.assertIsNone(services_direccion.atender_boton(TEL_OTRO, f'nom:{ap.pk}:ok'))
         ap.refresh_from_db()

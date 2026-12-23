@@ -51,7 +51,8 @@ Un cron por día, no todos juntos. Para cada uno:
 | `enviar_resumen_diario` (nuevo) | diario 08:00 |
 | `enviar_resumen_semanal` (nuevo, Fase 4) | lunes 08:30 |
 | `revisar_desviacion` (nuevo, Fase 4) | diario 09:30 |
-| `enviar_nomina_semanal` (nuevo, Fase 4) | viernes 12:00 |
+| `sync_jibble` | diario 07:30 |
+| `enviar_nomina_semanal` (nuevo, Fase 4) | diario 09:00 (una vez por semana, la anterior) |
 | `preguntar_cfdi_contador` (nuevo, Fase 4) | diario 10:00 |
 | `enviar_recordatorios_visitas` (nuevo, Fase 2a) | diario 18:00 |
 

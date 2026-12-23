@@ -139,7 +139,9 @@ TAREAS = (
     Tarea('enviar_parte_del_dia', 'enviar_parte_del_dia', diario('08:05'), 6 * HORA),
     Tarea('enviar_resumen_semanal', 'enviar_resumen_semanal', semanal(LUNES, '08:30'), 24 * HORA),
     Tarea('revisar_desviacion', 'revisar_desviacion', diario('09:30'), 6 * HORA),
-    Tarea('enviar_nomina_semanal', 'enviar_nomina_semanal', semanal(VIERNES, '12:00'), 24 * HORA),
+    # Diarias sobre la semana cerrada: el lunes hacen el trabajo y los demás días completan lo que faltó.
+    Tarea('sync_jibble', 'sync_jibble', diario('07:30'), 6 * HORA),
+    Tarea('enviar_nomina_semanal', 'enviar_nomina_semanal', diario('09:00'), 6 * HORA),
     Tarea('preguntar_cfdi_contador', 'preguntar_cfdi_contador', diario('10:00'), 6 * HORA),
     Tarea('reprocesar_estados_correo', 'reprocesar_estados_correo', diario('09:15'), 6 * HORA, ('--aplicar',)),
     Tarea('revisar_declaraciones_impuestos', 'revisar_declaraciones_impuestos', diario('09:20'), 6 * HORA),

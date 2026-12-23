@@ -247,8 +247,8 @@ Para que lo anterior funcione en producción hay que confirmar en la Fase 0 (pun
 ### B7. NÓMINA (`nomina`)
 | Proceso | Hoy | Cómo queda | Humano | Fase |
 |---|---|---|---|---|
-| Asistencia con Jibble y recibos | — | Retirado el 2026-12-23 por falta de uso | — | — |
-| Pago a empleados | ✗ banco | 🆕 Cada viernes te llega el total a pagar con [Aprobar]; la transferencia sigue siendo en el banco. **Sin póliza contable**: la nómina se registra aparte, como hoy | Dueño (5 min por semana) | 4 |
+| Asistencia con Jibble y recibos | ✅ | Automático cada mañana sobre la semana cerrada | Solo lo que quede por revisar | — |
+| Pago a empleados | ✗ banco | 🆕 Cada lunes te llega el total de la semana anterior con [Aprobar]; la transferencia sigue siendo en el banco. **Sin póliza contable**: la nómina se registra aparte, como hoy | Dueño (5 min por semana) | 4 |
 
 ### B8. CUMPLIMIENTO y LEGAL (`cumplimiento`, `legal`)
 | Proceso | Hoy | Cómo queda | Humano | Fase |

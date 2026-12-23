@@ -29,7 +29,7 @@ class Empleado(models.Model):
     ]
     FORMAS_PAGO = [('EFECTIVO', 'Efectivo'), ('TRANSFERENCIA', 'Transferencia')]
 
-    nombre = models.CharField(max_length=200, help_text="Debe coincidir con el nombre en el Excel si usas carga masiva")
+    nombre = models.CharField(max_length=200, help_text="Igual que en Jibble: así se liga su asistencia con su recibo.")
     puesto = models.CharField(max_length=20, choices=PUESTOS, default='MESERO')
     telefono = models.CharField(max_length=20, blank=True, verbose_name='Teléfono')
     tarifa_base = models.DecimalField(max_digits=10, decimal_places=2, default=50.00)

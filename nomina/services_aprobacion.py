@@ -1,7 +1,7 @@
 """
 Aprobación semanal de la nómina por Dirección (Issue #431, fase 4).
 
-Cada viernes se registra el total a pagar de la semana (recibos no cancelados
+Cada lunes se registra el total de la semana anterior (recibos no cancelados
 cuyo periodo empieza entre el lunes y el domingo). Aprobar solo deja constancia
 de quién y cuándo: no genera póliza, no mueve dinero y no cambia los recibos.
 """

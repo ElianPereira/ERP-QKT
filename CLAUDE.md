@@ -106,7 +106,7 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
   `data-qkt-confirmar`. Los mensajes al cliente (WhatsApp/email) quedan
   fuera de esta regla.
 - Variable de entorno nueva: regla `ORIGEN_SERVICIO_DATO` (`META_`, `ANTHROPIC_`, `OPENPAY_`, `CLOUDFLARE_`, `BREVO_`,
-  `ERP_`, `DJANGO_`), alta en `docs/variables_entorno.md`, lectura solo con `env()` de `core_erp/variables.py`
+  `JIBBLE_`, `ERP_`, `DJANGO_`), alta en `docs/variables_entorno.md`, lectura solo con `env()` de `core_erp/variables.py`
   (nunca `config()` ni `os.environ`); lo vigila `core_erp/test_variables.py`.
 - Nunca hardcodees secretos ni llaves API: todo vía `config()`/variables de
   entorno, igual que en todo `settings.py`. Un literal de credencial fuera
@@ -309,6 +309,14 @@ salvo que queden obsoletas.
   esa pantalla queda en el historial (antes → después). **Paquetes desde 50 personas**, de 10 en 10 hasta 150 (corrige el 31 de la
   fase 1). **Refrescos también incluye barman.** Los vasos son propios. Falta la fase 3: pedir al proveedor al confirmarse la venta.
 
+- 2026-12-23 — **Nómina solo desde Jibble, automática** (pedido del propietario: quería retirar el Excel, no Jibble; migración `nomina.0009`, solo un texto de ayuda; sin zonas
+  restringidas). `sync_jibble` corre en el programador **a diario 07:30 sobre la semana cerrada** (lunes a domingo): el lunes genera los recibos con PDF y
+  los demás días completan lo que faltó. Sin pantallas ni webhook. Lee toda la semana antes de escribir: si Jibble falla un día, no genera nada
+  y el vigilante avisa (antes ese día se omitía en silencio = pago incompleto). Quien ya tiene recibo de esa semana, incluso CANCELADO o a mano,
+  no recibe otro. **Ya no da de alta empleados** (nacían con $50/h): un nombre que no coincide con un empleado activo, o una checada sin
+  salida, deja un pendiente a Dirección. La regla del 90 % (54 min) no cambió. El resumen con «Aprobar» pasa del viernes al **lunes 09:00 y es de la
+  semana anterior**: el viernes no había recibos de esa semana. `JIBBLE_NOMINA_*` se leen en Programador.
+
 - 2026-12-23 — **Panel de control rehecho** (pedido del propietario: «útil solo en un 10-15%»; sin migración, sin zonas restringidas). Los logs
   de producción de 30 días: 389 entradas al panel y sus seis atajos casi sin uso (Pagos y Nómina 0, Facturar y Financiero 1). `/admin/` lo arma
   `comercial/services_panel.py` (solo lectura): por atender, este mes (venta contra meta, utilidad, cobrado, por cobrar, dinero en libros,
@@ -319,7 +327,7 @@ salvo que queden obsoletas.
   raro queda «Agregar» en Facturación → Solicitudes. Los reportes Pagos y Rentabilidad siguen en Reportes. **Se retiró la carga de nómina por Excel y Jibble**
   (aprobado por el propietario; sin uso en esos 30 días): pantallas, webhook, comando `sync_jibble`, PDF del recibo, variables `JIBBLE_*` y
   `ERP_NOMINA_WEBHOOK_TOKEN`, y la dependencia pandas. Se conservan Empleados, expediente, Condiciones, comisiones, los recibos ya emitidos con su PDF
-  y «Aprobaciones»; un recibo nuevo se captura a mano en Nómina → Recibos (sin PDF) y sin recibos el resumen del viernes no sale.
+  y «Aprobaciones». (Jibble volvió el mismo día, automático: ver la entrada de arriba.)
 
 - 2026-12-23 — **Se vende y se surte lo mismo desde el admin, la web y Kooxi** (repaso costo-precio-venta, fase 1; precios tocados con
   aprobación del propietario; sin zonas restringidas; migraciones `comercial.0142`, un campo, y `0143`, datos: no mueve precios).

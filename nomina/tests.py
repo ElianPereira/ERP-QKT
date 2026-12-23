@@ -1,4 +1,4 @@
-"""Recibos por horas tras retirar la carga por Excel y Jibble: se capturan a mano."""
+"""Recibos: captura a mano y rutas de carga retiradas (el Excel y el webhook de Jibble)."""
 from datetime import date
 from decimal import Decimal
 
