@@ -309,6 +309,10 @@ salvo que queden obsoletas.
   raro queda «Agregar» en Facturación → Solicitudes. Los reportes Pagos y Rentabilidad siguen en Reportes. Pendiente de decidir: la carga de nómina por
   Excel y Jibble, sin un solo uso en esos 30 días.
 
+- 2026-12-23 — **«Centro de reportes» pasa a ser «Generador»** (pedido del propietario; sin migración, sin zonas restringidas). Vive como
+  primer submódulo de Reportes (`custom_links` + `order_with_respect_to`, donde un enlace se ordena por su nombre en minúsculas); se quitó el
+  botón que obligaba a pasar por Historial y la vista duplicada `admin:reportes_selector`, que nadie usaba.
+
 - 2026-12-23 — **«Constantes» se retiró del ERP** (pedido del propietario; precios tocados con su aprobación; sin zonas
   restringidas; migraciones `comercial.0139` y `0141`, esta última borra la tabla). **Anticipo**: fuente única
   `Cotizacion.PORCENTAJE_PRIMER_PAGO` (50 %) para el primer pago del portal, la confirmación por pago y la confirmación a mano; antes

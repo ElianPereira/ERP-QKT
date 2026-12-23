@@ -24,7 +24,7 @@ Las pólizas **las generan solas** los pagos, las compras, los recibos de nómin
 
 ### Reportes
 
-Entra al **Centro de reportes** (menú **Reportes**). Todos salen en PDF y la mayoría también en Excel.
+Entra al **Generador de reportes** (**Reportes** en la barra superior). Todos salen en PDF y la mayoría también en Excel.
 
 | Reporte | Para qué sirve |
 |---|---|

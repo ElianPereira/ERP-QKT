@@ -12,10 +12,12 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
-from django.test import SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import reverse
 
-from comercial.templatetags.qkt_sidebar import MODEL_SUBGROUPS
+from comercial.templatetags.qkt_sidebar import MODEL_SUBGROUPS, get_side_menu_grouped
 
 # Dibujos distintos para Font Awesome pero iguales a simple vista a 16 px: a lo más uno de cada familia.
 PARECIDOS = [
@@ -103,3 +105,15 @@ class MenuIndicadoresTest(SimpleTestCase):
         enlaces = settings.JAZZMIN_SETTINGS['custom_links']['indicadores']
         self.assertEqual([e['name'] for e in enlaces], ['Este mes', 'Plan del año'])
         self.assertEqual([e['url'] for e in enlaces], ['indicadores:tablero', 'indicadores:plan'])
+
+
+class MenuReportesTest(TestCase):
+    def test_generador_es_el_primer_submodulo(self):
+        request = RequestFactory().get('/admin/')
+        request.user = get_user_model().objects.create_superuser('menu', 'menu@example.com', 'x')
+        menu = get_side_menu_grouped({'user': request.user, 'available_apps': admin.site.get_app_list(request)})
+        reportes = next(app for app in menu if app['app_label'] == 'reportes')
+        self.assertEqual([(m['name'], m['url']) for m in reportes['models']], [
+            ('Generador', reverse('reportes:selector')),
+            ('Historial', reverse('admin:reportes_reportegenerado_changelist')),
+        ])

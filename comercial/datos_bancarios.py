@@ -6,7 +6,7 @@ en el concepto: con el folio, el abono del estado de cuenta se identifica solo
 (`contabilidad.services_abonos`). Son datos públicos del cobro, no un secreto.
 """
 BANCO = 'BBVA'
-TITULAR = 'Elian Pereira Ceh'
+TITULAR = 'ELIAN DE JESUS PEREIRA CEH'  # como aparece en BBVA (sin acento)
 CLABE = '012910004895703146'
 
 
