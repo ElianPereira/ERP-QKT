@@ -36,6 +36,7 @@ import uuid
 from contextvars import ContextVar
 
 from django.conf import settings
+from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.utils.cache import patch_cache_control
 from django_otp import devices_for_user
@@ -70,6 +71,26 @@ class SinRuidoDe404Filter(logging.Filter):
 
     def filter(self, record):
         return getattr(record, 'status_code', None) != 404
+
+
+RUTA_SALUD = '/salud/'
+
+
+class SaludMiddleware:
+    """Verificación de arranque de Railway: 200 en cuanto gunicorn atiende.
+
+    Railway no le pasa visitas a la versión nueva hasta recibirlo, así la
+    anterior sigue atendiendo mientras corren migraciones y seed. No consulta
+    la base ni muestra datos, y no relaja ALLOWED_HOSTS ni el HTTPS del resto.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path == RUTA_SALUD and request.method in ('GET', 'HEAD'):
+            return HttpResponse('ok', content_type='text/plain', headers={'Cache-Control': 'no-store'})
+        return self.get_response(request)
 
 
 class CorrelationIdMiddleware:

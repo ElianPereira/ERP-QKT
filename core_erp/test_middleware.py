@@ -125,3 +125,23 @@ class SinRuidoDe404Test(TestCase):
         registro = logging.LogRecord('django.request', logging.ERROR, __file__, 1, 'x', None, None)
         registro.status_code = 500
         self.assertTrue(SinRuidoDe404Filter().filter(registro))
+
+
+@override_settings(ALLOWED_HOSTS=['quintakooxtanil.com'], SECURE_SSL_REDIRECT=True)
+class SaludMiddlewareTest(TestCase):
+    """Railway pide /salud/ por HTTP plano y con un Host que no está en ALLOWED_HOSTS."""
+
+    HOST = 'healthcheck.railway.app'
+
+    def test_responde_200_sin_https_sin_host_permitido_y_sin_base_de_datos(self):
+        with self.assertNumQueries(0):
+            r = self.client.get('/salud/', HTTP_HOST=self.HOST)
+        self.assertEqual((r.status_code, r.content, r['Cache-Control']), (200, b'ok', 'no-store'))
+        self.assertFalse(r.cookies)
+
+    def test_el_resto_del_sitio_sigue_rechazando_ese_host(self):
+        self.assertEqual(self.client.get('/', HTTP_HOST=self.HOST).status_code, 400)
+
+    def test_el_resto_del_sitio_sigue_redirigiendo_a_https(self):
+        r = self.client.get('/salud/otra/', HTTP_HOST='quintakooxtanil.com')
+        self.assertEqual(r.status_code, 301)
