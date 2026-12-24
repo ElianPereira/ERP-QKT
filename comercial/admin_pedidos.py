@@ -3,6 +3,8 @@
 Dirección pide, pacta el costo y liga la factura; el grupo Ventas solo consulta
 y no ve costos. La lógica vive en `services_pedidos`.
 """
+from datetime import timedelta
+
 from django import forms
 from django.contrib import admin, messages
 from django.db.models import BooleanField, Case, F, Q, Value, When
@@ -70,7 +72,7 @@ class PedidoForm(forms.ModelForm):
 
     class Meta:
         model = PedidoProveedor
-        fields = ('proveedor', 'costo_pactado', 'sin_factura', 'estado', 'notas')
+        fields = ('proveedor', 'costo_pactado', 'sin_factura', 'entrega_autorizada', 'estado', 'notas')
         widgets = {'notas': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *args, **kwargs):
@@ -91,6 +93,13 @@ class PedidoForm(forms.ModelForm):
         datos = super().clean()
         if datos.get('estado') == 'PEDIDO' and not (datos.get('proveedor') or self.instance.producto.proveedor):
             self.add_error('proveedor', 'Elige a quién se lo pediste.')
+        entrega = datos.get('entrega_autorizada')
+        if entrega and 'entrega_autorizada' in self.changed_data:
+            vispera = self.instance.cotizacion.fecha_evento - timedelta(days=1)
+            if entrega != vispera:
+                self.add_error('entrega_autorizada', f'Solo puede ser un día antes del evento: {vispera:%d/%m/%Y}.')
+            elif not svc.vispera_libre(self.instance.cotizacion):
+                self.add_error('entrega_autorizada', 'Ese día ya pasó, o hay un evento o un bloqueo.')
         return datos
 
 
@@ -138,7 +147,7 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
         historia = [('Kooxi con el proveedor', {'fields': ('con_kooxi',)})] if obj and _solicitudes(obj) else []
         return [
             ('Qué se necesita', {'fields': ('resumen',)}),
-            ('Lo que acordaste', {'fields': ('proveedor', 'costo_pactado', *factura, 'estado', *cambio, 'notas', 'se_pidio')}),
+            ('Lo que acordaste', {'fields': ('proveedor', 'costo_pactado', *factura, 'entrega_autorizada', 'estado', *cambio, 'notas', 'se_pidio')}),
             *historia,
             ('Mensaje para el proveedor', {'fields': ('mensaje',)}),
             ('Lo que te cobró', {'fields': ('compras',)}),
@@ -146,7 +155,7 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
 
     def get_form(self, request, obj=None, **kwargs):
         # Los dos campos propios del formulario no son del modelo que edita ModelForm.
-        kwargs['fields'] = ('proveedor', 'costo_pactado', 'sin_factura', 'estado', 'notas') if request.user.is_superuser else ()
+        kwargs['fields'] = ('proveedor', 'costo_pactado', 'sin_factura', 'entrega_autorizada', 'estado', 'notas') if request.user.is_superuser else ()
         return super().get_form(request, obj, **kwargs)
 
     # ── Columnas ──
@@ -242,6 +251,8 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
         obj.updated_by = request.user
         if 'proveedor' in form.changed_data and 'sin_factura' not in form.changed_data:
             obj.sin_factura = False  # Era lo acordado con el anterior.
+            if 'entrega_autorizada' not in form.changed_data:
+                obj.entrega_autorizada = None
         if obj.estado == 'PEDIDO' and (antes.estado != 'PEDIDO' or form.cleaned_data.get('ya_avise')):
             svc.marcar_pedido(obj, request.user)
         elif obj.estado != antes.estado:

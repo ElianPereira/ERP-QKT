@@ -100,6 +100,8 @@ def sincronizar(cotizacion_pk):
                     cancelados.append(pedido)
                 _guardar(pedido, {'estado': 'CANCELADO', 'cancelado_por_venta': True})
     avisar(cot, cancelados)
+    if cot.estado == 'CONFIRMADA':
+        avisar_entregas_encimadas()
 
 
 def _guardar(pedido, campos):
@@ -190,6 +192,25 @@ def avisar(cotizacion, cancelados=()):
         clave = f'pedcancel:{cotizacion.pk}:{_huella(*[f"{p.pk}@{p.pedido_en}" for p in cancelados])}'
         _registrar(cotizacion, clave, f'Avisar al proveedor que ya no: {evento}', [
             f'{p.proveedor_actual or "Proveedor"}: {p.describir(p.cantidad_pedida)}' for p in cancelados], urgente=True)
+
+
+def vispera_libre(cotizacion):
+    """Si un proveedor puede entregar un día antes: que no haya pasado y no haya evento ni bloqueo."""
+    from .disponibilidad import verificar_disponibilidad_fecha
+    vispera = cotizacion.fecha_evento - timedelta(days=1)
+    return vispera >= timezone.localdate() and verificar_disponibilidad_fecha(vispera, cotizacion.pk)[0]
+
+
+def avisar_entregas_encimadas():
+    """Se autorizó una entrega un día antes y después ese día se ocupó."""
+    for pedido in (PedidoProveedor.objects.filter(entrega_autorizada__gte=timezone.localdate(), cotizacion__estado='CONFIRMADA')
+                   .exclude(estado='CANCELADO').select_related('producto__proveedor', 'proveedor', 'cotizacion')):
+        cot = pedido.cotizacion
+        if pedido.entrega_antes and not vispera_libre(cot):
+            _registrar(cot, f'pedentrega:{cot.pk}:{pedido.pk}:{pedido.entrega_antes}',
+                       f'{pedido.proveedor_actual} iba a entregar un día que ya se ocupó: {folio(cot)}', [
+                           f'{pedido.describir()}, autorizado para el {pedido.entrega_antes:%d/%m/%Y}',
+                           'Avísale que llegue el día del evento y borra «Puede entregar desde» en su pedido.'], urgente=True)
 
 
 def describir_cambio(pedido):
@@ -500,4 +521,5 @@ def revisar(hoy=None):
             clave_idempotencia__regex=r'^(pedfactura|pedpago):|^provkooxi:.*:(sinfactura|pago|duda):'):
         if pendiente.objeto is None or not _vigente(pendiente.objeto):
             descartar(pendiente)
+    avisar_entregas_encimadas()
     return {'ventas': len(ventas), 'facturas': _ligar_facturas_exactas(hoy), 'sin_factura': _avisar_sin_factura(hoy)}
