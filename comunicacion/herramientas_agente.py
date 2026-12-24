@@ -31,6 +31,8 @@ from comercial.reglas_eventos import (
     MIN_PERSONAS_EVENTO,
     MIN_PERSONAS_PAQUETE_EVENTO,
 )
+from comercial.services_catalogo import NOMBRE_GRUPO, ORDEN_GRUPOS, precio_publico, unidad
+from comercial.services_extras import extras_disponibles, requiere_refrescos, revisar_extras
 from comercial.views_cotizador import (
     HORAS_BASE_EVENTO,
     HORAS_MAX_EVENTO,
@@ -38,6 +40,7 @@ from comercial.views_cotizador import (
     crear_cotizacion_solicitud,
     estimar_total,
 )
+from core_erp import impuestos
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +58,12 @@ URL_PORTAL_ACCESO = 'https://quintakooxtanil.com/mi-evento/'
 SERVICIOS = ('EVENTO', 'PASADIA')  # Hospedaje se retiró (Issue #567)
 SERVICIO_NO_VALIDO = (
     'Servicio no válido: solo EVENTO o PASADIA. La Quinta no ofrece hospedaje ni quedarse a dormir.')
+
+_EXTRAS_IDS = {
+    'type': 'array', 'items': {'type': 'integer'},
+    'description': 'Ids de los productos adicionales que eligió el cliente (salen de ver_extras). '
+                   'La cantidad se calcula sola según las personas.',
+}
 
 HERRAMIENTAS = [
     {
@@ -94,6 +103,25 @@ HERRAMIENTAS = [
         },
     },
     {
+        'name': 'ver_extras',
+        'description': (
+            'Productos adicionales que se pueden agregar a un evento o pasadía (mobiliario, alimentos, '
+            'bebidas, servicios, extras), con su precio IVA incluido y con qué se combinan. Úsala '
+            'cuando el cliente pida o pregunte por algo así, o quiera armar su evento a la medida. Con '
+            'paquete_id quita lo que ese paquete ya incluye.'
+        ),
+        'input_schema': {
+            'type': 'object',
+            'properties': {
+                'servicio': {'type': 'string', 'enum': list(SERVICIOS)},
+                'personas': {'type': 'integer', 'description': 'Si ya lo dijo: calcula el precio para su grupo.'},
+                'paquete_id': {'type': 'integer', 'description': 'Evento: id del paquete elegido, si hay.'},
+            },
+            'required': ['servicio'],
+            'additionalProperties': False,
+        },
+    },
+    {
         'name': 'cotizar_estimado',
         'description': (
             'Calcula el total estimado (IVA incluido, con promociones automáticas vigentes) '
@@ -118,6 +146,7 @@ HERRAMIENTAS = [
                                    f'máximo {HORAS_MAX_EVENTO}).',
                 },
                 'nivel_pasadia': {'type': 'string', 'enum': ['BASICO', 'PREMIUM']},
+                'extras_ids': _EXTRAS_IDS,
             },
             'required': ['servicio', 'personas'],
             'additionalProperties': False,
@@ -166,7 +195,7 @@ HERRAMIENTAS = [
             'Crea la cotización formal, igual que el cotizador web, y le manda al cliente '
             'por WhatsApp y correo el enlace a su portal para pagar. Úsala solo cuando el cliente '
             'pida que le prepares la cotización y ya tengas servicio, fecha libre, personas, la '
-            'opción elegida (paquete o nivel), su nombre y su correo. La primera vez '
+            'opción elegida (paquete o nivel, y sus productos adicionales en extras_ids), su nombre y su correo. La primera vez '
             'el sistema le manda un mensaje con botones para aceptar el aviso de privacidad: si la '
             'herramienta responde que falta la autorización, díselo y espera su respuesta.'
         ),
@@ -183,6 +212,7 @@ HERRAMIENTAS = [
                 'hora_fin': {'type': 'string', 'description': 'Evento: HH:MM en 24 h.'},
                 'tipo_evento': {'type': 'string', 'enum': [v for v, _ in TIPO_EVENTO_CHOICES]},
                 'nivel_pasadia': {'type': 'string', 'enum': ['BASICO', 'PREMIUM']},
+                'extras_ids': _EXTRAS_IDS,
                 'notas': {'type': 'string', 'description': 'Lo que el cliente pidió anotar (máx. 300).'},
                 'quien_recomendo': {'type': 'string', 'description': 'Solo si el cliente lo dijo por sí mismo: nombre o '
                                     'celular de quien lo recomendó, tal como lo escribió. No lo preguntes, no confirmes '
@@ -492,7 +522,7 @@ def ver_opciones(servicio=None, personas=None):
                 'Horario 11:00 a.m. a 7:00 p.m. 20 personas incluidas en ambos niveles; de 21 a '
                 f'{MAX_PERSONAS_PASADIA} con cargo por persona. No incluye pernocta. Se puede '
                 'agregar una habitación de uso de día como extra (en Básico, una; en Premium, '
-                'una segunda); su precio se ve en el cotizador web.'
+                'una segunda); su precio sale de ver_extras.'
             ),
             'cotizador_web': f'{URL_COTIZADOR}?servicio=PASADIA',
             'catalogo': _catalogo('PASADIA'),
@@ -501,8 +531,60 @@ def ver_opciones(servicio=None, personas=None):
     return {'error': SERVICIO_NO_VALIDO}
 
 
+def _con_que_se_combina(producto, disponibles):
+    reglas = []
+    if producto.requiere_licor:
+        reglas.append('Necesita licores nacionales o premium.')
+    if requiere_refrescos(producto) and any(p.componente_barra == 'REFRESCOS' for p in disponibles):
+        reglas.append('Necesita refrescos y mezcladores.')
+    otros = [p.nombre for p in disponibles
+             if producto.grupo_exclusion and p.grupo_exclusion == producto.grupo_exclusion and p != producto]
+    if otros:
+        reglas.append(f'Solo se elige uno entre este y: {", ".join(otros)}.')
+    return ' '.join(reglas)
+
+
+def ver_extras(servicio=None, personas=None, paquete_id=None):
+    """Lo mismo que ofrece el cotizador web en su paso de productos, con precios al público."""
+    servicio = str(servicio or '').upper()
+    if servicio not in SERVICIOS:
+        return {'error': SERVICIO_NO_VALIDO}
+    personas = _entero(personas)
+    if personas and personas > 0:
+        # El mismo aforo que se cobra: en Evento sube al siguiente bloque de 10.
+        personas = estimar_total(servicio=servicio, num_personas=personas)['personas']
+    else:
+        personas = None
+
+    disponibles = [p for p in extras_disponibles(servicio, paquete_id) if precio_publico(p) > 0]
+    grupos = {}
+    for p in disponibles:
+        extra = {
+            'extra_id': p.id,
+            'nombre': p.nombre,
+            'descripcion': p.descripcion_corta,
+            'precio': f'{_formato(precio_publico(p))} {unidad(p, servicio)}',
+        }
+        if personas and p.cantidad_por_persona:
+            extra['precio_para_su_grupo'] = _formato(
+                impuestos.con_iva(p.sugerencia_precio() * p.cantidad_para(personas)))
+        reglas = _con_que_se_combina(p, disponibles)
+        if reglas:
+            extra['regla'] = reglas
+        grupos.setdefault(p.grupo_cotizador or 'OTRO', []).append(extra)
+    orden = sorted(grupos, key=lambda c: ORDEN_GRUPOS.index(c) if c in ORDEN_GRUPOS else len(ORDEN_GRUPOS))
+    return {
+        'servicio': servicio,
+        'personas_cotizadas': personas,
+        'categorias': [{'categoria': NOMBRE_GRUPO.get(c, c.title()), 'productos': grupos[c]} for c in orden],
+        'nota': ('No sumes estos precios: para el total usa cotizar_estimado con los extras_ids elegidos. '
+                 'Lo que no esté en esta lista no se puede cotizar por aquí.'),
+        'catalogo': _catalogo(servicio),
+    }
+
+
 def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, horas=None,
-                     nivel_pasadia=None):
+                     nivel_pasadia=None, extras_ids=None):
     """Mismas validaciones de aforo que `cotizador_enviar`, y el total de `estimar_total`."""
     servicio = str(servicio or '').upper()
     if servicio not in SERVICIOS:
@@ -539,11 +621,16 @@ def cotizar_estimado(servicio=None, personas=None, fecha=None, paquete_id=None, 
             return {'error': f'La pasadía admite como máximo {MAX_PERSONAS_PASADIA} personas; '
                              'para más, ofrece un evento.'}
 
+    extras, error = revisar_extras(servicio, extras_ids, paquete_id)
+    if error:
+        return {'error': f'{error} Los productos y sus reglas salen de ver_extras.'}
+
     r = estimar_total(
         servicio=servicio,
         num_personas=personas,
         horas_evento=horas_ev,
         paquete_id=paquete_id,
+        extras_ids=extras,
         nivel_pasadia=nivel_pasadia or 'BASICO',
         fecha=inicio,
     )
@@ -684,7 +771,7 @@ MAX_COTIZACIONES_CHAT_DIA = 3
 
 def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre=None, correo=None,
                      paquete_id=None, hora_inicio=None, hora_fin=None, tipo_evento=None,
-                     nivel_pasadia=None, notas=None, quien_recomendo=None):
+                     nivel_pasadia=None, notas=None, quien_recomendo=None, extras_ids=None):
     """Crea la cotización con la misma función que el cotizador web.
 
     El teléfono sale de la conversación (nunca del modelo) y la evidencia del
@@ -725,7 +812,8 @@ def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre
             return {'error': 'Horario no válido: usa HH:MM en 24 h.'}
         horas = int(((h_f - h_i).total_seconds() % 86400) / 3600) or 24
     estimado = cotizar_estimado(servicio=servicio, personas=personas, fecha=inicio.isoformat(),
-                                paquete_id=paquete_id, horas=horas, nivel_pasadia=nivel_pasadia)
+                                paquete_id=paquete_id, horas=horas, nivel_pasadia=nivel_pasadia,
+                                extras_ids=extras_ids)
     if 'error' in estimado:
         return estimado
     if estimado['disponibilidad'].get('requiere_confirmacion_del_equipo'):
@@ -745,6 +833,7 @@ def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre
         'hora_inicio': hora_inicio or '', 'hora_fin': hora_fin or '',
         'tipo_evento': tipo_evento or '', 'notas': str(notas or '')[:300], 'acepta_legales': True,
         'paquete_id': paquete_id or '',
+        'extras_ids': revisar_extras(servicio, extras_ids, paquete_id)[0],
         'nivel_pasadia': nivel_pasadia or 'BASICO', 'quien_recomendo': str(quien_recomendo or '')[:120],
         'finalidades': ['MARKETING'] if conv.consentimiento_marketing else [],
     }
@@ -915,6 +1004,7 @@ def avisar_llegada(conv=None, situacion=None, minutos=None):
 _EJECUTORES = {
     'consultar_disponibilidad': consultar_disponibilidad,
     'ver_opciones': ver_opciones,
+    'ver_extras': ver_extras,
     'cotizar_estimado': cotizar_estimado,
     'preguntas_frecuentes': preguntas_frecuentes,
     'horarios_de_visita': horarios_de_visita,

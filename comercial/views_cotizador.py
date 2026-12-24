@@ -55,6 +55,7 @@ from .reglas_eventos import (
 )
 from .roles_cotizador import normalizar as _normalizar
 from .services_descuentos import ContextoDescuento, DescuentoService
+from .services_extras import extras_disponibles, requiere_refrescos
 
 logger = logging.getLogger(__name__)
 
@@ -623,22 +624,7 @@ def api_productos_cotizador(request):
     que el cliente marcara y pagara dos veces lo que el paquete ya cubre."""
     servicio = (request.GET.get('servicio') or '').upper()
 
-    filtro = {'visible_cotizador': True}
-    if servicio == 'EVENTO':
-        filtro['cotizador_evento'] = True
-    elif servicio == 'PASADIA':
-        filtro['cotizador_pasadia'] = True
-
-    # Los paquetes se eligen en su propio paso y las líneas base (`rol_cotizador`)
-    # las agrega el cotizador solo al elegir el servicio: ninguno de los dos
-    # debe aparecer como extra, o el cliente podría marcarlo y pagarlo dos veces.
-    productos = (Producto.objects.filter(**filtro, rol_cotizador='')
-                 .exclude(es_paquete=True)
-                 .order_by('grupo_cotizador', 'orden_cotizador', 'nombre'))
-
-    paquete_id = request.GET.get('paquete_id')
-    if paquete_id and str(paquete_id).isdigit():
-        productos = productos.exclude(incluido_en_paquetes__producto_padre_id=int(paquete_id))
+    productos = extras_disponibles(servicio, request.GET.get('paquete_id'))
 
     NOMBRES_GRUPO = dict(Producto.GRUPO_COTIZADOR_CHOICES)
     ICONOS_GRUPO = {
@@ -681,7 +667,7 @@ def api_productos_cotizador(request):
             'factor_personas': p.factor_personas,
             'requiere_licor': p.requiere_licor,
             'es_base_licor': p.componente_barra in Producto.LICORES_BASE,
-            'requiere_refrescos': p.componente_barra in Producto.LICORES_BASE or p.requiere_licor,
+            'requiere_refrescos': requiere_refrescos(p),
             'es_base_refrescos': p.componente_barra == 'REFRESCOS',
             # Mismo precio y unidad que el catálogo; el total lo calcula siempre el servidor.
             'precio_texto': f'${precio_publico(p):,.2f} {unidad(p, servicio)}' if precio_publico(p) > 0 else '',

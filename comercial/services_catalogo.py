@@ -28,6 +28,7 @@ from .reglas_eventos import (
     MIN_PERSONAS_EVENTO,
     MIN_PERSONAS_PAQUETE_EVENTO,
 )
+from .services_extras import FILTRO_SERVICIO
 
 # Horarios y horas base viven con el cotizador; el catálogo los repite tal cual.
 from .views_cotizador import HORA_FIN_PASADIA, HORA_INICIO_PASADIA, HORAS_BASE_EVENTO
@@ -36,7 +37,6 @@ from .views_cotizador import HORA_FIN_PASADIA, HORA_INICIO_PASADIA, HORAS_BASE_E
 # catálogo: se retira del negocio (decisión del propietario, 21/12/2026).
 SERVICIOS = {'eventos': 'EVENTO', 'pasadia': 'PASADIA'}
 NOMBRES = {'EVENTO': 'Eventos', 'PASADIA': 'Pasadía'}
-FILTRO_SERVICIO = {'EVENTO': 'cotizador_evento', 'PASADIA': 'cotizador_pasadia'}
 
 # Mismo orden de categorías que el cotizador (`api_productos_cotizador`).
 ORDEN_GRUPOS = ['MOBILIARIO', 'ALIMENTOS', 'BEBIDAS', 'SERVICIOS', 'EXTRAS', 'OTRO']
