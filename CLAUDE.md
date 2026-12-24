@@ -301,13 +301,18 @@ salvo que queden obsoletas.
 
 - 2026-12-24 — **La factura del proveedor se pide hasta que llega** (sin zonas restringidas). Confirmar y facturar van separados: «sí, la
   factura después» acepta el pedido (`factura_despues`); «no doy factura» no se acepta solo y pasa a Dirección (`sin_factura`), porque el IVA ya no se
-  recupera. Se pide a los 2 días del evento y se recuerda cada 3, hasta 3 veces; se detiene si ya hay una Compra ligada o una suya sin ligar. Mientras
+  recupera. Se recuerda hasta 3 veces; se detiene si ya hay una Compra ligada o una suya sin ligar. Mientras
   Kooxi insiste no se abre el pendiente de los 5 días (`pide_la_factura`); sale al día 11.
   **Datos para facturar** (`services_datos_fiscales`): salen del receptor del último CFDI recibido con régimen 626, que el SAT ya validó; no se capturan
   ni se inventan (sin CFDI, los da Dirección). Constancia, correo u otro documento: siempre una persona. **Se niega después de confirmar o de cobrar**:
   Dirección decide con `provd:<id>:pidefac|sinfac:<centavos>`; `PedidoProveedor.sin_factura` vuelve costo ese IVA y apaga los recordatorios. Kooxi
   nunca ofrece «sin IVA» a cambio de no facturar.
-  **Hora límite** (misma fecha; migraciones `comercial.0148`, tres campos, y `0149`, datos): al proveedor ya no se le dice el horario del evento sino a más
+  **Primero la factura, después el pago, y en el mismo mes** (regla del propietario por el cierre del contador; el mes del pedido no importa).
+  `Proveedor.cuando_se_paga` (DIA/DESPUES): `_fecha_de_pago` da el mes que debe llevar la factura y `_desde_cuando_se_pide`, desde cuándo se pide
+  (DIA: 3 días antes sin salirse del mes del evento; DESPUES: 2 días después; en los últimos 2 días del mes se espera al día 1). Al ligar la factura, pendiente
+  `pedpago:` con límite a fin de mes. Un anticipo o «¿cuándo me pagan?» (`pide_pago`) lo decide Dirección; Kooxi solo dice la regla. Con un anticipo
+  facturado se pide la del resto (`factura_completa`).
+  **Hora límite** (misma fecha; migraciones `comercial.0148`, cuatro campos, y `0149`, datos): al proveedor ya no se le dice el horario del evento sino a más
   tardar a qué hora debe estar listo = `hora_inicio − Producto.minutos_antes` (debajo del proveedor en Costos; 1 h de inicio, mobiliario 2 h). El
   horario completo solo se da si pregunta. `PedidoProveedor.hora_pedida` guarda la que se le dijo: si la venta cambia de hora, se le avisa.
 

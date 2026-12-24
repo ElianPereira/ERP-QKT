@@ -24,12 +24,13 @@ Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha
 | No puede | Aviso urgente para que elijas a otro |
 | No contesta en 24 horas (6 si falta una semana o menos) | Aviso urgente para que le llames |
 | Acepta, pero la factura la da después | Queda **Ya se pidió**; Kooxi se la pide después del evento |
+| Pide su pago o un anticipo | Kooxi le dice que primero va la factura, del mismo mes, y te avisa |
 | Pide los datos para facturar | Kooxi le manda RFC, nombre, régimen, código postal, uso, concepto y total. Nada más |
 | Dice que no da factura, antes o después de confirmar | Aviso urgente con el IVA que perderías y dos botones: **Pedirla otra vez** o **Seguir sin factura** |
 | Pregunta fecha, horario, lugar o cantidad | Kooxi le contesta |
 | Cualquier otra cosa | Te la pasa |
 
-También le avisa si el pedido cambia o se cancela, un día antes le confirma la llegada y dos días después le pide su factura. Si todavía no puede, se la recuerda cada 3 días, hasta 3 veces en total. Si faltan menos de 2 días para el evento, el aviso es para ti: ya no hay tiempo de esperar un mensaje.
+También le avisa si el pedido cambia o se cancela, un día antes le confirma la llegada y le pide su factura antes de que le pagues. Si todavía no puede, se la recuerda hasta 3 veces en total. Si faltan menos de 2 días para el evento, el aviso es para ti: ya no hay tiempo de esperar un mensaje.
 
 En el pedido, **Kooxi con el proveedor** muestra lo que han hablado. El chat completo está en **Conversaciones** y solo lo ve Dirección, porque lleva costos.
 
@@ -67,6 +68,15 @@ Si el importe es igual al pactado y solo puede ser de una venta, el sistema la l
 :::nota
 Si pagaste sin factura, da de alta la compra en **Eventos → Compras** con ese proveedor y márcala aquí. Si no, el sistema sigue contando el costo pactado.
 :::
+
+### Primero la factura, después el pago
+
+La factura y el pago van en el **mismo mes**, para el cierre del contador. No importa en qué mes se hizo el pedido.
+
+1. En la ficha del proveedor elige **Cuándo se le paga**: el día del evento o después.
+2. Kooxi se lo dice desde el pedido y le pide la factura con fecha del mes en que le pagas. El día del evento: desde 3 días antes. Después: 2 días después, o el día 1 si el mes está por cerrar.
+3. Cuando la factura llega y se liga al pedido, te avisa que ya puedes pagar y hasta qué día.
+4. Si el proveedor pide un anticipo, Kooxi le dice que primero va la factura de ese mes y te avisa. Tú le confirmas importe y día. Al ligar la factura del anticipo, después se le pide la del resto.
 
 ### Si no te va a facturar
 

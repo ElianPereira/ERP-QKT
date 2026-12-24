@@ -355,7 +355,38 @@ def ligar_compras(pedido, compras, usuario=None):
         p.save(update_fields=['updated_by', 'updated_at'])
     if ahora:
         cerrar_falta_factura(pedido)
+        for compra in ahora - antes:
+            _avisar_que_ya_se_paga(pedido, compra)
     return ahora != antes
+
+
+def factura_completa(pedido):
+    """Ya facturó lo acordado. Un anticipo facturado deja pendiente la factura del resto."""
+    ligadas, costo = compras_ligadas(pedido), _costo_grupo(grupo(pedido))
+    if costo is None or not ligadas.exists():
+        return ligadas.exists()
+    return resto_por_facturar(pedido) < costo / 10
+
+
+def resto_por_facturar(pedido):
+    facturado = Gasto.objects.filter(compra__in=compras_ligadas(pedido), evento_relacionado=pedido.cotizacion)
+    costo = _costo_grupo(grupo(pedido))
+    return None if costo is None else costo - sum((g.total_linea for g in facturado), CERO)
+
+
+def _avisar_que_ya_se_paga(pedido, compra, hoy=None):
+    """La factura llegó: se paga en el mismo mes de su fecha, para el cierre del contador."""
+    hoy = hoy or timezone.localdate()
+    fecha, cot = compra.fecha_emision, pedido.cotizacion
+    if not compra.uuid or not fecha or compra.forma_pago != 'CUENTA' or hoy - fecha > timedelta(days=15):
+        return
+    mes, fin = date_format(fecha, 'F').lower(), (fecha.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    vencido = hoy > fin
+    que_hacer = (f'La factura es de {mes} y ese mes ya cerró. Si le pagaste en {mes}, no hagas nada. Si no, pídele que la '
+                 f'cancele y la emita con fecha de este mes.' if vencido else f'Págala a más tardar el {fin:%d/%m/%Y}: la factura es de {mes}.')
+    _registrar(cot, f'pedpago:{cot.pk}:{compra.pk}', f'Ya puedes pagarle a {pedido.proveedor_actual}: {folio(cot)}', [
+        f'Factura por ${compra.total:,.2f} del {fecha:%d/%m/%Y}', que_hacer], urgente=vencido or (fin - hoy).days < 3,
+        boton='Ya le pagué', vence_en=None if vencido else timezone.make_aware(datetime.combine(fin, time(15))))
 
 
 def cerrar_falta_factura(pedido):
@@ -438,18 +469,18 @@ def _avisar_sin_factura(hoy):
 
     avisos = set()
     for pedido in (PedidoProveedor.objects.filter(
-            estado='PEDIDO', producto__costo_con_factura=True, sin_factura=False, compras__isnull=True,
+            estado='PEDIDO', producto__costo_con_factura=True, sin_factura=False,
             cotizacion__estado__in=ESTADOS_VENTA,
             cotizacion__fecha_evento__range=(hoy - timedelta(days=60), hoy - timedelta(days=DIAS_SIN_FACTURA)))
             .select_related('producto__proveedor', 'proveedor', 'cotizacion')):
         proveedor, cot = pedido.proveedor_actual, pedido.cotizacion
-        if proveedor is None or compras_ligadas(pedido).exists() or pide_la_factura(cot, proveedor, hoy):
+        if proveedor is None or factura_completa(pedido) or pide_la_factura(cot, proveedor, hoy):
             continue
         clave = f'pedfactura:{proveedor.pk}:{cot.pk}:'
         avisos.add(clave)
         _registrar(cot, clave, f'Falta la factura de {proveedor} por {folio(cot)}', [
             *(_linea(p) for p in grupo(pedido)),
-            'Pídesela. Si ya llegó, lígala en Eventos → Pedidos.',
+            'Pídesela antes de pagarle. Si ya llegó, lígala en Eventos → Pedidos.',
             'Si no la va a dar, marca «No va a facturar» en el pedido. Puedes reportarlo al SAT.'], urgente=False)
     return len(avisos)
 
@@ -465,7 +496,8 @@ def revisar(hoy=None):
     for pk in ventas:
         sincronizar(pk)
     for pendiente in Pendiente.objects.filter(estado='ABIERTO', tipo='PROVEEDOR').exclude(
-            clave_idempotencia__startswith='pedfactura:'):
+            # Facturas, pagos y dudas del proveedor siguen vivos después del evento.
+            clave_idempotencia__regex=r'^(pedfactura|pedpago):|^provkooxi:.*:(sinfactura|pago|duda):'):
         if pendiente.objeto is None or not _vigente(pendiente.objeto):
             descartar(pendiente)
     return {'ventas': len(ventas), 'facturas': _ligar_facturas_exactas(hoy), 'sin_factura': _avisar_sin_factura(hoy)}

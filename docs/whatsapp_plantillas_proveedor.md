@@ -25,7 +25,7 @@ https://www.google.com/maps/place/Quinta+Ko%C2%B4ox+Tanil/@20.8889293,-89.703208
 Botones: `Sí, confirmo` · `No puedo` · `Cambia el precio`
 
 Ejemplos: `{{1}}` = `Luis` · `{{2}}` = `Te hago este pedido: Taquiza para 80 personas · $4,640.00` ·
-`{{3}}` = `sábado 20 de febrero de 2027, listo a más tardar a las 5:00 p.m.` · `{{4}}` = `$4,640.00 con IVA y factura`
+`{{3}}` = `sábado 20 de febrero de 2027, listo a más tardar a las 5:00 p.m.` · `{{4}}` = `$4,640.00 con IVA y factura. El pago se hace al recibir tu factura`
 
 ## `aviso_proveedor` → `META_WA_PLANTILLA_PROVEEDOR_AVISO`
 

@@ -106,6 +106,11 @@ class Proveedor(models.Model):
         help_text='Al confirmarse una venta, Kooxi le hace el pedido por WhatsApp con la cantidad, la fecha y el costo '
                   'pactado. Si acepta, queda marcado solo; si pide más, no puede o no contesta, te avisa. Actívalo '
                   'cuando el proveedor ya sepa que le va a escribir un asistente.')
+    CUANDO_SE_PAGA = [('DESPUES', 'Después del evento'), ('DIA', 'El día del evento')]
+    cuando_se_paga = models.CharField(
+        max_length=8, choices=CUANDO_SE_PAGA, default='DESPUES', db_default='DESPUES', verbose_name='Cuándo se le paga',
+        help_text='Primero se le pide la factura, con fecha del mismo mes del pago. El día del evento: Kooxi se la pide '
+                  'desde 3 días antes. Después: 2 días después, o el día 1 si el mes está por cerrar.')
 
     def clean(self):
         super().clean()
