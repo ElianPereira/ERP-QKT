@@ -106,6 +106,11 @@ class Proveedor(models.Model):
         help_text='Al confirmarse una venta, Kooxi le hace el pedido por WhatsApp con la cantidad, la fecha y el costo '
                   'pactado. Si acepta, queda marcado solo; si pide más, no puede o no contesta, te avisa. Actívalo '
                   'cuando el proveedor ya sepa que le va a escribir un asistente.')
+    CUANDO_SE_PAGA = [('DESPUES', 'Después del evento'), ('DIA', 'El día del evento')]
+    cuando_se_paga = models.CharField(
+        max_length=8, choices=CUANDO_SE_PAGA, default='DESPUES', db_default='DESPUES', verbose_name='Cuándo se le paga',
+        help_text='Primero se le pide la factura, con fecha del mismo mes del pago. El día del evento: Kooxi se la pide '
+                  'desde 3 días antes. Después: 2 días después, o el día 1 si el mes está por cerrar.')
 
     def clean(self):
         super().clean()
@@ -531,6 +536,12 @@ class Producto(ImagenPublicaMixin, models.Model):
     costo_con_factura = models.BooleanField(
         default=False, verbose_name='Me dan factura',
         help_text='Marcado: lo que pagas ya trae IVA y ese IVA se recupera, así que no cuenta como costo.',
+    )
+    MINUTOS_ANTES = [(0, 'Al iniciar el evento'), (30, '30 minutos antes'), (60, '1 hora antes'), (120, '2 horas antes'),
+                     (180, '3 horas antes'), (240, '4 horas antes'), (360, '6 horas antes')]
+    minutos_antes = models.PositiveSmallIntegerField(
+        choices=MINUTOS_ANTES, default=60, db_default=60, verbose_name='Debe estar listo',
+        help_text='Hasta qué hora puede llegar el proveedor, contada desde que empieza el evento. Es la hora que se le pide.',
     )
 
     def cantidad_para(self, personas):
@@ -2308,10 +2319,15 @@ class PedidoProveedor(models.Model):
     cantidad_pedida = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
                                           verbose_name='Cantidad que se pidió')
     fecha_pedida = models.DateField(null=True, blank=True, verbose_name='Fecha para la que se pidió')
+    hora_pedida = models.TimeField(null=True, blank=True, verbose_name='Hora límite que se le dijo')
     costo_pactado = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.00'))],
         verbose_name='Costo pactado',
         help_text='Lo que le vas a pagar en total por esto, con IVA si te factura. Vacío: se calcula con Costos.')
+    sin_factura = models.BooleanField(
+        default=False, db_default=False, verbose_name='No va a facturar',
+        help_text='Márcalo si aceptas seguir sin su factura. Ese IVA ya no se recupera, así que cuenta como costo, y se '
+                  'le deja de pedir.')
     estado = models.CharField(max_length=10, choices=ESTADOS, default='POR_PEDIR', db_index=True, verbose_name='Estado')
     cancelado_por_venta = models.BooleanField(default=False, editable=False,
                                               verbose_name='Cancelado porque la venta ya no lo lleva')
@@ -2348,16 +2364,35 @@ class PedidoProveedor(models.Model):
         return self.costo_calculado() if self.costo_pactado is None else self.costo_pactado
 
     @property
+    def con_factura(self):
+        return self.producto.costo_con_factura and not self.sin_factura
+
+    @property
     def costo_neto(self):
         """El costo sin el IVA que se recupera."""
         costo = self.costo_actual
-        return impuestos.sin_iva(costo) if costo is not None and self.producto.costo_con_factura else costo
+        return impuestos.sin_iva(costo) if costo is not None and self.con_factura else costo
+
+    @property
+    def hora_limite(self):
+        """A más tardar a qué hora debe estar listo; `None` si la venta no tiene hora de inicio."""
+        inicio = self.cotizacion.hora_inicio
+        if not inicio:
+            return None
+        minutos = inicio.hour * 60 + inicio.minute - self.producto.minutos_antes
+        # Un evento de madrugada: antes de medianoche sería otro día, así que se queda en su inicio.
+        return inicio if minutos < 0 else inicio.replace(hour=minutos // 60, minute=minutos % 60)
+
+    @property
+    def cambio_la_hora(self):
+        return None not in (self.hora_pedida, self.hora_limite) and self.hora_pedida != self.hora_limite
 
     @property
     def desactualizado(self):
-        """Se le pidió otra cantidad u otra fecha de la que hoy tiene la venta."""
+        """Se le pidió otra cantidad, fecha u hora de la que hoy tiene la venta."""
         return self.estado == 'PEDIDO' and (
-            self.cantidad_pedida != self.cantidad or self.fecha_pedida != self.cotizacion.fecha_evento)
+            self.cantidad_pedida != self.cantidad or self.fecha_pedida != self.cotizacion.fecha_evento
+            or self.cambio_la_hora)
 
     def describir(self, cantidad=None):
         """«Taquiza para 80 personas» o «2 × Servicio de mesero»."""

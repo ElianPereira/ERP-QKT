@@ -43,9 +43,9 @@ class Base(TestCase):
         self.renta = Producto.objects.create(nombre='Renta prueba', origen='PROPIO', precio_venta_fijo=D('5000'))
         self.cliente = Cliente.objects.create(nombre='Ana Prueba')
 
-    def venta(self, *lineas, dias=60, estado='CONFIRMADA', personas=80):
+    def venta(self, *lineas, dias=60, estado='CONFIRMADA', personas=80, **campos):
         cot = Cotizacion.objects.create(cliente=self.cliente, nombre_evento='Boda', num_personas=personas,
-                                        fecha_evento=timezone.localdate() + timedelta(days=dias))
+                                        fecha_evento=timezone.localdate() + timedelta(days=dias), **campos)
         for producto, cantidad in lineas:
             ItemCotizacion.objects.create(cotizacion=cot, producto=producto, cantidad=D(cantidad))
         self.estado(cot, estado)

@@ -92,7 +92,7 @@ def sincronizar(cotizacion_pk):
                 campos['cantidad'] = cantidad
             if pedido.estado == 'CANCELADO' and pedido.cancelado_por_venta:
                 campos.update(estado='POR_PEDIR', cancelado_por_venta=False, cantidad_pedida=None,
-                              fecha_pedida=None, pedido_en=None, pedido_por=None)
+                              fecha_pedida=None, hora_pedida=None, pedido_en=None, pedido_por=None)
             _guardar(pedido, campos)
         for producto_id, pedido in actuales.items():
             if producto_id not in requeridos and pedido.estado != 'CANCELADO':
@@ -199,6 +199,8 @@ def describir_cambio(pedido):
         partes[0] += f', ahora {pedido.describir()}'
     if pedido.fecha_pedida != pedido.cotizacion.fecha_evento and pedido.fecha_pedida:
         partes.append(f'era el {pedido.fecha_pedida:%d/%m/%Y}, ahora el {pedido.cotizacion.fecha_evento:%d/%m/%Y}')
+    if pedido.cambio_la_hora:
+        partes.append(f'listo a las {formato_hora_ampm(pedido.hora_pedida)}, ahora a las {formato_hora_ampm(pedido.hora_limite)}')
     return '; '.join(partes)
 
 
@@ -215,7 +217,7 @@ def marcar_pedido(pedido, usuario=None, *, costo=None, avisar_despues=True):
     pedido.proveedor = pedido.proveedor_actual
     pedido.costo_pactado = pedido.costo_actual
     pedido.cantidad_pedida = pedido.cantidad
-    pedido.fecha_pedida = pedido.cotizacion.fecha_evento
+    pedido.fecha_pedida, pedido.hora_pedida = pedido.cotizacion.fecha_evento, pedido.hora_limite
     pedido.estado, pedido.cancelado_por_venta = 'PEDIDO', False
     pedido.pedido_en, pedido.pedido_por, pedido.updated_by = timezone.now(), usuario, usuario
     pedido.save()
@@ -250,7 +252,7 @@ def cambiar_estado(pedido, estado, usuario=None):
     """Por pedir o Cancelado, elegido por una persona (la venta no lo revive)."""
     pedido.estado, pedido.cancelado_por_venta, pedido.updated_by = estado, False, usuario
     if estado == 'POR_PEDIR':
-        pedido.cantidad_pedida = pedido.fecha_pedida = pedido.pedido_en = pedido.pedido_por = None
+        pedido.cantidad_pedida = pedido.fecha_pedida = pedido.hora_pedida = pedido.pedido_en = pedido.pedido_por = None
     pedido.save()
     if _vigente(pedido.cotizacion):
         avisar(pedido.cotizacion)
@@ -266,20 +268,23 @@ def grupo(pedido):
     return juntos if pedido.pk in {p.pk for p in juntos} else [pedido]
 
 
+def a_mas_tardar(hora):
+    return f', listo a más tardar a las {formato_hora_ampm(hora)}' if hora else ''
+
+
 def mensaje_proveedor(pedido):
     """Texto para mandarle al proveedor. Sin datos del cliente ni precios."""
     from comunicacion.services_notificaciones import DOMICILIO_QKT, MAPS_URL_QKT
 
     cot, juntos = pedido.cotizacion, grupo(pedido)
     cambio = any(p.desactualizado for p in juntos)
+    varias = len({p.hora_limite for p in juntos}) > 1
     lineas = ["Hola, te escribo de Quinta Ko'ox Tanil.",
               ('Cambió el pedido. Ahora queda' if cambio else 'Necesito')
               + f" para el {date_format(cot.fecha_evento, 'l j \\d\\e F \\d\\e Y').lower()}:",
-              *(f'- {p.describir()}' for p in juntos)]
-    if cot.hora_inicio:
-        # «p.m.» ya cierra la oración con su punto.
-        fin = f' y termina a las {formato_hora_ampm(cot.hora_fin)}' if cot.hora_fin else ''
-        lineas.append(f'El evento empieza a las {formato_hora_ampm(cot.hora_inicio)}{fin}')
+              *(f'- {p.describir()}{a_mas_tardar(p.hora_limite) if varias else ""}' for p in juntos)]
+    if not varias and juntos[0].hora_limite:
+        lineas.append(a_mas_tardar(juntos[0].hora_limite)[2:].capitalize())
     return '\n'.join([*lineas, f'Lugar: {DOMICILIO_QKT}', MAPS_URL_QKT, '¿Me confirmas?'])
 
 
@@ -348,9 +353,45 @@ def ligar_compras(pedido, compras, usuario=None):
         p.compras.add(*ahora)
         p.updated_by = usuario
         p.save(update_fields=['updated_by', 'updated_at'])
-    if ahora and pedido.proveedor_actual:
-        _dejar_solo(cot, f'pedfactura:{pedido.proveedor_actual.pk}')
+    if ahora:
+        cerrar_falta_factura(pedido)
+        for compra in ahora - antes:
+            _avisar_que_ya_se_paga(pedido, compra)
     return ahora != antes
+
+
+def factura_completa(pedido):
+    """Ya facturó lo acordado. Un anticipo facturado deja pendiente la factura del resto."""
+    ligadas, costo = compras_ligadas(pedido), _costo_grupo(grupo(pedido))
+    if costo is None or not ligadas.exists():
+        return ligadas.exists()
+    return resto_por_facturar(pedido) < costo / 10
+
+
+def resto_por_facturar(pedido):
+    facturado = Gasto.objects.filter(compra__in=compras_ligadas(pedido), evento_relacionado=pedido.cotizacion)
+    costo = _costo_grupo(grupo(pedido))
+    return None if costo is None else costo - sum((g.total_linea for g in facturado), CERO)
+
+
+def _avisar_que_ya_se_paga(pedido, compra, hoy=None):
+    """La factura llegó: se paga en el mismo mes de su fecha, para el cierre del contador."""
+    hoy = hoy or timezone.localdate()
+    fecha, cot = compra.fecha_emision, pedido.cotizacion
+    if not compra.uuid or not fecha or compra.forma_pago != 'CUENTA' or hoy - fecha > timedelta(days=15):
+        return
+    mes, fin = date_format(fecha, 'F').lower(), (fecha.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    vencido = hoy > fin
+    que_hacer = (f'La factura es de {mes} y ese mes ya cerró. Si le pagaste en {mes}, no hagas nada. Si no, pídele que la '
+                 f'cancele y la emita con fecha de este mes.' if vencido else f'Págala a más tardar el {fin:%d/%m/%Y}: la factura es de {mes}.')
+    _registrar(cot, f'pedpago:{cot.pk}:{compra.pk}', f'Ya puedes pagarle a {pedido.proveedor_actual}: {folio(cot)}', [
+        f'Factura por ${compra.total:,.2f} del {fecha:%d/%m/%Y}', que_hacer], urgente=vencido or (fin - hoy).days < 3,
+        boton='Ya le pagué', vence_en=None if vencido else timezone.make_aware(datetime.combine(fin, time(15))))
+
+
+def cerrar_falta_factura(pedido):
+    if pedido.proveedor_actual:
+        _dejar_solo(pedido.cotizacion, f'pedfactura:{pedido.proveedor_actual.pk}')
 
 
 def utilidad_venta(cotizacion):
@@ -424,20 +465,23 @@ def _ligar_facturas_exactas(hoy):
 
 
 def _avisar_sin_factura(hoy):
+    from .services_proveedores_wa import pide_la_factura
+
     avisos = set()
     for pedido in (PedidoProveedor.objects.filter(
-            estado='PEDIDO', producto__costo_con_factura=True, compras__isnull=True,
+            estado='PEDIDO', producto__costo_con_factura=True, sin_factura=False,
             cotizacion__estado__in=ESTADOS_VENTA,
             cotizacion__fecha_evento__range=(hoy - timedelta(days=60), hoy - timedelta(days=DIAS_SIN_FACTURA)))
             .select_related('producto__proveedor', 'proveedor', 'cotizacion')):
         proveedor, cot = pedido.proveedor_actual, pedido.cotizacion
-        if proveedor is None or compras_ligadas(pedido).exists():
+        if proveedor is None or factura_completa(pedido) or pide_la_factura(cot, proveedor, hoy):
             continue
         clave = f'pedfactura:{proveedor.pk}:{cot.pk}:'
         avisos.add(clave)
         _registrar(cot, clave, f'Falta la factura de {proveedor} por {folio(cot)}', [
             *(_linea(p) for p in grupo(pedido)),
-            'Pídesela. Si ya llegó, lígala en Eventos → Pedidos.'], urgente=False)
+            'Pídesela antes de pagarle. Si ya llegó, lígala en Eventos → Pedidos.',
+            'Si no la va a dar, marca «No va a facturar» en el pedido. Puedes reportarlo al SAT.'], urgente=False)
     return len(avisos)
 
 
@@ -452,7 +496,8 @@ def revisar(hoy=None):
     for pk in ventas:
         sincronizar(pk)
     for pendiente in Pendiente.objects.filter(estado='ABIERTO', tipo='PROVEEDOR').exclude(
-            clave_idempotencia__startswith='pedfactura:'):
+            # Facturas, pagos y dudas del proveedor siguen vivos después del evento.
+            clave_idempotencia__regex=r'^(pedfactura|pedpago):|^provkooxi:.*:(sinfactura|pago|duda):'):
         if pendiente.objeto is None or not _vigente(pendiente.objeto):
             descartar(pendiente)
     return {'ventas': len(ventas), 'facturas': _ligar_facturas_exactas(hoy), 'sin_factura': _avisar_sin_factura(hoy)}
