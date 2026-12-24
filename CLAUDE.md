@@ -305,6 +305,14 @@ salvo que queden obsoletas.
   `reportes/test_generador.py`). Cartera pedía `view_cotizacion` en pantalla y `view_pago` en la vista; ya coinciden. «Unidad» solo sale si hay
   más de una activa.
 
+- 2026-12-24 — **Kooxi cotiza productos adicionales** (repaso costo-precio-venta, fase 4, Issue #587; sin migración, sin zonas restringidas).
+  Herramienta `ver_extras` y parámetro `extras_ids` en `cotizar_estimado` y `crear_cotizacion`. **Fuente única de qué se ofrece y qué se combina**:
+  `comercial/services_extras.py` (`extras_disponibles`, que también usa `api_productos_cotizador`, y `revisar_extras`: no incluido en el paquete,
+  un solo producto por grupo de exclusión, licor base y refrescos). El total sigue saliendo de `estimar_total`; la cantidad, de
+  `Producto.cantidad_para` (otra cantidad = pasa a una persona). Sin precio, no se ofrece. **La web solo advierte** cuando faltan licor o refrescos y
+  deja enviar; Kooxi sí lo exige. No edita cotizaciones: sin pagos hace una nueva; con pagos, pasa a una persona. Evals `extras_*` sin correr
+  contra el modelo real.
+
 - 2026-12-23 — **Pedidos a proveedor y utilidad real de cada venta** (repaso costo-precio-venta, fase 3, Issue #587; sin zonas restringidas; migraciones
   `comercial.0146`, tabla nueva, y `comunicacion.0024`, solo choices). `PedidoProveedor` («Pedidos», uno por venta y producto SUBCONTRATADO,
   también dentro de un paquete) nace al quedar CONFIRMADA; `services_pedidos.sincronizar` lo deja igual a la venta (señales de cotización y

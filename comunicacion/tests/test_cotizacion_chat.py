@@ -93,6 +93,25 @@ class CotizacionEnElChatTest(TestCase):
         self.conv.refresh_from_db()
         self.assertEqual(self.conv.cliente_id, cot.cliente_id)
 
+    def test_crea_la_cotizacion_con_sus_adicionales(self):
+        brincolin = Producto.objects.create(
+            nombre='Brincolín', precio_venta_fijo=Decimal('862.068966'), visible_cotizador=True,
+            cotizador_pasadia=True, grupo_cotizador='EXTRAS')
+        self._aceptar()
+        with self._sin_red():
+            r, error = _ejecutar(self.conv, **self.datos, extras_ids=[brincolin.id])
+        self.assertFalse(error, r)
+        self.assertEqual(r['total'], '$3,000.00')
+        self.assertIn('Brincolín', r['conceptos'])
+        self.assertEqual(Cotizacion.objects.get().items.filter(producto=brincolin).count(), 1)
+
+    def test_un_adicional_invalido_no_crea_nada(self):
+        self._aceptar()
+        with patch.object(herramientas_agente, 'crear_cotizacion_solicitud') as crear:
+            _, error = _ejecutar(self.conv, **self.datos, extras_ids=[999999])
+        self.assertTrue(error)
+        crear.assert_not_called()
+
     def test_un_solo_mensaje_por_whatsapp_con_el_enlace_al_final(self):
         self._aceptar()
         with patch('comunicacion.services_notificaciones.enviar_whatsapp') as aviso, \

@@ -11,6 +11,7 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 - Contesta dudas de servicios, precios, horarios, ubicación y formas de pago.
 - Manda el catálogo de Eventos o de Pasadía (la página y el PDF) cuando el cliente lo pide.
 - Revisa si una fecha está libre y arma cotizaciones.
+- Cotiza **productos adicionales** (mobiliario, alimentos, bebidas, servicios y extras), con los mismos precios y reglas que la página web. Ofrece solo lo que está marcado *Mostrar en cotizador web* y tiene precio.
 - Agenda visitas **solo en los horarios que están abiertos** en el sistema. Una visita agendada por Kooxi nace *por confirmar*: nunca queda confirmada sin una persona.
 - Le dice al cliente su saldo, su fecha límite y cómo pagar.
 - Cuando un cliente escribe "ya llegué" o "voy en camino", avisa al encargado.
@@ -20,6 +21,8 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 - No cancela, no da reembolsos y no cambia precios ni fechas.
 - No confirma visitas ni cotizaciones del mismo día: las pasa a una persona.
 - No da datos de otros clientes ni información interna.
+- No cambia la cantidad de un adicional (se calcula con las personas) ni cotiza algo que no está en el catálogo: lo pasa a una persona.
+- No modifica una cotización que ya tiene pagos. Si todavía no se paga nada, prepara una nueva con todo lo que el cliente quiere.
 
 ### Cuándo pasa el chat a una persona
 
