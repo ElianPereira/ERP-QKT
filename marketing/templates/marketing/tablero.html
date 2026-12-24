@@ -2,200 +2,151 @@
 {% load qkt_documentos %}
 
 {% block content %}
-<div class="qkt-pagina qkt-pagina--ancha">
-    <div class="qkt-pagina__cabecera">
-        <h1 class="qkt-pagina__titulo"><i class="fas fa-chart-pie" aria-hidden="true"></i> Marketing · últimos {{ d.parametros.ventana_dias }} días</h1>
-        <div class="qkt-botonera">
-            <a class="qkt-btn qkt-btn--secundario" href="{% url 'admin:marketing_lead_changelist' %}"><i class="fas fa-funnel-dollar" aria-hidden="true"></i> Prospectos</a>
-            <a class="qkt-btn qkt-btn--secundario" href="{% url 'admin:marketing_parametromarketing_changelist' %}"><i class="fas fa-sliders-h" aria-hidden="true"></i> Supuestos</a>
+<div class="qkt-pagina qkt-pagina--ancha qkt-mkt">
+    <div class="qkt-pagina__cabecera qkt-pagina__cabecera--acciones">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-chart-pie" aria-hidden="true"></i> Marketing</h1>
+        <nav class="qkt-mkt__periodos" aria-label="Periodo">
+            {% for n in periodos %}<a class="qkt-btn qkt-btn--sm {% if n == d.dias %}qkt-btn--primario{% else %}qkt-btn--secundario{% endif %}" href="?dias={{ n }}"{% if n == d.dias %} aria-current="true"{% endif %}>{{ n }} días</a>
+            {% endfor %}
+        </nav>
+        <div class="qkt-mkt__enlaces">
+            <a class="qkt-btn qkt-btn--secundario qkt-btn--sm" href="{% url 'admin:marketing_lead_changelist' %}"><i class="fas fa-funnel-dollar" aria-hidden="true"></i> Prospectos</a>
+            <a class="qkt-btn qkt-btn--secundario qkt-btn--sm" href="{% url 'admin:marketing_parametromarketing_changelist' %}"><i class="fas fa-sliders-h" aria-hidden="true"></i> Supuestos</a>
         </div>
     </div>
 
     {% if not total.suficiente %}
-    <div class="qkt-aviso qkt-aviso--info">
-        <span class="qkt-aviso__titulo">Muestra pequeña</span>
-        Hay {{ total.prospectos }} prospecto{{ total.prospectos|pluralize }} y se piden {{ d.ventana.minimo }}: las razones aparecen como «—» hasta que haya más datos.
-    </div>
+    <p class="qkt-aviso qkt-aviso--info">Muestra pequeña: hay {{ total.prospectos }} prospecto{{ total.prospectos|pluralize }} y se piden {{ d.ventana.minimo }}. Las razones salen como «—» hasta que haya más datos.</p>
     {% endif %}
 
     <div class="qkt-kpis">
         <div class="qkt-kpi"><div class="qkt-kpi__label">Gasto en pauta</div><div class="qkt-kpi__valor">{{ total.gasto|moneda }}</div><div class="qkt-kpi__sub">Sin IVA</div></div>
-        <div class="qkt-kpi"><div class="qkt-kpi__label">Costo de ventas</div><div class="qkt-kpi__valor">{{ d.ventana.costo_ventas|moneda }}</div><div class="qkt-kpi__sub">Comisiones devengadas; no entra al CAC de la pauta</div></div>
-        <div class="qkt-kpi"><div class="qkt-kpi__label">Prospectos</div><div class="qkt-kpi__valor">{{ total.prospectos }}</div><div class="qkt-kpi__sub">{{ total.cotizaciones }} con cotización · {{ total.ganados }} ganado{{ total.ganados|pluralize }}</div></div>
-        <div class="qkt-kpi"><div class="qkt-kpi__label">CAC</div><div class="qkt-kpi__valor" title="{{ total.motivos.cac }}">{% if total.cac is None %}—{% else %}{{ total.cac|moneda }}{% endif %}</div><div class="qkt-kpi__sub">{% if total.cac is None %}{{ total.motivos.cac }}{% else %}Gasto por venta ganada{% endif %}</div></div>
-        <div class="qkt-kpi{% if total.roas_cobrado is not None %} qkt-kpi--{% if total.roas_cobrado >= 1 %}exito{% else %}alerta{% endif %}{% endif %}"><div class="qkt-kpi__label">ROAS cobrado</div><div class="qkt-kpi__valor" title="{{ total.motivos.roas_cobrado }}">{% if total.roas_cobrado is None %}—{% else %}{{ total.roas_cobrado }}×{% endif %}</div><div class="qkt-kpi__sub">{% if total.roas_cobrado is None %}{{ total.motivos.roas_cobrado }}{% else %}Cobrado {{ total.cobrado|moneda }} sin IVA{% endif %}</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">Prospectos</div><div class="qkt-kpi__valor">{{ total.prospectos }}</div><div class="qkt-kpi__sub">{{ total.cotizaciones }} cotizaron · {{ total.ganados }} ganado{{ total.ganados|pluralize }}</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">CAC</div><div class="qkt-kpi__valor">{% if total.cac is None %}—{% else %}{{ total.cac|moneda }}{% endif %}</div><div class="qkt-kpi__sub">{{ total.motivos.cac|default:"Gasto por venta ganada" }}</div></div>
+        <div class="qkt-kpi{% if total.roas_cobrado is not None %} qkt-kpi--{% if total.roas_cobrado >= 1 %}exito{% else %}alerta{% endif %}{% endif %}"><div class="qkt-kpi__label">ROAS cobrado</div><div class="qkt-kpi__valor">{% if total.roas_cobrado is None %}—{% else %}{{ total.roas_cobrado }}×{% endif %}</div><div class="qkt-kpi__sub">{% if total.roas_cobrado is None %}{{ total.motivos.roas_cobrado }}{% else %}Cobrado {{ total.cobrado|moneda }}{% endif %}</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">Costo de ventas</div><div class="qkt-kpi__valor">{{ d.ventana.costo_ventas|moneda }}</div><div class="qkt-kpi__sub">No entra al CAC</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">Anticipos esperados</div><div class="qkt-kpi__valor">{{ pronostico.total.esperado|moneda }}</div><div class="qkt-kpi__sub">{{ pronostico.total.cotizaciones }} cotizaci{{ pronostico.total.cotizaciones|pluralize:"ón,ones" }} viva{{ pronostico.total.cotizaciones|pluralize }}</div></div>
     </div>
 
-    <div class="qkt-panel" id="decisiones">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-lightbulb" aria-hidden="true"></i> Decisiones</h2></div>
-        {% if aprobadas %}
-        {% if modo_simulacion %}
-        <div class="qkt-panel__cuerpo"><div class="qkt-aviso qkt-aviso--info">Modo simulación: las acciones solo se registran en la bitácora y no se envía nada a Meta. Se activan con ERP_MARKETING_ACCIONES_ACTIVAS.</div></div>
-        {% else %}
-        <div class="qkt-panel__cuerpo"><div class="qkt-aviso qkt-aviso--alerta">Modo real: ejecutar cambia campañas y anuncios en Meta (máximo 20 % por acción).</div></div>
-        {% endif %}
+    <section class="qkt-panel" id="decisiones">
+        <div class="qkt-panel__cab">
+            <h2 class="qkt-panel__titulo"><i class="fas fa-lightbulb" aria-hidden="true"></i> Decisiones</h2>
+            {% if aprobadas %}{% if modo_simulacion %}<span class="qkt-badge qkt-badge--info" title="Se activan con ERP_MARKETING_ACCIONES_ACTIVAS">Modo simulación: no se envía nada a Meta</span>{% else %}<span class="qkt-badge qkt-badge--alerta">Modo real: ejecutar cambia Meta (máximo 20 % por acción)</span>{% endif %}{% endif %}
+        </div>
         {% for ap in aprobadas %}
-        <div class="qkt-panel__cuerpo">
-            <p><strong>{{ ap.decision.titulo }}</strong> <span class="qkt-badge qkt-badge--exito">Aprobada</span></p>
-            {% for linea in ap.lineas %}<p class="qkt-kpi__sub">{{ linea }}</p>{% endfor %}
-            <div class="qkt-botonera">
+        <div class="qkt-decision">
+            <div class="qkt-decision__texto">
+                <strong>{{ ap.decision.titulo }}</strong>
+                {% for linea in ap.lineas %}<span class="qkt-sub">{{ linea }}</span>{% endfor %}
+            </div>
+            <span class="qkt-badge qkt-badge--exito">Aprobada</span>
+            <div class="qkt-decision__botones">
                 <form method="post" action="{% url 'marketing:ejecutar' ap.decision.pk %}">{% csrf_token %}
                     <button type="submit" class="qkt-btn qkt-btn--primario qkt-btn--sm" data-qkt-confirmar="{% if modo_simulacion %}Se simulará (no se envía nada a Meta):{% else %}Se cambiará en Meta:{% endif %}{% for linea in ap.lineas %} {{ linea }}.{% endfor %} ¿Continuar?"><i class="fas fa-bolt" aria-hidden="true"></i> {% if modo_simulacion %}Simular{% else %}Ejecutar en Meta{% endif %}</button>
                 </form>
             </div>
         </div>
         {% endfor %}
-        {% endif %}
         {% for dec in decisiones %}
-        <div class="qkt-panel__cuerpo">
-            <p><strong>{{ dec.titulo }}</strong>
-                {% if dec.estado == 'POSPUESTA' %}<span class="qkt-badge qkt-badge--alerta">Pospuesta</span>{% endif %}
-                <span class="qkt-badge qkt-badge--neutro">{{ dec.get_tipo_accion_display }}</span></p>
-            {% if dec.hallazgo %}<p class="qkt-kpi__sub">{{ dec.hallazgo.detalle|linebreaksbr }}</p>{% endif %}
-            <p class="qkt-kpi__sub">Expira el {{ dec.expira_en|date:"d/m/Y" }}. Aprobar deja constancia; después aparece el botón para ejecutarla.</p>
-            <div class="qkt-botonera">
+        <div class="qkt-decision">
+            <details class="qkt-decision__texto">
+                <summary><strong>{{ dec.titulo }}</strong></summary>
+                {% if dec.hallazgo.detalle %}<span class="qkt-sub">{{ dec.hallazgo.detalle|linebreaksbr }}</span>{% endif %}
+                <span class="qkt-sub">{{ dec.get_tipo_accion_display }}. Expira el {{ dec.expira_en|date:"d/m/Y" }}. Aprobar deja constancia; después aparece el botón para ejecutarla.</span>
+            </details>
+            {% if dec.estado == 'POSPUESTA' %}<span class="qkt-badge qkt-badge--alerta">Pospuesta</span>{% else %}<span class="qkt-badge qkt-badge--neutro">Vence {{ dec.expira_en|date:"d/m" }}</span>{% endif %}
+            <div class="qkt-decision__botones">
                 <form method="post" action="{% url 'marketing:decidir' dec.pk 'aprobar' %}">{% csrf_token %}
                     <button type="submit" class="qkt-btn qkt-btn--primario qkt-btn--sm" data-qkt-confirmar="Se aprobará esta recomendación. Aprobar no cambia nada en Meta: la ejecución es un paso aparte. ¿Continuar?"><i class="fas fa-check" aria-hidden="true"></i> Aprobar</button>
                 </form>
                 <form method="post" action="{% url 'marketing:decidir' dec.pk 'posponer' %}">{% csrf_token %}
-                    <button type="submit" class="qkt-btn qkt-btn--secundario qkt-btn--sm"><i class="fas fa-clock" aria-hidden="true"></i> Posponer</button>
+                    <button type="submit" class="qkt-btn qkt-btn--secundario qkt-btn--sm" title="Vuelve en 7 días">Posponer</button>
                 </form>
                 <form method="post" action="{% url 'marketing:decidir' dec.pk 'rechazar' %}">{% csrf_token %}
-                    <button type="submit" class="qkt-btn qkt-btn--peligro qkt-btn--sm"><i class="fas fa-times" aria-hidden="true"></i> Rechazar</button>
+                    <button type="submit" class="qkt-btn qkt-btn--peligro qkt-btn--sm">Rechazar</button>
                 </form>
             </div>
         </div>
         {% empty %}
-        <div class="qkt-panel__cuerpo"><span class="qkt-kpi__sub">No hay decisiones pendientes. Las reglas corren cada mañana y solo proponen con datos suficientes.</span></div>
+        {% if not aprobadas %}<p class="qkt-decision qkt-sub">Nada pendiente. Las reglas corren cada mañana y solo proponen con datos suficientes.</p>{% endif %}
         {% endfor %}
         {% if decisiones_recientes %}
-        <div class="qkt-panel__cuerpo--tabla">
-            <table class="qkt-tabla">
-                <thead><tr><th>Recientes</th><th>Estado</th><th class="qkt-der">Decidida</th></tr></thead>
-                <tbody>
-                {% for dec in decisiones_recientes %}
-                    <tr><td>{{ dec.titulo }}</td><td>{{ dec.get_estado_display }}</td><td class="qkt-der">{{ dec.decidido_en|date:"d/m/Y"|default:"—" }}</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        <details class="qkt-decision qkt-decision--recientes">
+            <summary>Decisiones recientes</summary>
+            <ul>{% for dec in decisiones_recientes %}<li>{{ dec.titulo }} · {{ dec.get_estado_display }}{% if dec.decidido_en %} el {{ dec.decidido_en|date:"d/m/Y" }}{% endif %}</li>{% endfor %}</ul>
+        </details>
         {% endif %}
-    </div>
+    </section>
 
-    <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-traffic-light" aria-hidden="true"></i> Por servicio</h2></div>
+    <section class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-table" aria-hidden="true"></i> Rendimiento de la pauta</h2><span class="qkt-sub">Del {{ d.ventana.desde|date:"d/m/Y" }} al {{ d.ventana.hasta|date:"d/m/Y" }}, sin IVA</span></div>
         <div class="qkt-panel__cuerpo--tabla">
-            <table class="qkt-tabla">
-                <thead><tr><th>Servicio</th><th>Estado</th><th class="qkt-der">Gasto</th><th class="qkt-der">Prospectos</th><th class="qkt-der">Cierre</th><th class="qkt-der">CAC</th><th class="qkt-der">Tope de CAC</th><th class="qkt-der">ROAS cobrado</th><th class="qkt-der">ROAS contratado</th></tr></thead>
+            <table class="qkt-tabla qkt-tabla--compacta">
+                <thead><tr><th scope="col"><span class="sr-only">Grupo</span></th><th scope="col" class="qkt-der">Gasto</th><th scope="col" class="qkt-der">Prospectos</th><th scope="col" class="qkt-der" title="Costo por prospecto">CPL</th><th scope="col" class="qkt-der">Cotizaron</th><th scope="col" class="qkt-der" title="Gasto entre prospectos con cotización">Costo c/u</th><th scope="col" class="qkt-der">Ganados</th><th scope="col" class="qkt-der">Cierre</th><th scope="col" class="qkt-der" title="Gasto por venta ganada">CAC</th><th scope="col" class="qkt-der" title="Cobrado entre gasto">ROAS cobrado</th><th scope="col" class="qkt-der" title="Contratado entre gasto">ROAS contratado</th></tr></thead>
+                {% for grupo in grupos %}
                 <tbody>
-                {% for g in servicios %}
-                    <tr><th>{{ g.nombre }}</th>
-                        <td>{% if g.semaforo == 'exito' %}<span class="qkt-badge qkt-badge--exito">Dentro del tope</span>{% elif g.semaforo == 'alerta' %}<span class="qkt-badge qkt-badge--alerta">Revisar</span>{% elif g.semaforo == 'error' %}<span class="qkt-badge qkt-badge--error">Sobre el tope</span>{% else %}<span class="qkt-badge qkt-badge--neutro">Sin datos</span>{% endif %}</td>
-                        <td class="qkt-der qkt-num">{{ g.gasto|moneda }}</td>
-                        <td class="qkt-der qkt-num">{{ g.prospectos }}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.tasa_cierre }}">{% if g.tasa_cierre is None %}—{% else %}{{ g.tasa_cierre }} %{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.cac }}">{% if g.cac is None %}—{% else %}{{ g.cac|moneda }}{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.tope_motivo }}">{% if g.cac_tope is None %}—{% else %}{{ g.cac_tope|moneda }}{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_cobrado }}">{% if g.roas_cobrado is None %}—{% else %}{{ g.roas_cobrado }}×{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_contratado }}">{% if g.roas_contratado is None %}—{% else %}{{ g.roas_contratado }}×{% endif %}</td></tr>
-                {% empty %}
-                    <tr class="qkt-tabla__vacio"><td colspan="9">Aún no hay campañas con servicio asignado. Marca el servicio de cada una en Campañas.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        <div class="qkt-panel__cuerpo"><span class="qkt-kpi__sub">El tope sale del margen de contribución de Indicadores × {{ d.parametros.pct_reinversion }} % de reinversión, o del tope manual.</span></div>
-    </div>
-
-    <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-ad" aria-hidden="true"></i> Por plataforma</h2></div>
-        <div class="qkt-panel__cuerpo--tabla">
-            <table class="qkt-tabla">
-                <thead><tr><th>Plataforma</th><th class="qkt-der">Gasto</th><th class="qkt-der">Prospectos</th><th class="qkt-der">CPL</th><th class="qkt-der">Ganados</th><th class="qkt-der">CAC</th><th class="qkt-der">ROAS cobrado</th></tr></thead>
-                <tbody>
-                {% for g in plataformas %}
-                    <tr><th>{{ g.nombre }}</th>
+                    <tr class="qkt-tabla__grupo"><th colspan="11" scope="rowgroup"><span>{{ grupo.titulo }}</span> <button type="button" class="qkt-ayuda" data-qkt-ayuda="{{ grupo.ayuda }}" aria-label="Ayuda: {{ grupo.titulo }}" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th></tr>
+                    {% for g in grupo.filas %}
+                    <tr><th scope="row"><span class="qkt-mkt__nombre">{{ g.nombre }}</span>
+                            {% if grupo.es_campana %}<span class="qkt-sub">{{ g.plataforma }}</span>{% endif %}
+                            {% if grupo.es_servicio %}{% if g.semaforo == 'exito' %}<span class="qkt-badge qkt-badge--exito">{% if g.cac_tope is None %}Se recupera{% else %}Dentro del tope{% endif %}</span>{% elif g.semaforo == 'alerta' %}<span class="qkt-badge qkt-badge--alerta">Revisar</span>{% elif g.semaforo == 'error' %}<span class="qkt-badge qkt-badge--error">Sobre el tope</span>{% else %}<span class="qkt-badge qkt-badge--neutro">Sin datos</span>{% endif %}{% endif %}</th>
                         <td class="qkt-der qkt-num">{{ g.gasto|moneda }}</td>
                         <td class="qkt-der qkt-num">{{ g.prospectos }}</td>
                         <td class="qkt-der qkt-num" title="{{ g.motivos.cpl }}">{% if g.cpl is None %}—{% else %}{{ g.cpl|moneda }}{% endif %}</td>
-                        <td class="qkt-der qkt-num">{{ g.ganados }}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.cac }}">{% if g.cac is None %}—{% else %}{{ g.cac|moneda }}{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_cobrado }}">{% if g.roas_cobrado is None %}—{% else %}{{ g.roas_cobrado }}×{% endif %}</td></tr>
-                {% empty %}
-                    <tr class="qkt-tabla__vacio"><td colspan="7">Sin pauta en el periodo.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        <div class="qkt-panel__cuerpo"><span class="qkt-kpi__sub">Los prospectos de Google se cuentan por su fuente (anuncio de Google): el clic no dice qué anuncio fue.</span></div>
-    </div>
-
-    <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-bullseye" aria-hidden="true"></i> Por campaña</h2></div>
-        <div class="qkt-panel__cuerpo--tabla">
-            <table class="qkt-tabla">
-                <thead><tr><th>Campaña</th><th>Plataforma</th><th class="qkt-der">Gasto</th><th class="qkt-der">Prospectos</th><th class="qkt-der">CPL</th><th class="qkt-der">Costo por cotización</th><th class="qkt-der">Ganados</th><th class="qkt-der">CAC</th><th class="qkt-der">ROAS cobrado</th></tr></thead>
-                <tbody>
-                {% for g in campanas %}
-                    <tr><th>{{ g.nombre }}</th>
-                        <td>{{ g.plataforma }}</td>
-                        <td class="qkt-der qkt-num">{{ g.gasto|moneda }}</td>
-                        <td class="qkt-der qkt-num">{{ g.prospectos }}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.cpl }}">{% if g.cpl is None %}—{% else %}{{ g.cpl|moneda }}{% endif %}</td>
+                        <td class="qkt-der qkt-num">{{ g.cotizaciones }}</td>
                         <td class="qkt-der qkt-num" title="{{ g.motivos.costo_cotizacion }}">{% if g.costo_cotizacion is None %}—{% else %}{{ g.costo_cotizacion|moneda }}{% endif %}</td>
                         <td class="qkt-der qkt-num">{{ g.ganados }}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.cac }}">{% if g.cac is None %}—{% else %}{{ g.cac|moneda }}{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_cobrado }}">{% if g.roas_cobrado is None %}—{% else %}{{ g.roas_cobrado }}×{% endif %}</td></tr>
-                {% empty %}
-                    <tr class="qkt-tabla__vacio"><td colspan="9">Sin campañas en el periodo.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-layer-group" aria-hidden="true"></i> Cohortes por mes de primer contacto</h2></div>
-        <div class="qkt-panel__cuerpo--tabla">
-            <table class="qkt-tabla">
-                <thead><tr><th>Mes</th><th>Madurez</th><th class="qkt-der">Gasto</th><th class="qkt-der">Prospectos</th><th class="qkt-der">Ganados</th><th class="qkt-der">Cierre</th><th class="qkt-der">CAC</th><th class="qkt-der">Cobrado</th><th class="qkt-der">ROAS cobrado</th></tr></thead>
-                <tbody>
-                {% for c in cohortes %}{% with g=c.total %}
-                    <tr><th>{{ c.etiqueta }}</th>
-                        <td>{% if c.madura %}<span class="qkt-badge qkt-badge--exito">Madura</span>{% else %}<span class="qkt-badge qkt-badge--alerta">En maduración</span>{% endif %}</td>
-                        <td class="qkt-der qkt-num">{{ g.gasto|moneda }}</td>
-                        <td class="qkt-der qkt-num">{{ g.prospectos }}</td>
-                        <td class="qkt-der qkt-num">{{ g.ganados }}</td>
                         <td class="qkt-der qkt-num" title="{{ g.motivos.tasa_cierre }}">{% if g.tasa_cierre is None %}—{% else %}{{ g.tasa_cierre }} %{% endif %}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.cac }}">{% if g.cac is None %}—{% else %}{{ g.cac|moneda }}{% endif %}</td>
-                        <td class="qkt-der qkt-num">{{ g.cobrado|moneda }}</td>
-                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_cobrado }}">{% if g.roas_cobrado is None %}—{% else %}{{ g.roas_cobrado }}×{% endif %}</td></tr>
-                {% endwith %}{% endfor %}
+                        <td class="qkt-der qkt-num" title="{{ g.motivos.cac }}">{% if g.cac is None %}—{% else %}{{ g.cac|moneda }}{% endif %}{% if grupo.es_servicio %}<span class="qkt-sub" title="{{ g.tope_motivo }}">{% if g.cac_tope is None %}sin tope{% else %}tope {{ g.cac_tope|moneda }}{% endif %}</span>{% endif %}</td>
+                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_cobrado }}">{% if g.roas_cobrado is None %}—{% else %}{{ g.roas_cobrado }}×{% endif %}</td>
+                        <td class="qkt-der qkt-num" title="{{ g.motivos.roas_contratado }}">{% if g.roas_contratado is None %}—{% else %}{{ g.roas_contratado }}×{% endif %}</td></tr>
+                    {% empty %}
+                    <tr><td colspan="11" class="qkt-sub">{{ grupo.vacio }}</td></tr>
+                    {% endfor %}
                 </tbody>
-            </table>
-        </div>
-        <div class="qkt-panel__cuerpo"><span class="qkt-kpi__sub">Una cohorte madura cuando pasó el ciclo de venta (evento {{ d.ciclos.EVENTO }} días, pasadía {{ d.ciclos.PASADIA }}) desde que terminó su mes. Antes, su cierre y su ROAS todavía suben.</span></div>
-    </div>
-
-    <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Anticipos esperados</h2></div>
-        <div class="qkt-kpis">
-            <div class="qkt-kpi qkt-kpi--info"><div class="qkt-kpi__label">Anticipos esperados</div><div class="qkt-kpi__valor">{{ pronostico.total.esperado|moneda }}</div><div class="qkt-kpi__sub">{{ pronostico.total.cotizaciones }} cotización{{ pronostico.total.cotizaciones|pluralize:"es" }} viva{{ pronostico.total.cotizaciones|pluralize }}</div></div>
-            <div class="qkt-kpi"><div class="qkt-kpi__label">Valor cotizado</div><div class="qkt-kpi__valor">{{ pronostico.total.valor|moneda }}</div><div class="qkt-kpi__sub">Sin IVA</div></div>
-        </div>
-        <div class="qkt-panel__cuerpo--tabla">
-            <table class="qkt-tabla">
-                <thead><tr><th>Servicio</th><th class="qkt-der">Cotizaciones</th><th class="qkt-der">Valor</th><th class="qkt-der">Anticipo esperado</th></tr></thead>
-                <tbody>
-                {% for t, f in pronostico.por_servicio.items %}
-                    <tr><th>{{ f.nombre }}</th><td class="qkt-der qkt-num">{{ f.cotizaciones }}</td><td class="qkt-der qkt-num">{{ f.valor|moneda }}</td><td class="qkt-der qkt-num">{{ f.esperado|moneda }}</td></tr>
-                {% empty %}
-                    <tr class="qkt-tabla__vacio"><td colspan="4">No hay cotizaciones vivas ligadas a prospectos abiertos.</td></tr>
                 {% endfor %}
-                </tbody>
             </table>
         </div>
-        <div class="qkt-panel__cuerpo"><span class="qkt-kpi__sub">Probabilidad de la etapa × valor de la cotización × porcentaje de anticipo que la confirma. Las probabilidades son un supuesto editable en Supuestos.</span></div>
+    </section>
+
+    <div class="qkt-tablero qkt-mkt__pie">
+        <section class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-layer-group" aria-hidden="true"></i> Por mes de primer contacto <button type="button" class="qkt-ayuda" data-qkt-ayuda="Un mes madura cuando pasó el ciclo de venta (evento {{ d.ciclos.EVENTO }} días, pasadía {{ d.ciclos.PASADIA }}) desde que terminó. Antes, su cierre y su ROAS todavía suben." aria-label="Ayuda: Por mes de primer contacto" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></h2><span class="qkt-sub">Últimos 6 meses</span></div>
+            <div class="qkt-panel__cuerpo--tabla">
+                <table class="qkt-tabla qkt-tabla--compacta">
+                    <thead><tr><th scope="col">Mes</th><th scope="col" class="qkt-der">Gasto</th><th scope="col" class="qkt-der">Prospectos</th><th scope="col" class="qkt-der">Ganados</th><th scope="col" class="qkt-der">Cierre</th><th scope="col" class="qkt-der">CAC</th><th scope="col" class="qkt-der">Cobrado</th><th scope="col" class="qkt-der">ROAS cobrado</th></tr></thead>
+                    <tbody>
+                    {% for c in cohortes %}{% with g=c.total %}
+                        <tr><th scope="row">{{ c.etiqueta }} {% if not c.madura %}<span class="qkt-sub qkt-mkt__madurando">madurando</span>{% endif %}</th>
+                            <td class="qkt-der qkt-num">{{ g.gasto|moneda }}</td>
+                            <td class="qkt-der qkt-num">{{ g.prospectos }}</td>
+                            <td class="qkt-der qkt-num">{{ g.ganados }}</td>
+                            <td class="qkt-der qkt-num" title="{{ g.motivos.tasa_cierre }}">{% if g.tasa_cierre is None %}—{% else %}{{ g.tasa_cierre }} %{% endif %}</td>
+                            <td class="qkt-der qkt-num" title="{{ g.motivos.cac }}">{% if g.cac is None %}—{% else %}{{ g.cac|moneda }}{% endif %}</td>
+                            <td class="qkt-der qkt-num">{{ g.cobrado|moneda }}</td>
+                            <td class="qkt-der qkt-num" title="{{ g.motivos.roas_cobrado }}">{% if g.roas_cobrado is None %}—{% else %}{{ g.roas_cobrado }}×{% endif %}</td></tr>
+                    {% endwith %}{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo"><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Anticipos esperados <button type="button" class="qkt-ayuda" data-qkt-ayuda="Probabilidad de la etapa × valor de la cotización × porcentaje de anticipo que la confirma. Las probabilidades se editan en Supuestos." aria-label="Ayuda: Anticipos esperados" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></h2></div>
+            <div class="qkt-panel__cuerpo--tabla">
+                <table class="qkt-tabla qkt-tabla--compacta">
+                    <thead><tr><th scope="col">Servicio</th><th scope="col" class="qkt-der">Cotizado, sin IVA</th><th scope="col" class="qkt-der">Esperado</th></tr></thead>
+                    <tbody>
+                    {% for t, f in pronostico.por_servicio.items %}
+                        <tr><th scope="row">{{ f.nombre }} ({{ f.cotizaciones }})</th><td class="qkt-der qkt-num">{{ f.valor|moneda }}</td><td class="qkt-der qkt-num">{{ f.esperado|moneda }}</td></tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="qkt-sub">No hay cotizaciones vivas ligadas a prospectos abiertos.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                    {% if pronostico.por_servicio %}<tfoot><tr><th scope="row">Total ({{ pronostico.total.cotizaciones }})</th><td class="qkt-der qkt-num">{{ pronostico.total.valor|moneda }}</td><td class="qkt-der qkt-num">{{ pronostico.total.esperado|moneda }}</td></tr></tfoot>{% endif %}
+                </table>
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

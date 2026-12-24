@@ -269,16 +269,21 @@ def cohortes(hoy: Optional[date] = None, meses: int = 6, parametros: Optional[Pa
     return filas
 
 
-def resumen(hoy: Optional[date] = None, parametros: Optional[ParametroMarketing] = None) -> Dict:
-    """Todo lo que muestra la pantalla: ventana reciente con semáforo por servicio, cohortes y pronóstico."""
+def resumen(hoy: Optional[date] = None, parametros: Optional[ParametroMarketing] = None,
+            dias: Optional[int] = None) -> Dict:
+    """Todo lo que muestra la pantalla: ventana reciente con semáforo por servicio, cohortes y pronóstico.
+
+    `dias` cambia solo la ventana de esta lectura (por defecto, la de Supuestos); nada se guarda."""
     hoy = hoy or timezone.localdate()
     p = parametros or ParametroMarketing.vigente()
-    datos = calcular(hoy - timedelta(days=p.ventana_dias - 1), hoy, parametros=p)
+    dias = dias or p.ventana_dias
+    datos = calcular(hoy - timedelta(days=dias - 1), hoy, parametros=p)
     topes = topes_cac(hoy, p)
     for tipo, grupo in datos['por_servicio'].items():
         motivo = 'Servicio que ya no se vende' if tipo else 'Sin servicio asignado'
         t = topes.get(tipo, {'margen': None, 'tope': None, 'fuente': '', 'motivo': motivo})
         grupo['cac_tope'], grupo['margen'], grupo['tope_motivo'] = t['tope'], t['margen'], t['motivo']
         grupo['semaforo'] = semaforo(grupo['cac'], t['tope'], grupo['roas_cobrado'])
-    return {'hoy': hoy, 'parametros': p, 'ventana': datos, 'topes': topes, 'cohortes': cohortes(hoy, parametros=p),
-            'pronostico': pronostico_anticipos(p), 'ciclos': {t: p.ciclo_de(t) for t in TIPOS_VENTA}}
+    return {'hoy': hoy, 'dias': dias, 'parametros': p, 'ventana': datos, 'topes': topes,
+            'cohortes': cohortes(hoy, parametros=p), 'pronostico': pronostico_anticipos(p),
+            'ciclos': {t: p.ciclo_de(t) for t in TIPOS_VENTA}}
