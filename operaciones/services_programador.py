@@ -113,12 +113,21 @@ def correr_vuelta(ahora=None, solo: Optional[str] = None, simular: bool = False)
     return resultados
 
 
+def _no_estaba_agendada(tarea, ranura) -> bool:
+    """Una ranura sin fila aunque hubo vueltas dentro de su tolerancia: toda
+    vuelta reserva cada tarea de la tabla, así que esta tarea se publicó o cambió
+    de horario después. Si no hubo ninguna vuelta, el programador estuvo caído."""
+    return EjecucionCron.objects.filter(
+        inicio__gte=ranura, inicio__lte=ranura + tarea.tolerancia).exists()
+
+
 def vigilar(ahora=None, solo: Optional[str] = None) -> int:
     """Pendiente URGENTE para Dirección por cada tarea cuya ranura más reciente
     terminó en ERROR, o sigue sin EXITO pasada su tolerancia (no corrió o se
     quedó EN_CURSO). Idempotente por tarea y ranura. Devuelve cuántas revisó
-    con problema. Las ranuras anteriores a la primera corrida del programador no
-    cuentan: antes de existir no podía correrlas."""
+    con problema. No cuentan las ranuras que el programador no podía correr: las
+    anteriores a su primera corrida y las de una tarea que aún no estaba en la
+    tabla con ese horario (ver `_no_estaba_agendada`)."""
     from comunicacion.services_pendientes import registrar_pendiente
 
     ahora = ahora or timezone.now()
@@ -130,7 +139,7 @@ def vigilar(ahora=None, solo: Optional[str] = None) -> int:
         try:
             ranura = tarea.horario.ultima_ranura(ahora)
             ejecucion = EjecucionCron.objects.filter(tarea=tarea.nombre, programada_para=ranura).first()
-            if ejecucion is None and ranura < primera:
+            if ejecucion is None and (ranura < primera or _no_estaba_agendada(tarea, ranura)):
                 continue
             if ejecucion is not None and ejecucion.estado == 'EXITO':
                 continue
