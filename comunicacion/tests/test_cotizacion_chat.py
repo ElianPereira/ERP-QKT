@@ -93,6 +93,17 @@ class CotizacionEnElChatTest(TestCase):
         self.conv.refresh_from_db()
         self.assertEqual(self.conv.cliente_id, cot.cliente_id)
 
+    def test_dice_el_primer_pago_y_a_que_correo_salio(self):
+        self._aceptar()
+        with self._sin_red():
+            nuevo, _ = _ejecutar(self.conv, **self.datos)
+            otro, _ = _ejecutar(self.conv, **{**self.datos, 'correo': 'otro@example.com'})
+        self.assertEqual(nuevo['primer_pago_minimo'], '$1,000.00')
+        self.assertNotIn('registrado', nuevo['nota'])
+        self.assertIn('a***@example.com', otro['nota'])
+        self.assertNotIn('ana@example.com', otro['nota'])
+        self.assertEqual(Cotizacion.objects.latest('id').cliente.email, 'ana@example.com')
+
     def test_crea_la_cotizacion_con_sus_adicionales(self):
         brincolin = Producto.objects.create(
             nombre='Brincolín', precio_venta_fijo=Decimal('862.068966'), visible_cotizador=True,
