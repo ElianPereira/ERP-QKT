@@ -19,6 +19,8 @@ En **Eventos → Costos** están juntos todos los productos que vendes: quién l
 Los paquetes salen abajo. Su costo es la suma de lo que incluyen y se corrige en cada producto.
 :::
 
+El proveedor y el costo que pongas aquí son los que usa cada pedido en **Eventos → Pedidos**.
+
 ### Cambiar un precio
 
 Escribe el nuevo importe en **Le cobras, con IVA** y guarda. Cambia en la página, el catálogo y Kooxi. Las cotizaciones ya hechas conservan el precio que se le dio al cliente.

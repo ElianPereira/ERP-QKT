@@ -798,6 +798,22 @@ body.change-list #changelist .card-body.table-responsive { padding: 0 !important
     color: var(--ui-text-3);
 }
 .qkt-tabla .qkt-tabla__destacado td { color: var(--ui-green-text); font-size: 14px; }
+.qkt-tabla--angosta { max-width: 520px; }
+.qkt-tabla .qkt-tabla__total td { border-top: 1px solid var(--ui-line); font-size: 15px; }
+/* Texto listo para mandar (pedido a un proveedor) */
+.qkt-mensaje {
+    max-width: 640px;
+    padding: 12px 14px;
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-r-md);
+    color: var(--ui-text);
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.qkt-botonera--mensaje { margin-top: 10px; }
 .qkt-tabla--fija { table-layout: fixed; }
 .qkt-tabla .qkt-col-20 { width: 20%; }
 .qkt-tabla .qkt-col-30 { width: 30%; }

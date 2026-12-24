@@ -414,6 +414,7 @@ class Pendiente(models.Model):
         ('PROSPECTO', 'Prospecto sin respuesta'),
         ('CUMPLIMIENTO', 'Cumplimiento'),
         ('COMPRAS', 'Compras'),
+        ('PROVEEDOR', 'Pedido a proveedor'),
         ('DEPOSITO', 'Depósito en garantía'),
         ('CRON', 'Proceso automático'),
         ('OTRO', 'Otro'),

@@ -126,6 +126,7 @@ TAREAS = (
     Tarea('resumir_preguntas_agente', 'resumir_preguntas_agente', semanal(LUNES, '08:52'), 24 * HORA,
           ('--aplicar',)),
     Tarea('preparar_renovaciones', 'preparar_renovaciones', diario('07:20'), 6 * HORA, ('--aplicar',)),
+    Tarea('revisar_pedidos_proveedor', 'revisar_pedidos_proveedor', diario('07:45'), 6 * HORA),
     Tarea('enviar_listas_compras', 'enviar_listas_compras', diario('08:30'), 6 * HORA),
     Tarea('pedir_consentimientos_pendientes', 'pedir_consentimientos_pendientes', diario('10:20'), 6 * HORA),
     Tarea('enviar_encuestas', 'enviar_encuestas', diario('10:30'), 6 * HORA),
