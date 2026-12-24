@@ -6,7 +6,31 @@ roles: [DIRECCION]
 ---
 Cuando una venta queda **confirmada** y lleva algo que pone un proveedor (taquiza, mobiliario, meseros), el sistema crea solo el pedido y te deja un pendiente **Pedir a proveedor**. Los encuentras todos en **Eventos → Pedidos**.
 
-### Pedirlo
+### Que lo pida Kooxi
+
+Kooxi puede hacer el pedido por ti y avisarte solo cuando haga falta decidir. Actívalo una vez por proveedor:
+
+1. Avísale al proveedor que le va a escribir un asistente por WhatsApp.
+2. En **Eventos → Proveedores**, abre su ficha y captura su WhatsApp.
+3. Marca **Kooxi le escribe** y guarda.
+4. Revisa que sus productos tengan costo en **Costos**. Sin costo, Kooxi no puede pedirlo y te lo deja a ti.
+
+Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha, el horario, el lugar y el costo pactado. No le da datos del cliente.
+
+| Qué contesta el proveedor | Qué pasa |
+|---|---|
+| Acepta el costo pactado, o uno un poco menor | Queda **Ya se pidió** solo |
+| Pide otro precio | Te llega con botones: aceptar ese importe, pedirle respetar lo pactado o buscar otro |
+| No puede | Aviso urgente para que elijas a otro |
+| No contesta en 24 horas (6 si falta una semana o menos) | Aviso urgente para que le llames |
+| Pregunta fecha, horario, lugar o cantidad | Kooxi le contesta |
+| Cualquier otra cosa | Te la pasa |
+
+También le avisa si el pedido cambia o se cancela, un día antes le confirma la llegada y dos días después le pide su factura. Si faltan menos de 2 días para el evento, el aviso es para ti: ya no hay tiempo de esperar un mensaje.
+
+En el pedido, **Kooxi con el proveedor** muestra lo que han hablado. El chat completo está en **Conversaciones** y solo lo ve Dirección, porque lleva costos.
+
+### Pedirlo tú
 
 1. Abre el pedido. Arriba dice qué se necesita, para qué fecha y para cuántas personas.
 2. Revisa el **proveedor** y el **costo pactado**. Si los dejas vacíos se usan los de **Costos**; si negociaste otro precio, escríbelo.

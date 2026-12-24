@@ -22,7 +22,7 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from comercial import services_cancelacion, services_ordenes_wa, services_terminal
+from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
 from contabilidad import services_abonos
 from core_erp.ratelimit import rate_limit
 from cumplimiento import services_renovacion
@@ -66,7 +66,7 @@ def _es_boton_interno(identificador) -> bool:
             or services_renovacion.es_boton(identificador)
             or services_inspeccion.es_boton(identificador) or services_visitas.es_boton(identificador)
             or services_ordenes_wa.es_boton(identificador)
-            or services_abonos.es_boton(identificador)
+            or services_abonos.es_boton(identificador) or services_proveedores_wa.es_boton(identificador)
             or consentimiento.es_boton(identificador or '')
             or services_cancelacion.es_boton(identificador) or services_arco.es_boton(identificador)
             or services_direccion.es_boton(identificador) or services_contador.es_boton(identificador))

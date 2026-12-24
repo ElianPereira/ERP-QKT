@@ -137,13 +137,13 @@ class CostosBarraAdmin(admin.ModelAdmin):
 @admin.register(Proveedor)
 class ProveedorAdmin(admin.ModelAdmin):
     list_display = ('nombre', 'rfc', 'categoria_gasto', 'cuenta_gasto', 'contacto', 'telefono', 'total_insumos', 'activo')
-    list_filter = ('activo', 'categoria_gasto')
+    list_filter = ('activo', 'kooxi_coordina', 'categoria_gasto')
     list_editable = ('categoria_gasto', 'activo')
     search_fields = ('nombre', 'rfc', 'contacto', 'telefono', 'email')
     autocomplete_fields = ['cuenta_gasto']
     list_per_page = 25
     fieldsets = (
-        (None, {'fields': ('nombre', 'rfc', 'contacto', 'telefono', 'email')}),
+        (None, {'fields': ('nombre', 'rfc', 'contacto', 'telefono', 'kooxi_coordina', 'email')}),
         ('Clasificación de sus compras', {
             'fields': ('categoria_gasto', 'cuenta_gasto', 'descuenta_de_depositos', 'cobra_de_la_cuenta'),
             'description': 'Sus facturas entran ya clasificadas. Al guardar un cambio aquí se '
@@ -151,6 +151,12 @@ class ProveedorAdmin(admin.ModelAdmin):
         }),
         ('Información Adicional', {'fields': ('notas', 'activo')}),
     )
+
+    def get_readonly_fields(self, request, obj=None):
+        """A quién le escribe Kooxi, y a qué número, solo lo decide Dirección: desde ahí se aceptan costos."""
+        if request.user.is_superuser:
+            return ()
+        return ('kooxi_coordina', 'telefono') if obj and obj.kooxi_coordina else ('kooxi_coordina',)
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)

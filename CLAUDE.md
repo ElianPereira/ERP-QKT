@@ -299,6 +299,17 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-24 — **Kooxi coordina con los proveedores** (idea del propietario, Issue #587, fase 5; **compromete dinero solo hasta lo pactado**; sin zonas
+  restringidas; migraciones `comercial.0147`, tabla y casilla, y `comunicacion.0025`, casilla; ambas con `db_default` por el traslape del deploy). Apagado
+  por omisión: `Proveedor.kooxi_coordina`, uno por uno. `comercial/services_proveedores_wa.py`: `services_pedidos.avisar` llama a `coordinar`, que deja
+  `SolicitudProveedor` por enviar y devuelve qué proveedores atiende Kooxi (a esos no se les abre «Pedir a proveedor»); `coordinar_proveedores` (cada 15
+  min, 9 a 19 h, 10 min de reposo) las manda y pasa a Dirección lo que no se contestó. Botones `prov:<id>:…` (solo desde su número) y `provd:<id>:…:<centavos>`
+  (solo Dirección activa, atado al importe). **El ERP redacta todo; la IA solo clasifica** (`interpretar`, modelo del juez) y un importe cuenta solo si está
+  escrito en el mensaje. Acepta solo entre 70 % y 100 % de lo pactado: menos suele ser precio por persona y se pregunta. La `huella` impide aceptar algo que ya
+  cambió. A menos de 2 días del evento, sin costo o sin forma de escribirle, todo sigue como en la fase 3. **La conversación de un proveedor lleva costos**:
+  `ConversacionWhatsApp.de_proveedor` la oculta a quien no es superusuario, la saca de prospectos, y su bitácora se guarda sin contenido. Falta: que Meta apruebe
+  las dos plantillas (`docs/whatsapp_plantillas_proveedor.md`) y probar el clasificador contra el modelo real.
+
 - 2026-12-23 — **Generador de reportes compacto** (pedido del propietario; sin migración, sin zonas restringidas). Un solo periodo arriba para
   todos (abre en «Este mes» y recuerda el último periodo rápido en el navegador; antes varios abrían en el año) y un renglón por reporte. La pantalla
   se arma desde `reportes/catalogo.py`: un reporte nuevo es un `Reporte(...)` ahí, con **el mismo permiso que su vista** (lo vigila

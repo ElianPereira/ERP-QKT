@@ -44,6 +44,8 @@ EXCEPCIONES = {
     ('comercial', 'movimientodeposito'): ('view',),
     # Los pedidos nacen de la venta; pedir, pactar costo y ligar la factura es de Dirección.
     ('comercial', 'pedidoproveedor'): ('view',),
+    # Lleva lo que se le paga a cada proveedor: solo Dirección.
+    ('comercial', 'solicitudproveedor'): (),
 }
 
 

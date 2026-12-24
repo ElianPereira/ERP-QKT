@@ -462,6 +462,11 @@ META_WA_PLANTILLA_OPERACIONES = env('META_WA_PLANTILLA_OPERACIONES', default='')
 # renglón. Texto a someter en docs/whatsapp_plantilla_aviso_equipo.md.
 META_WA_PLANTILLA_AVISO_EQUIPO = env('META_WA_PLANTILLA_AVISO_EQUIPO', default='')
 
+# Kooxi con proveedores (Issue #587, fase 5): pedido o cambio (3 botones) y aviso (2 botones). Sin la de pedido,
+# solo le escribe a quien tenga abierta la ventana de 24 h. Texto en docs/whatsapp_plantillas_proveedor.md.
+META_WA_PLANTILLA_PROVEEDOR_PEDIDO = env('META_WA_PLANTILLA_PROVEEDOR_PEDIDO', default='')
+META_WA_PLANTILLA_PROVEEDOR_AVISO = env('META_WA_PLANTILLA_PROVEEDOR_AVISO', default='')
+
 # Plantilla de autenticación (código de 6 dígitos con botón «Copiar código») para quien no tiene correo.
 META_WA_PLANTILLA_CODIGO = env('META_WA_PLANTILLA_CODIGO', default='')
 

@@ -139,6 +139,8 @@ class ConversacionWhatsApp(models.Model):
     anuncio_titulo = models.CharField(max_length=300, blank=True, verbose_name='Anuncio')
     anuncio_url = models.URLField(max_length=500, blank=True, verbose_name='Enlace del anuncio')
     anuncio_clid = models.CharField(max_length=300, blank=True, verbose_name='Clic en el anuncio (ctwa_clid)')
+    # Kooxi le escribe como proveedor: sus mensajes llevan costos, así que solo los ve Dirección.
+    de_proveedor = models.BooleanField(default=False, db_default=False, editable=False, verbose_name='Es de un proveedor')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 

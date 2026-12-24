@@ -101,6 +101,19 @@ class Proveedor(models.Model):
                   "desde el estado de cuenta. Su CFDI mensual queda solo como comprobante: no genera póliza.",
     )
 
+    kooxi_coordina = models.BooleanField(
+        default=False, db_default=False, verbose_name='Kooxi le escribe',
+        help_text='Al confirmarse una venta, Kooxi le hace el pedido por WhatsApp con la cantidad, la fecha y el costo '
+                  'pactado. Si acepta, queda marcado solo; si pide más, no puede o no contesta, te avisa. Actívalo '
+                  'cuando el proveedor ya sepa que le va a escribir un asistente.')
+
+    def clean(self):
+        super().clean()
+        if self.kooxi_coordina:
+            from comunicacion.services import normalizar_telefono_wa
+            if not normalizar_telefono_wa(self.telefono):
+                raise ValidationError({'telefono': 'Para que Kooxi le escriba, captura su WhatsApp a 10 dígitos.'})
+
     @property
     def no_se_paga_desde_banco(self):
         """Sus facturas nunca salen de Bancos como un pago aparte."""
@@ -2355,6 +2368,48 @@ class PedidoProveedor(models.Model):
 
     def __str__(self):
         return f'COT-{self.cotizacion_id:03d} · {self.producto.nombre}'
+
+
+class SolicitudProveedor(models.Model):
+    """Un mensaje de Kooxi a un proveedor sobre una venta y lo que contestó (Issue #587, fase 5).
+
+    La escribe y la mueve `services_proveedores_wa`. `lineas` y `huella` guardan lo que se le
+    dijo, para no repetirlo y para no aceptar algo que ya cambió. No se borra."""
+    CLASES = [('PEDIDO', 'Pedido'), ('CAMBIO', 'Cambio'), ('CANCELACION', 'Cancelación'),
+              ('LLEGADA', 'Confirmar llegada'), ('FACTURA', 'Pedir factura')]
+    ESTADOS = [('POR_ENVIAR', 'Por escribirle'), ('ENVIADA', 'Esperando respuesta'), ('ACEPTADA', 'Confirmó'),
+               ('RECHAZADA', 'No puede'), ('OTRO_PRECIO', 'Pide otro precio'), ('SIN_RESPUESTA', 'No contestó'),
+               ('PROBLEMA', 'Tiene un problema'), ('FALLIDA', 'No se pudo enviar'), ('SUSTITUIDA', 'Ya no aplica')]
+
+    cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='solicitudes_proveedor',
+                                   verbose_name='Venta')
+    proveedor = models.ForeignKey(Proveedor, on_delete=models.PROTECT, related_name='solicitudes',
+                                  verbose_name='Proveedor')
+    clase = models.CharField(max_length=12, choices=CLASES, verbose_name='Para qué')
+    estado = models.CharField(max_length=14, choices=ESTADOS, default='POR_ENVIAR', db_index=True, verbose_name='Estado')
+    telefono = models.CharField(max_length=20, db_index=True, verbose_name='WhatsApp')
+    lineas = models.JSONField(default=list, verbose_name='Qué se le pidió')
+    huella = models.CharField(max_length=10, blank=True, verbose_name='Huella de lo pedido')
+    fecha_evento = models.DateField(verbose_name='Fecha del evento')
+    total = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name='Importe')
+    costo_propuesto = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                          verbose_name='Importe que pidió')
+    insistida = models.BooleanField(default=False, verbose_name='Se le pidió respetar lo pactado')
+    respuesta = models.CharField(max_length=500, blank=True, verbose_name='Qué contestó')
+    resuelta_por = models.CharField(max_length=20, blank=True, verbose_name='Quién lo resolvió')
+    enviada_en = models.DateTimeField(null=True, blank=True, verbose_name='Enviado')
+    vence_en = models.DateTimeField(null=True, blank=True, verbose_name='Plazo para contestar')
+    respondida_en = models.DateTimeField(null=True, blank=True, verbose_name='Contestó')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado')
+
+    class Meta:
+        verbose_name = 'Solicitud a proveedor'
+        verbose_name_plural = 'Solicitudes'
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'COT-{self.cotizacion_id:03d} · {self.proveedor} · {self.get_clase_display()}'
 
 # ==========================================
 # AGREGAR AL FINAL DE comercial/models.py

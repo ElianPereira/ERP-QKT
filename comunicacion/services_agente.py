@@ -35,7 +35,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from comercial import services_cancelacion, services_ordenes_wa, services_terminal
+from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
 from comercial import services_consentimiento as consentimiento
 from contabilidad import services_abonos, services_impuestos
 from core_erp import contadores, segundo_plano
@@ -754,6 +754,10 @@ def _atender_pendientes(conversacion_id: int) -> None:
     for m in [m for m in pendientes if services_abonos.es_boton(m.texto)]:
         _atender_boton_abono(conv, m.texto)
         pendientes.remove(m)
+    # Proveedores (`prov:<id>:…` desde su número; `provd:<id>:…` solo desde Dirección).
+    for m in [m for m in pendientes if services_proveedores_wa.es_boton(m.texto)]:
+        _atender_boton_proveedor(conv, m.texto)
+        pendientes.remove(m)
     # Modo Dirección: sus mensajes de texto van a un agente aparte, con herramientas
     # que solo proponen. Nunca pasa por aquí el texto de un cliente: la puerta es el
     # teléfono del webhook firmado, no el contenido.
@@ -771,6 +775,9 @@ def _atender_pendientes(conversacion_id: int) -> None:
         _enviar_automatico(conv, CONFIRMACION_BAJA)
         if len(bajas) == len(pendientes):
             return
+    # Un proveedor con un pedido en curso habla de ese pedido, no es un cliente.
+    if _atender_proveedor(conv, pendientes):
+        return
     _reactivar_si_nadie_atendio(conv)
     if not agente_contesta_a(conv):
         if _toca_aviso_espera(conv):
@@ -837,6 +844,25 @@ def _atender_boton_abono(conv, texto: str) -> None:
             _enviar_automatico(conv, resultado.texto)
     except Exception:
         logger.exception("Agente WhatsApp: falló el botón de abonos de %s", conv.telefono)
+
+
+def _atender_boton_proveedor(conv, texto: str) -> None:
+    try:
+        respuesta = services_proveedores_wa.atender_boton(conv.telefono, texto)
+        if respuesta:
+            _enviar_automatico(conv, respuesta)
+    except Exception:
+        logger.exception("Agente WhatsApp: falló el botón de proveedor de %s", conv.telefono)
+
+
+def _atender_proveedor(conv, mensajes) -> bool:
+    """True si el texto era de un proveedor con algo en curso. Un error no lo pasa al agente
+    de clientes: queda en el log y en su conversación."""
+    try:
+        return services_proveedores_wa.atender_texto(conv, '\n'.join(m.texto for m in mensajes))
+    except Exception:
+        logger.exception("Agente WhatsApp: falló el mensaje de un proveedor (%s)", conv.telefono)
+        return conv.de_proveedor
 
 
 def _atender_direccion(conv, mensajes) -> None:
