@@ -126,6 +126,7 @@ class _Armado:
             'id': producto.pk,
             'nombre': producto.nombre,
             'descripcion': producto.descripcion_corta,
+            'detalle': producto.descripcion.strip(),
             'precio': precio,
             'unidad': unidad(producto, self.servicio),
             'foto': _foto(self.foto, producto),

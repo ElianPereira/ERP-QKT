@@ -385,7 +385,7 @@ class ProductoAdminForm(forms.ModelForm):
         }
         help_texts = {
             'nombre': 'Así lo lee el cliente en la web, la cotización y el contrato.',
-            'descripcion': 'Texto largo: qué incluye. Kooxi lo usa para responder.',
+            'descripcion': 'Qué incluye, con detalle. El cliente lo abre en la web con «Qué incluye» y Kooxi lo usa para responder.',
             'descripcion_corta': 'Una línea debajo del nombre en el catálogo. Di qué incluye y qué no. '
                                  'Ejemplo: «Incluye barman, hielo y vasos».',
             'visible_cotizador': 'Sin marcar, el cliente no lo ve en ningún lado, pero tú sí puedes cotizarlo.',

@@ -146,7 +146,7 @@ main{page:cuerpo;}
         {% if op.foto %}<img src="{{ op.foto }}" style="object-position:{{ op.foto_pos|default:'center' }}" alt="">{% endif %}
         <div class="cuerpo">
           <h3>{{ op.nombre }}</h3>
-          {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% endif %}
+          {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% elif op.detalle %}<p>{{ op.detalle|truncatechars:220 }}</p>{% endif %}
           <div class="precio">
             <span class="monto">{{ op.precio|moneda }}</span> <span class="unidad">{{ op.unidad }}</span>
             {% for a in op.aparte %}<div class="aparte">Más {{ a.nombre }}: {{ a.precio|moneda }} una vez por evento</div>{% endfor %}

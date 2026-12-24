@@ -299,6 +299,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-24 — **La descripción larga de un adicional sí le llega al cliente** (hallazgo de la prueba real COT-156; sin migración, sin zonas
+  restringidas). Catálogo, cotizador y `ver_extras` solo leían `descripcion_corta`: Kooxi vendió el Crossback sin decir qué trae. Ahora
+  `Producto.descripcion` sale en «Qué incluye» (`detalle`; en el PDF del catálogo solo si no hay corta, recortada) y en `incluye` para Kooxi: **es texto
+  público**. Al crear la cotización Kooxi dice el primer pago mínimo y, si el correo dado no es el registrado, a cuál salió (enmascarado);
+  el registrado no se cambia desde el chat porque ahí llegan los códigos. El PDF de cotización ya no lleva las cantidades de la receta interna.
+
 - 2026-12-24 — **Entrega un día antes** (pedido del propietario; migración `comercial.0150`, un campo). La hora límite es un máximo: el mismo día puede llegar
   antes (`entrega_antes`, avisa al encargado). Un día antes solo si `vispera_libre` (sin venta confirmada ni bloqueo) **y** Dirección autoriza
   (`provd:<id>:antes|noantes:<AAAAMMDD>` o «Puede entregar desde» en el pedido). `PedidoProveedor.entrega_antes` deja de valer si cambia la fecha del

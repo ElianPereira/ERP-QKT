@@ -121,6 +121,9 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--crema);color:var(--
 .extra-opt.selected .extra-check{background:var(--verde);border-color:var(--verde);color:white;}
 .extra-nom{font-size:.78rem;font-weight:500;color:var(--verde-d);}
 .extra-desc{font-size:.65rem;font-weight:300;color:var(--texto-s);}
+.extra-det{font-size:.72rem;font-weight:300;color:var(--texto-s);}
+.extra-det summary{cursor:pointer;color:var(--verde-d);font-weight:500;padding:.55rem 0;}
+.extra-det p{white-space:pre-line;line-height:1.5;margin:0 0 .4rem;}
 .extra-precio{font-size:.72rem;font-weight:500;color:var(--verde-d);margin-top:.2rem;}
 .extra-hint-licor{font-size:.62rem;color:var(--morado);font-weight:500;margin-top:.3rem;}
 .extra-opt.requiere-licor{border-left:3px solid var(--morado);}
@@ -1124,6 +1127,7 @@ function renderizarExtras(grupos, targetId) {
         + '<div class="extra-check">✓</div>'
         + '<div><div class="extra-nom">' + esc(p.nombre) + '</div>'
         + (p.descripcion ? '<div class="extra-desc">' + esc(p.descripcion) + '</div>' : '')
+        + (p.detalle ? '<details class="extra-det" onclick="event.stopPropagation()"><summary>Qué incluye</summary><p>' + esc(p.detalle) + '</p></details>' : '')
         + (p.precio_texto ? '<div class="extra-precio">' + esc(p.precio_texto) + '</div>' : '')
         + (p.requiere_licor ? '<div class="extra-hint-licor">Debe acompañarse con Licores Nacionales o Premium</div>' : '')
         + (p.requiere_refrescos && !p.requiere_licor ? '<div class="extra-hint-refrescos">Requiere Refrescos y Mezcladores</div>' : '')

@@ -658,6 +658,7 @@ def api_productos_cotizador(request):
             'nombre': p.nombre,
             'icono': p.icono,
             'descripcion': p.descripcion_corta,
+            'detalle': p.descripcion.strip(),
             # Grupo de exclusión mutua: solo el que el propio producto declara
             # en el admin. "Licores Nacionales"/"Licores Premium" ya NO se
             # fuerzan como excluyentes entre sí — el negocio sí permite

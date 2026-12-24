@@ -565,6 +565,8 @@ def ver_extras(servicio=None, personas=None, paquete_id=None):
             'descripcion': p.descripcion_corta,
             'precio': f'{_formato(precio_publico(p))} {unidad(p, servicio)}',
         }
+        if p.descripcion.strip():
+            extra['incluye'] = p.descripcion.strip()
         if personas and p.cantidad_por_persona:
             extra['precio_para_su_grupo'] = _formato(
                 impuestos.con_iva(p.sugerencia_precio() * p.cantidad_para(personas)))
@@ -861,13 +863,21 @@ def crear_cotizacion(conv=None, servicio=None, fecha=None, personas=None, nombre
     # El enlace con token no pasa por el modelo: el ERP lo agrega al final de
     # la respuesta de Kooxi (después del filtro) y el correo lo lleva también.
     conv.enlace_portal_pendiente = (cot.pk, r['portal_url'])
+    registrado = (cot.cliente.email or '').lower()
+    aviso_correo = ''
+    if correo and registrado and registrado != correo:
+        # El registrado no se cambia desde el chat: ahí llegan los códigos para firmar o cancelar.
+        aviso_correo = (f' Avísale también que por correo salió a {_enmascarar(registrado)}, el que ya tenía registrado, '
+                        'y no al que acaba de dar; si ya no lo usa, ofrécele pasar con una persona para cambiarlo.')
     return {
         'folio': f'COT-{cot.id:03d}',
         'total': _formato(cot.precio_final),
+        'primer_pago_minimo': _formato(cot.monto_minimo_pago()),
         'conceptos': [i.descripcion for i in cot.items.all()],
         'nota': ('La cotización quedó creada. El sistema pega solo, al final de tu mensaje, el enlace a su '
                  'portal (para pagar y ver el contrato): no lo escribas ni digas que llega en otro '
-                 'mensaje. Dile solo el folio, el total y que la fecha se aparta con el primer pago.'),
+                 'mensaje. Dile solo el folio, el total y que la fecha se aparta con el primer pago, de '
+                 'primer_pago_minimo como mínimo.' + aviso_correo),
     }
 
 
