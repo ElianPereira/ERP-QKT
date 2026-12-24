@@ -560,17 +560,6 @@ body.change-list #changelist .card-body.table-responsive { padding: 0 !important
 .qkt-panel__cuerpo { padding: 16px 18px; }
 .qkt-panel__cuerpo--tabla { padding: 0; overflow-x: auto; }
 .qkt-panel__cuerpo + .qkt-panel__cuerpo { border-top: 1px solid var(--ui-line-soft); }
-/* Título de un bloque dentro de un panel (un reporte, un paso) */
-.qkt-reporte__titulo {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
-    color: var(--ui-text) !important;
-}
-.qkt-reporte__titulo i { width: 16px; text-align: center; color: var(--ui-green-text); }
 /* Acento de color a la izquierda (grupos, secciones por área). Los colores
    de borde llevan !important porque admin_fix.css fuerza
    `* { border-color: … !important }` en todo el admin. */
@@ -1576,4 +1565,55 @@ body:has(.qkt-chat) .app-content { padding-top: 12px; }
     .qkt-costos td[data-titulo]::before { content: attr(data-titulo); flex: 0 0 40%; font-size: 13px; color: var(--ui-text-3); text-align: left; }
     .qkt-costos td.qkt-costos__nombre { display: block; font-weight: 600; }
     .qkt-costos input[type="number"], .qkt-costos select { min-width: 0; flex: 1; font-size: 16px; min-height: 44px; }
+}
+
+/* ── GENERADOR DE REPORTES (reportes/selector.html) ───────────────────── */
+/* Un periodo arriba para todos y un renglón por reporte: nombre | dato que pide o qué muestra | PDF | Excel */
+.qkt-reportes__periodo {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+    margin-bottom: 14px; padding: 10px 14px;
+    background: var(--ui-surface-2); border: 1px solid var(--ui-line); border-radius: var(--ui-r-md);
+}
+.qkt-reportes__rapidos { display: flex; flex-wrap: wrap; gap: 6px; }
+.qkt-reportes__rapidos .is-activo { background: var(--ui-green) !important; border-color: var(--ui-green) !important; color: #fff !important; }
+.qkt-reportes__fechas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.qkt-reportes__fechas label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 400; color: var(--ui-text-2); }
+.qkt-reportes input:not([type="hidden"]), .qkt-reportes select {
+    height: var(--ui-h-sm) !important; padding: 0 8px !important; font-size: 13px;
+    color: var(--ui-text); background-color: var(--ui-bg) !important; border: 1px solid var(--ui-line); border-radius: var(--ui-r-sm);
+}
+.qkt-reportes select { padding-right: 28px !important; background-position: right 8px center !important; }
+.qkt-reportes__columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32em), 1fr)); gap: 0 16px; align-items: start; }
+.qkt-reportes .qkt-panel { margin-bottom: 14px; }
+.qkt-reportes .qkt-panel__cab { padding: 7px 14px; }
+.qkt-reportes__fila {
+    display: grid; grid-template-columns: 14.5em minmax(0, 1fr) 62px 68px; align-items: center; gap: 6px;
+    min-height: 36px; margin: 0; padding: 4px 14px; font-size: 14px;
+}
+.qkt-reportes__fila + .qkt-reportes__fila { border-top: 1px solid var(--ui-line-soft); }
+.qkt-reportes__fila:hover, .qkt-reportes__fila:focus-within { background: var(--ui-hover); }
+.qkt-reportes__nombre { display: flex; align-items: center; gap: 8px; margin: 0 !important; font-size: 14px !important; font-weight: 500 !important; color: var(--ui-text) !important; }
+.qkt-reportes__nombre i { flex: 0 0 18px; font-size: 13px; text-align: center; color: var(--ui-green-text); }
+.qkt-reportes__detalle { min-width: 0; font-size: 13px; color: var(--ui-text-2); }
+.qkt-reportes__detalle > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qkt-reportes__detalle select { width: 100%; max-width: 20em; }
+.qkt-reportes__detalle input[type="month"] { width: 100%; max-width: 13em; }
+.qkt-reportes__fila .qkt-btn { padding: 0 8px; }
+.qkt-reportes__abrir { grid-column: 3 / -1; }
+@media (pointer: coarse), (max-width: 767px) {
+    .qkt-reportes input:not([type="hidden"]), .qkt-reportes select { height: 44px !important; font-size: 16px; }
+    .qkt-reportes__fila { grid-template-columns: 14.5em minmax(0, 1fr) 66px 74px; }
+}
+@media (max-width: 767px) {
+    .qkt-reportes__fila { grid-template-columns: minmax(0, 1fr) 66px 74px; padding: 4px 12px; }
+    .qkt-reportes__fila > .qkt-reportes__abrir { grid-column: 2 / -1; }
+    .qkt-reportes__detalle { grid-row: 2; grid-column: 1 / -1; padding-bottom: 4px; }
+    .qkt-reportes__detalle--texto { display: none; }
+    .qkt-reportes__detalle select { max-width: none; }
+    .qkt-reportes__periodo { position: static; padding: 10px 12px; }
+    .qkt-reportes__rapidos .qkt-btn { flex: 1 1 auto; }
+    .qkt-reportes__fechas { width: 100%; }
+    .qkt-reportes__fechas label { flex: 1 1 8em; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
+    .qkt-reportes__fechas input, .qkt-reportes__fechas select { width: 100%; min-width: 0; }
 }

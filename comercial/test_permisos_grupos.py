@@ -202,17 +202,15 @@ class SelectorReportesFiltradoTest(TestCase):
         self.client.force_login(_crear_staff('vendedora3', grupos=['Ventas']))
         respuesta = self.client.get(reverse('reportes:selector'))
         self.assertEqual(respuesta.status_code, 200)
-        self.assertFalse(respuesta.context['puede_contabilidad'])
-        self.assertTrue(respuesta.context['puede_comercial'])
-        self.assertNotContains(respuesta, 'Balanza de Comprobación')
+        self.assertContains(respuesta, reverse('reportes:cotizaciones'))
+        self.assertNotContains(respuesta, reverse('reportes:balanza'))
 
     def test_contabilidad_no_ve_la_seccion_comercial(self):
         self.client.force_login(_crear_staff('contadora2', grupos=['Contabilidad']))
         respuesta = self.client.get(reverse('reportes:selector'))
         self.assertEqual(respuesta.status_code, 200)
-        self.assertTrue(respuesta.context['puede_contabilidad'])
-        self.assertFalse(respuesta.context['puede_comercial'])
-        self.assertNotContains(respuesta, 'CxC — Antigüedad de Saldos')
+        self.assertContains(respuesta, reverse('reportes:balanza'))
+        self.assertNotContains(respuesta, reverse('reportes:cotizaciones'))
 
 
 class ComunicacionAdminPermisoTest(TestCase):

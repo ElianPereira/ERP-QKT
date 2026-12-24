@@ -1,0 +1,48 @@
+{# Un renglón del Generador. `r` es un Reporte de reportes/catalogo.py; los campos data-copia siguen al periodo de arriba (qkt_ui.js). #}
+<form method="get" action="{{ r.url }}" class="qkt-reportes__fila"{% if not r.enlace %} target="_blank"{% endif %}>
+    <h3 class="qkt-reportes__nombre"><i class="fas {{ r.icono }}" aria-hidden="true"></i> {{ r.titulo }}</h3>
+    <div class="qkt-reportes__detalle{% if r.solo_texto %} qkt-reportes__detalle--texto{% endif %}">
+        {% if r.desde %}<input type="hidden" name="{{ r.desde }}" value="{{ desde|date:'Y-m-d' }}" data-copia="desde">{% endif %}
+        {% if r.hasta %}<input type="hidden" name="{{ r.hasta }}" value="{{ hasta|date:'Y-m-d' }}" data-copia="hasta">{% endif %}
+        {% if r.unidad and unidades_negocio|length > 1 %}<input type="hidden" name="unidad_negocio" data-copia="unidad">{% endif %}
+        {% if r.opcion == 'nivel' %}
+        <select name="nivel" aria-label="Nivel de detalle">
+            <option value="2">Por grupo</option>
+            <option value="3">Por cuenta</option>
+            <option value="4" selected>Por subcuenta</option>
+        </select>
+        {% elif r.opcion == 'cuenta' %}
+        <select name="cuenta_id" required aria-label="Cuenta">
+            <option value="">Elige la cuenta</option>
+            {% for c in cuentas_movimiento %}<option value="{{ c.pk }}">{{ c.codigo_sat }} {{ c.nombre }}</option>{% endfor %}
+        </select>
+        {% elif r.opcion == 'cuenta_padre' %}
+        <select name="cuenta_padre_id" required aria-label="Grupo de cuentas">
+            <option value="">Elige el grupo</option>
+            {% for c in cuentas_padre %}<option value="{{ c.pk }}">{{ c.codigo_sat }} {{ c.nombre }}</option>{% endfor %}
+        </select>
+        {% elif r.opcion == 'estado' %}
+        <select name="estado_cotizacion" aria-label="Estado">
+            <option value="">Todos los estados</option>
+            {% for valor, etiqueta in estados %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
+        </select>
+        {% elif r.opcion == 'estado_venta' %}
+        <select name="estado_cotizacion" aria-label="Estado">
+            <option value="">Todas las ventas</option>
+            {% for valor, etiqueta in estados_venta %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
+        </select>
+        {% elif r.opcion == 'mes' %}
+        <input type="month" name="mes" value="{{ mes_anterior|date:'Y-m' }}" required aria-label="Mes">
+        {% elif r.solo_corte %}
+        <span>Saldos al <b data-corte>{{ hasta|date:'d/m/Y' }}</b></span>
+        {% else %}
+        <span>{{ r.detalle }}</span>
+        {% endif %}
+    </div>
+    {% if r.enlace %}
+    <button type="submit" class="qkt-btn qkt-btn--secundario qkt-btn--sm qkt-reportes__abrir">Abrir tablero</button>
+    {% else %}
+    <button type="submit" class="qkt-btn qkt-btn--secundario qkt-btn--sm" aria-label="{{ r.titulo }} en PDF"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF</button>
+    {% if r.excel %}<button type="submit" name="formato" value="excel" class="qkt-btn qkt-btn--secundario qkt-btn--sm" aria-label="{{ r.titulo }} en Excel"><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button>{% endif %}
+    {% endif %}
+</form>
