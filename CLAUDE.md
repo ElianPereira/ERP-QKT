@@ -310,6 +310,12 @@ salvo que queden obsoletas.
   `ConversacionWhatsApp.de_proveedor` la oculta a quien no es superusuario, la saca de prospectos, y su bitácora se guarda sin contenido. Falta: que Meta apruebe
   las dos plantillas (`docs/whatsapp_plantillas_proveedor.md`) y probar el clasificador contra el modelo real.
 
+- 2026-12-24 — **Pantalla «Marketing» compacta** (pedido del propietario; sin migración, sin zonas restringidas; ninguna fórmula cambió).
+  Servicio, plataforma y campaña van en **una sola tabla** con las mismas columnas (`grupos` en `marketing/views.py`), así que se comparan sin
+  desplazarse; las explicaciones pasaron a los «?» y cada decisión a un renglón que se abre. Periodo 30/90/180/365 por `?dias=` (solo lectura: no
+  toca Supuestos ni las decisiones). La vista no pasaba `admin.site.each_context` y por eso el menú lateral salía vacío: toda pantalla propia
+  del admin debe pasarlo.
+
 - 2026-12-23 — **Generador de reportes compacto** (pedido del propietario; sin migración, sin zonas restringidas). Un solo periodo arriba para
   todos (abre en «Este mes» y recuerda el último periodo rápido en el navegador; antes varios abrían en el año) y un renglón por reporte. La pantalla
   se arma desde `reportes/catalogo.py`: un reporte nuevo es un `Reporte(...)` ahí, con **el mismo permiso que su vista** (lo vigila

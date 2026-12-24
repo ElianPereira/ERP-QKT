@@ -1617,3 +1617,52 @@ body:has(.qkt-chat) .app-content { padding-top: 12px; }
     .qkt-reportes__fechas label { flex: 1 1 8em; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
     .qkt-reportes__fechas input, .qkt-reportes__fechas select { width: 100%; min-width: 0; }
 }
+
+/* ── MARKETING (marketing/tablero.html) ───────────────────────────────── */
+.qkt-mkt .qkt-pagina__cabecera { margin-bottom: 14px; justify-content: flex-start; }
+.qkt-mkt .qkt-pagina__titulo { margin: 0; }
+.qkt-mkt__periodos, .qkt-mkt__enlaces, .qkt-decision__botones { display: flex; flex-wrap: wrap; gap: 6px; }
+.qkt-mkt__enlaces { margin-left: auto; }
+.qkt-mkt .qkt-aviso { margin-bottom: 14px; padding: 8px 14px; }
+.qkt-mkt .qkt-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.qkt-mkt .qkt-kpi { padding: 9px 12px; }
+.qkt-mkt .qkt-kpi__label { font-size: 11px; letter-spacing: 0; }
+.qkt-mkt .qkt-kpi__valor { margin-top: 2px; font-size: 18px; }
+.qkt-mkt .qkt-kpi__sub { margin-top: 1px; font-size: 12px; }
+.qkt-mkt .qkt-panel { margin-bottom: 14px; }
+.qkt-mkt .qkt-panel__cab { flex-wrap: wrap; gap: 4px 12px; padding: 7px 14px; }
+.qkt-decision { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 14px; margin: 0; padding: 6px 14px; }
+.qkt-decision + .qkt-decision { border-top: 1px solid var(--ui-line-soft) !important; }
+.qkt-decision:is(p), .qkt-decision--recientes { display: block; }
+.qkt-decision__texto { font-size: 14px; }
+.qkt-decision__texto strong { font-weight: 500; }
+.qkt-decision__texto .qkt-sub { display: block; margin-top: 4px; }
+.qkt-decision summary { cursor: pointer; }
+.qkt-decision summary:focus-visible { outline: 2px solid var(--ui-yellow); outline-offset: 2px; }
+.qkt-decision__botones form { margin: 0; }
+.qkt-decision--recientes { font-size: 13px; color: var(--ui-text-2); }
+.qkt-decision--recientes ul { margin: 4px 0 2px; padding-left: 18px; }
+.qkt-mkt .qkt-tabla th, .qkt-mkt .qkt-tabla td { padding: 5px 10px; font-size: 13px; }
+.qkt-mkt .qkt-tabla th:first-child, .qkt-mkt .qkt-tabla td:first-child { padding-left: 14px; }
+.qkt-mkt .qkt-tabla thead th { font-size: 11px; letter-spacing: 0; white-space: normal; vertical-align: bottom; }
+.qkt-mkt .qkt-tabla .qkt-num { white-space: nowrap; }
+.qkt-mkt .qkt-tabla .qkt-num .qkt-sub { display: block; font-size: 11px; }
+.qkt-mkt .qkt-tabla .qkt-badge { margin-left: 6px; }
+.qkt-mkt .qkt-tabla .qkt-tabla__grupo th { padding-top: 5px; padding-bottom: 5px; }
+@media (max-width: 1400px) { .qkt-mkt .qkt-tabla th, .qkt-mkt .qkt-tabla td { padding-left: 6px; padding-right: 6px; } }
+.qkt-mkt__pie { align-items: start; }
+.qkt-mkt__madurando { color: var(--ui-alerta); }
+@media (max-width: 1100px) { .qkt-mkt .qkt-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+    .qkt-mkt .qkt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qkt-mkt__periodos, .qkt-mkt__enlaces { width: 100%; margin-left: 0; }
+    .qkt-mkt__periodos .qkt-btn, .qkt-mkt__enlaces .qkt-btn, .qkt-decision__botones form, .qkt-decision__botones .qkt-btn { flex: 1 1 auto; }
+    .qkt-decision__botones .qkt-btn { width: 100%; }
+    .qkt-decision { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px; }
+    .qkt-decision__botones { grid-column: 1 / -1; }
+    /* el nombre se queda fijo mientras se deslizan las cifras */
+    .qkt-mkt .qkt-tabla tr:not(.qkt-tabla__grupo) > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 9.5em; max-width: 9.5em; background: var(--ui-surface) !important; }
+    .qkt-mkt .qkt-tabla__grupo th > * { position: sticky; left: 14px; }
+    .qkt-mkt .qkt-tabla .qkt-badge { margin-left: 0; }
+    .qkt-mkt__nombre { display: block; }
+}
