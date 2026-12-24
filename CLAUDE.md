@@ -299,6 +299,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-24 — **Avisos falsos «no corrió dentro de su tolerancia» al publicar una tarea** (reportado por el propietario; sin migración, sin
+  zonas restringidas). `sync_jibble`, `enviar_nomina_semanal` y `revisar_pedidos_proveedor` se publicaron el 23/12 por la tarde con horario de la
+  mañana y el vigilante reclamó la ranura de ese día, que no podían correr. Ahora `_no_estaba_agendada` omite una ranura sin fila si hubo vueltas
+  dentro de su tolerancia (toda vuelta reserva cada tarea de la tabla: sin fila = se agregó o cambió de horario después). Si no hubo ninguna
+  vuelta en esa ventana, el programador estuvo caído y sí avisa.
+
 - 2026-12-24 — **Kooxi coordina con los proveedores** (idea del propietario, Issue #587, fase 5; **compromete dinero solo hasta lo pactado**; sin zonas
   restringidas; migraciones `comercial.0147`, tabla y casilla, y `comunicacion.0025`, casilla; ambas con `db_default` por el traslape del deploy). Apagado
   por omisión: `Proveedor.kooxi_coordina`, uno por uno. `comercial/services_proveedores_wa.py`: `services_pedidos.avisar` llama a `coordinar`, que deja

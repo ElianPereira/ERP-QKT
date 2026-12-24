@@ -174,6 +174,19 @@ class VueltaTest(TestCase):
             self.assertEqual(svc.vigilar(mx(2026, 10, 20, 15, 0)), 0)  # ranura 10:00 < primera corrida
         self.assertFalse(Pendiente.objects.exists())
 
+    def test_tarea_publicada_o_reagendada_despues_de_su_ranura_no_alerta(self, _):
+        # Corría con otro horario; el nuevo (10:00) se publicó a las 17:00, con
+        # el programador dando vueltas normales toda la mañana.
+        EjecucionCron.objects.create(tarea='tarea_x', programada_para=mx(2026, 10, 16, 12, 0),
+                                     inicio=mx(2026, 10, 16, 12, 0), estado='EXITO')
+        EjecucionCron.objects.create(tarea='otra', programada_para=mx(2026, 10, 20, 10, 15),
+                                     inicio=mx(2026, 10, 20, 10, 15), estado='EXITO')
+        with _con_tareas(TAREA_X):
+            self.assertEqual(svc.vigilar(mx(2026, 10, 20, 17, 15)), 0)
+            self.assertFalse(Pendiente.objects.exists())
+            # Al día siguiente ya se vigila: nadie dio vueltas en su ventana.
+            self.assertEqual(svc.vigilar(mx(2026, 10, 21, 17, 15)), 1)
+
     def test_tarea_en_curso_pasada_su_tolerancia_se_vigila(self, _):
         EjecucionCron.objects.create(tarea='tarea_x', programada_para=mx(2026, 10, 20, 10, 0),
                                      inicio=mx(2026, 10, 20, 10, 0))
