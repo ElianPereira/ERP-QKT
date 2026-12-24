@@ -570,6 +570,8 @@ def ver_extras(servicio=None, personas=None, paquete_id=None):
         if personas and p.cantidad_por_persona:
             extra['precio_para_su_grupo'] = _formato(
                 impuestos.con_iva(p.sugerencia_precio() * p.cantidad_para(personas)))
+        if p.cantidad_por_persona and p.minimo_personas:
+            extra['minimo'] = f'Se cobra como mínimo por {p.minimo_personas} personas, aunque asistan menos.'
         reglas = _con_que_se_combina(p, disponibles)
         if reglas:
             extra['regla'] = reglas

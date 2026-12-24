@@ -377,6 +377,7 @@ class ProductoAdminForm(forms.ModelForm):
             'orden_cotizador': 'Posición',
             'cantidad_por_persona': 'Se cobra según las personas',
             'factor_personas': 'Una unidad por cada… personas',
+            'minimo_personas': 'Se cobra mínimo por… personas',
             'grupo_exclusion': 'No se combina con',
             'rol_cotizador': 'Se cobra solo',
             'margen_ganancia': 'Ganancia sobre el costo',
@@ -397,6 +398,8 @@ class ProductoAdminForm(forms.ModelForm):
                                     'Sin marcar: se cobra una sola vez.',
             'factor_personas': 'Para cuántas personas alcanza una unidad. Con 10, un evento de 80 personas paga 8; '
                                'uno de 85, paga 9. Solo cuenta si se cobra según las personas.',
+            'minimo_personas': 'Con 50, un evento de 20 personas paga lo mismo que uno de 50. El cliente lo ve junto al '
+                               'precio. Vacío: sin mínimo.',
             'grupo_exclusion': 'Escribe la misma palabra en dos productos y el cliente solo podrá elegir uno. '
                                'Ejemplo: DJ.',
             'rol_cotizador': 'Solo para lo que el sistema agrega por su cuenta: la renta, la hora adicional, los '
@@ -438,7 +441,8 @@ class ProductoAdmin(admin.ModelAdmin):
             'fields': ('nombre', 'descripcion_corta', 'descripcion', 'imagen_promocional'),
         }),
         ('Cómo se cobra', {
-            'fields': ('precio_venta_fijo', 'cantidad_por_persona', 'factor_personas', 'ejemplo_cobro',
+            'fields': ('precio_venta_fijo', 'cantidad_por_persona', 'factor_personas', 'minimo_personas',
+                       'ejemplo_cobro',
                        'margen_ganancia', 'precio_con_iva_form'),
             'description': 'Cuánto paga el cliente y por qué se multiplica.',
         }),
@@ -537,8 +541,9 @@ class ProductoAdmin(admin.ModelAdmin):
         base = obj.sugerencia_precio()
         texto = f'${impuestos.con_iva(base):,.2f} {unidad_de_cobro(obj)}'
         if obj.cantidad_por_persona:
-            n = obj.cantidad_para(80)
-            texto += f'. Para 80 personas: {n} × = ${impuestos.con_iva(base * n):,.2f}'
+            for personas in ((20, 80) if (obj.minimo_personas or 0) > 20 else (80,)):
+                n = obj.cantidad_para(personas)
+                texto += f'. Para {personas} personas: {n} × = ${impuestos.con_iva(base * n):,.2f}'
         return format_html('<strong>{}</strong>', texto)
 
     def precio_con_iva_form(self, obj):
@@ -1270,7 +1275,7 @@ class CotizacionAdmin(admin.ModelAdmin):
                     instance.cantidad = services_lineas.cantidad_automatica(
                         instance.producto, cot.num_personas, cot.horas_servicio) or 1
                 if not instance.descripcion:
-                    instance.descripcion = services_lineas.descripcion_automatica(instance.producto, cot.num_personas)
+                    instance.descripcion = instance.producto.descripcion_para(cot.num_personas)
             instance.save()
         formset.save_m2m()
         cot = formset.instance

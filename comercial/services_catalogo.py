@@ -74,10 +74,9 @@ def precio_publico(producto):
 
 def unidad(producto, servicio):
     """Cómo se cobra: por bloque de personas, por persona o una vez."""
-    if producto.cantidad_por_persona and producto.factor_personas > 1:
-        return f'por cada {producto.factor_personas} personas'
     if producto.cantidad_por_persona:
-        return 'por persona'
+        texto = f'por cada {producto.factor_personas} personas' if producto.factor_personas > 1 else 'por persona'
+        return f'{texto} (mínimo {producto.minimo_personas})' if producto.minimo_personas else texto
     return 'por día' if servicio == 'PASADIA' else 'por evento'
 
 
