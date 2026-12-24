@@ -5,12 +5,11 @@ from importlib import import_module
 from django.apps import apps
 from django.urls import reverse
 
+from comercial.models import ItemCotizacion
+from comercial.services_catalogo import unidad
+from comercial.services_lineas import ajustar_cantidades, cantidades_por_debajo
+from comercial.test_conceptos_automaticos import POR_10, BaseConceptos, producto
 from comunicacion import herramientas_agente as h
-
-from .models import ItemCotizacion
-from .services_catalogo import unidad
-from .services_lineas import ajustar_cantidades, cantidades_por_debajo
-from .test_conceptos_automaticos import POR_10, BaseConceptos, producto
 
 
 class MinimoPersonasTest(BaseConceptos):
