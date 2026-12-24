@@ -354,9 +354,65 @@
         actualizar();
     }
 
+    // Generador de reportes: el periodo de arriba se copia a cada renglón. El
+    // último periodo rápido elegido se recuerda en este navegador.
+    function iniciarReportes() {
+        var barra = document.querySelector('[data-reportes-periodo]');
+        if (!barra) { return; }
+        var CLAVE = 'qkt-reportes-periodo';
+        var desde = barra.querySelector('[data-desde-campo]');
+        var hasta = barra.querySelector('[data-hasta-campo]');
+        var unidad = barra.querySelector('[data-unidad-campo]');
+        var rapidos = Array.from(barra.querySelectorAll('button[data-desde]'));
+
+        function copiar(nombre, valor) {
+            document.querySelectorAll('[data-copia="' + nombre + '"]').forEach(function (el) { el.value = valor; });
+        }
+        function actualizar() {
+            var alReves = desde.value && hasta.value && desde.value > hasta.value;
+            hasta.setCustomValidity(alReves ? 'La fecha final es anterior a la inicial.' : '');
+            copiar('desde', desde.value);
+            copiar('hasta', hasta.value);
+            if (unidad) { copiar('unidad', unidad.value); }
+            document.querySelectorAll('[data-corte]').forEach(function (el) {
+                el.textContent = hasta.value.split('-').reverse().join('/');
+            });
+            rapidos.forEach(function (b) {
+                var activo = b.dataset.desde === desde.value && b.dataset.hasta === hasta.value;
+                b.classList.toggle('is-activo', activo);
+                b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+            });
+        }
+        function elegir(boton) {
+            desde.value = boton.dataset.desde;
+            hasta.value = boton.dataset.hasta;
+            actualizar();
+        }
+        rapidos.forEach(function (b) {
+            b.addEventListener('click', function () {
+                elegir(b);
+                try { localStorage.setItem(CLAVE, b.textContent.trim()); } catch (e) { /* sin almacenamiento */ }
+            });
+        });
+        barra.addEventListener('change', actualizar);
+        document.addEventListener('submit', function (e) {
+            var usaDesde = e.target.querySelector('[data-copia="desde"]');
+            var usaHasta = e.target.querySelector('[data-copia="hasta"]');
+            if (usaHasta && !hasta.value || usaDesde && !(desde.checkValidity() && hasta.checkValidity())) {
+                e.preventDefault();
+                (desde.checkValidity() ? hasta : desde).reportValidity();
+            }
+        });
+        var guardado = null;
+        try { guardado = localStorage.getItem(CLAVE); } catch (e) { /* sin almacenamiento */ }
+        var previo = rapidos.find(function (b) { return b.textContent.trim() === guardado; });
+        if (previo) { elegir(previo); } else { actualizar(); }
+    }
+
     function iniciar() {
         iniciarLista();
         iniciarTablaMovil();
+        iniciarReportes();
     }
 
     if (document.readyState === 'loading') {

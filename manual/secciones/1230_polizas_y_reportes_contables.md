@@ -24,7 +24,7 @@ Las pólizas **las generan solas** los pagos, las compras, los recibos de nómin
 
 ### Reportes
 
-Entra al **Generador de reportes** (**Reportes** en la barra superior). Todos salen en PDF y la mayoría también en Excel.
+Entra al **Generador de reportes** (**Reportes** en la barra superior). Elige arriba el **periodo** (*Este mes*, *Mes anterior*, *Este año*… o las fechas que quieras): vale para todos los reportes. Después oprime **PDF** o **Excel** en el renglón del que necesitas. *Impuestos del mes* usa su propio mes, y el balance general y la cartera toman la fecha **Hasta** como corte.
 
 | Reporte | Para qué sirve |
 |---|---|

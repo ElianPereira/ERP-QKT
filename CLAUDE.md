@@ -299,6 +299,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-23 — **Generador de reportes compacto** (pedido del propietario; sin migración, sin zonas restringidas). Un solo periodo arriba para
+  todos (abre en «Este mes» y recuerda el último periodo rápido en el navegador; antes varios abrían en el año) y un renglón por reporte. La pantalla
+  se arma desde `reportes/catalogo.py`: un reporte nuevo es un `Reporte(...)` ahí, con **el mismo permiso que su vista** (lo vigila
+  `reportes/test_generador.py`). Cartera pedía `view_cotizacion` en pantalla y `view_pago` en la vista; ya coinciden. «Unidad» solo sale si hay
+  más de una activa.
+
 - 2026-12-23 — **Costo, proveedor y ganancia por producto** (repaso costo-precio-venta, fase 2, Issue #587; sin zonas restringidas; migraciones
   `comercial.0144`, cuatro campos, y `0145`, datos: no mueve precios ni inventa costos). Pantalla **Eventos → Costos** (`views_costos`,
   solo superusuario) y sección «Cuánto te cuesta» en la ficha: `origen`, `proveedor`, `costo_unidad` (lo que se paga por la unidad que

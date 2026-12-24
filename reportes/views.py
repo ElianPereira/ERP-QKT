@@ -62,37 +62,23 @@ def selector_reportes(request):
     """Generador de reportes."""
     from contabilidad.models import CuentaContable, UnidadNegocio
 
-    puede_contabilidad = request.user.has_perm('contabilidad.view_movimientocontable')
-    puede_comercial = request.user.has_perm('comercial.view_cotizacion')
-    puede_pagos = request.user.has_perm('comercial.view_pago')
-    puede_facturacion = request.user.has_perm('facturacion.view_solicitudfactura')
+    from . import catalogo
 
+    hoy = timezone.localdate()
+    periodos = catalogo.periodos(hoy)
+    cuentas = CuentaContable.objects.filter(activa=True).order_by('codigo_sat')
     context = {
         'title': 'Generador de reportes',
+        'columnas': catalogo.columnas_para(request.user),
+        'periodos': periodos,
+        'desde': periodos[0][1],
+        'hasta': periodos[0][2],
         'unidades_negocio': UnidadNegocio.objects.filter(activa=True),
-        'cuentas_padre': CuentaContable.objects.filter(
-            activa=True, permite_movimientos=False, nivel__lte=2
-        ).order_by('codigo_sat'),
-        'cuentas_movimiento': CuentaContable.objects.filter(
-            activa=True, permite_movimientos=True
-        ).order_by('codigo_sat'),
-        'hoy': timezone.now().date(),
-        'inicio_anio': date(timezone.now().year, 1, 1),
-        'puede_contabilidad': puede_contabilidad,
-        'puede_comercial': puede_comercial,
-        'puede_pagos': puede_pagos,
-        'inicio_mes': timezone.now().date().replace(day=1),
-        'puede_facturacion': puede_facturacion,
-        'puede_conciliacion': request.user.has_perm('contabilidad.view_conciliacionbancaria'),
-        'puede_depositos': request.user.has_perm('comercial.view_depositogarantia'),
-        'puede_cortesias': request.user.has_perm('comercial.view_descuentoaplicado'),
-        'puede_compras': request.user.has_perm('comercial.view_compra'),
-        'puede_nomina': request.user.has_perm('nomina.view_recibonomina'),
-        'puede_comisiones': request.user.has_perm('ventas.view_cortecomision'),
-        'puede_kooxi': request.user.has_perm('comunicacion.view_conversacionwhatsapp'),
-        'puede_indicadores': request.user.is_superuser,
-        'puede_cumplimiento': request.user.has_perm('cumplimiento.view_vigencia'),
-        'mes_anterior': timezone.localdate().replace(day=1) - timedelta(days=1),
+        'cuentas_padre': cuentas.filter(permite_movimientos=False, nivel__lte=2),
+        'cuentas_movimiento': cuentas.filter(permite_movimientos=True),
+        'estados': catalogo.opciones_estado(),
+        'estados_venta': catalogo.opciones_estado(solo_ventas=True),
+        'mes_anterior': hoy.replace(day=1) - timedelta(days=1),
     }
     return render(request, 'reportes/selector.html', context)
 
