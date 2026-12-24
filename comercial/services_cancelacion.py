@@ -523,6 +523,8 @@ def _ejecutar_cambio(s: SolicitudCancelacion) -> Resultado:
         # `update()` no dispara signals: la preparación hay que moverla a mano.
         from operaciones.services import reubicar_tareas_turnover
         reubicar_tareas_turnover(cot, fecha_anterior)
+        from .services_pedidos import programar
+        programar(cot.pk)
     _avisar_cliente(s, 'cambio', TEXTOS['cambio'].format(folio=_folio(cot), fecha=s.fecha_nueva.strftime('%d/%m/%Y')),
                     asunto=f'Cambio de fecha aprobado · {_folio(cot)}')
     return Resultado(f'✅ Listo: {_folio(cot)} se movió al {s.fecha_nueva:%d/%m/%Y}. Se avisó al cliente. Ojo: el contrato firmado conserva la fecha anterior; hace falta un anexo.', s)

@@ -76,6 +76,24 @@ def _emitir_contrato_automatico(cotizacion_pk):
     notificar_contrato_listo(contrato)
 
 
+@receiver(post_save, sender='comercial.Cotizacion')
+def pedidos_al_guardar_la_venta(sender, instance, created, **kwargs):
+    """Una venta confirmada pide a sus proveedores; si se cancela, avisa a los que ya tenían pedido."""
+    from .services_pedidos import programar
+
+    if instance.estado == 'CONFIRMADA' or (not created and instance.pedidos_proveedor.exists()):
+        programar(instance.pk)
+
+
+@receiver([post_save, post_delete], sender='comercial.ItemCotizacion')
+def pedidos_al_cambiar_conceptos(sender, instance, **kwargs):
+    from .models import Cotizacion
+    from .services_pedidos import programar
+
+    if Cotizacion.objects.filter(pk=instance.cotizacion_id, estado='CONFIRMADA').exists():
+        programar(instance.cotizacion_id)
+
+
 # Al guardar o borrar algo que muestra la landing se borra su caché (Issue #543).
 for _modelo in MODELOS_LANDING:
     post_save.connect(invalidar_landing, sender=_modelo, dispatch_uid=f'landing_save_{_modelo.__name__}')

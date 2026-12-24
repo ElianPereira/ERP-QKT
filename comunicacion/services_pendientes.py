@@ -286,6 +286,10 @@ def atender_boton(telefono: str, texto: str) -> Optional[str]:
         if rol == 'DIRECCION' and tomar(pendiente):
             return f'✅ Listo, tomaste el pendiente: {pendiente.titulo}.'
         return None
+    if rol == pendiente.rol and pendiente.tipo == 'PROVEEDOR':
+        # «Ya lo pedí» / «Ya le avisé»: además de cerrar el aviso marca los pedidos de esa venta.
+        from comercial.services_pedidos import atender_aviso
+        return atender_aviso(pendiente)
     if rol == pendiente.rol and resolver(pendiente):
         return f'✅ Listo, quedó resuelto: {pendiente.titulo}.'
     return None

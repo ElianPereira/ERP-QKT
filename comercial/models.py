@@ -2274,6 +2274,88 @@ class Gasto(models.Model):
     archivo_pdf = models.FileField(upload_to='pdf_gastos/', blank=True, null=True, storage=storage_privado_con_respaldo, verbose_name='Archivo PDF')
     def __str__(self): return f"{self.descripcion} (${self.total_linea})"
 
+
+class PedidoProveedor(models.Model):
+    """Lo que una venta confirmada necesita de un proveedor (Issue #587, fase 3).
+
+    Lo mantiene al día `services_pedidos`: `cantidad` sigue siempre a la venta y
+    `cantidad_pedida`/`fecha_pedida` guardan lo que se le dijo al proveedor, para
+    avisar si cambió. Proveedor y costo vacíos salen de la pantalla Costos.
+    No se borra: se cancela."""
+    ESTADOS = [('POR_PEDIR', 'Por pedir'), ('PEDIDO', 'Ya se pidió'), ('CANCELADO', 'Cancelado')]
+
+    cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='pedidos_proveedor',
+                                   verbose_name='Venta')
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name='pedidos_proveedor',
+                                 verbose_name='Qué se pide')
+    proveedor = models.ForeignKey(
+        Proveedor, on_delete=models.PROTECT, null=True, blank=True, related_name='pedidos', verbose_name='Proveedor',
+        help_text='A quién se le pide para esta venta. Vacío: el que tiene el producto en Costos.')
+    cantidad = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Cantidad que pide la venta')
+    cantidad_pedida = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                          verbose_name='Cantidad que se pidió')
+    fecha_pedida = models.DateField(null=True, blank=True, verbose_name='Fecha para la que se pidió')
+    costo_pactado = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.00'))],
+        verbose_name='Costo pactado',
+        help_text='Lo que le vas a pagar en total por esto, con IVA si te factura. Vacío: se calcula con Costos.')
+    estado = models.CharField(max_length=10, choices=ESTADOS, default='POR_PEDIR', db_index=True, verbose_name='Estado')
+    cancelado_por_venta = models.BooleanField(default=False, editable=False,
+                                              verbose_name='Cancelado porque la venta ya no lo lleva')
+    compras = models.ManyToManyField(
+        Compra, blank=True, related_name='pedidos_proveedor', verbose_name='Facturas o compras',
+        help_text='Marca lo que te cobró por esta venta. Con eso se calcula lo que de verdad te quedó.')
+    notas = models.TextField(blank=True, verbose_name='Notas',
+                             help_text='Lo que acordaste con el proveedor: anticipo, hora de llegada, menú.')
+    pedido_en = models.DateTimeField(null=True, blank=True, verbose_name='Se pidió')
+    pedido_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                   verbose_name='Lo pidió')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                   verbose_name='Actualizado por')
+
+    class Meta:
+        verbose_name = 'Pedido a proveedor'
+        verbose_name_plural = 'Pedidos'
+        ordering = ['cotizacion__fecha_evento', 'id']
+        constraints = [models.UniqueConstraint(fields=['cotizacion', 'producto'], name='un_pedido_por_producto')]
+
+    @property
+    def proveedor_actual(self):
+        return self.proveedor or self.producto.proveedor
+
+    def costo_calculado(self, cantidad=None):
+        unidad = self.producto.costo_unidad
+        return None if unidad is None else impuestos.centavos(unidad * (self.cantidad if cantidad is None else cantidad))
+
+    @property
+    def costo_actual(self):
+        """Lo que se le pagará en total; `None` si falta capturarlo."""
+        return self.costo_calculado() if self.costo_pactado is None else self.costo_pactado
+
+    @property
+    def costo_neto(self):
+        """El costo sin el IVA que se recupera."""
+        costo = self.costo_actual
+        return impuestos.sin_iva(costo) if costo is not None and self.producto.costo_con_factura else costo
+
+    @property
+    def desactualizado(self):
+        """Se le pidió otra cantidad u otra fecha de la que hoy tiene la venta."""
+        return self.estado == 'PEDIDO' and (
+            self.cantidad_pedida != self.cantidad or self.fecha_pedida != self.cotizacion.fecha_evento)
+
+    def describir(self, cantidad=None):
+        """«Taquiza para 80 personas» o «2 × Servicio de mesero»."""
+        cantidad = self.cantidad if cantidad is None else cantidad
+        if self.producto.cantidad_por_persona:
+            return f'{self.producto.nombre} para {(cantidad * self.producto.factor_personas).normalize():f} personas'
+        return self.producto.nombre if cantidad == 1 else f'{cantidad.normalize():f} × {self.producto.nombre}'
+
+    def __str__(self):
+        return f'COT-{self.cotizacion_id:03d} · {self.producto.nombre}'
+
 # ==========================================
 # AGREGAR AL FINAL DE comercial/models.py
 # ==========================================

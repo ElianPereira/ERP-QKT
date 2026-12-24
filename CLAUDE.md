@@ -305,6 +305,18 @@ salvo que queden obsoletas.
   `reportes/test_generador.py`). Cartera pedía `view_cotizacion` en pantalla y `view_pago` en la vista; ya coinciden. «Unidad» solo sale si hay
   más de una activa.
 
+- 2026-12-23 — **Pedidos a proveedor y utilidad real de cada venta** (repaso costo-precio-venta, fase 3, Issue #587; sin zonas restringidas; migraciones
+  `comercial.0146`, tabla nueva, y `comunicacion.0024`, solo choices). `PedidoProveedor` («Pedidos», uno por venta y producto SUBCONTRATADO,
+  también dentro de un paquete) nace al quedar CONFIRMADA; `services_pedidos.sincronizar` lo deja igual a la venta (señales de cotización y
+  conceptos, cambio de fecha y respaldo diario `revisar_pedidos_proveedor` 07:45, que toma las ya confirmadas). `cantidad` sigue a la venta;
+  `cantidad_pedida`/`fecha_pedida` guardan lo que se le dijo al proveedor: si difieren, «Avisar cambio». Proveedor y costo vacíos salen
+  de Costos y quedan fijos al marcar «Ya se pidió». Pendientes tipo PROVEEDOR, a DIRECCION: llevan costos, por eso la bandeja se los oculta a quien
+  no es superusuario. **La factura no tiene liga propia para el costo**: `ligar_compras` escribe `Gasto.evento_relacionado`, de donde ya leen
+  Rentabilidad e Indicadores; una compra a mano (sin renglones) recibe uno. Se liga sola solo si proveedor e importe corresponden a una única venta.
+  Panel «Proveedores» en la cotización con «Te queda» (solo Dirección): comprobado + pactado sin facturar + comisión. Ventas ve los pedidos sin
+  costos y no los cambia; la vendedora no los ve. El mensaje al proveedor lo manda la persona desde su WhatsApp; el ERP no le escribe solo.
+  Falta la fase 4: Kooxi con productos adicionales.
+
 - 2026-12-23 — **Costo, proveedor y ganancia por producto** (repaso costo-precio-venta, fase 2, Issue #587; sin zonas restringidas; migraciones
   `comercial.0144`, cuatro campos, y `0145`, datos: no mueve precios ni inventa costos). Pantalla **Eventos → Costos** (`views_costos`,
   solo superusuario) y sección «Cuánto te cuesta» en la ficha: `origen`, `proveedor`, `costo_unidad` (lo que se paga por la unidad que

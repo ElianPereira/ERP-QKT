@@ -178,6 +178,8 @@ def _pendientes(usuario, hoy, cobranza):
     from comunicacion.models import Pendiente
 
     abiertos = Pendiente.objects.filter(estado='ABIERTO')
+    if not usuario.is_superuser:
+        abiertos = abiertos.exclude(tipo='PROVEEDOR')  # Igual que la bandeja: llevan costos.
     datos = abiertos.aggregate(n=Count('pk'), urgentes=Count('pk', filter=Q(severidad='URGENTE')),
                                vencidos=Count('pk', filter=Q(vence_en__lt=timezone.now())))
     if not datos['n']:

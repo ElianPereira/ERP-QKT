@@ -618,6 +618,7 @@ JAZZMIN_SETTINGS = {
         "comercial.Insumo":                 "fas fa-tools",
         "comercial.PlantillaBarra":         "fas fa-cocktail",
         "comercial.Proveedor":              "fas fa-truck",
+        "comercial.PedidoProveedor":        "fas fa-people-carry",
         "comercial.Compra":                 "fas fa-shopping-cart",
         "comercial.MovimientoInventario":   "fas fa-warehouse",
         "comercial.PortalCliente":          "fas fa-door-open",
@@ -806,6 +807,7 @@ JAZZMIN_SETTINGS = {
         "comercial.Insumo",
         "comercial.PlantillaBarra",
         "comercial.Proveedor",
+        "comercial.PedidoProveedor",
         "comercial.Compra",
         "comercial.MovimientoInventario",
         "comercial.PortalCliente",
@@ -935,6 +937,8 @@ JAZZMIN_SETTINGS = {
     # crear un proxy con app_label='auth' (eso exigiría una migración dentro
     # del propio paquete django.contrib.auth, fuera del repo — inviable).
     "hide_apps": ["otp_totp"],
+    # Fichas cortas que se llenan de corrido: sin pestañas.
+    "changeform_format_overrides": {"comercial.pedidoproveedor": "single"},
     "custom_links": {
         "auth": [{
             "name": "2FA",
