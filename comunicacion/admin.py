@@ -158,6 +158,10 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs if request.user.is_superuser else qs.filter(de_proveedor=False)
+
     def get_urls(self):
         vista = self.admin_site.admin_view
         return [
@@ -250,7 +254,7 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
             'abierta': abierta,
             'pestana': pestana,
             'pestanas': [(k, v[0]) for k, v in PESTANAS_BANDEJA.items()],
-            'esperan': ConversacionWhatsApp.objects.filter(requiere_humano=True).count(),
+            'esperan': self.get_queryset(request).filter(requiere_humano=True).count(),
             'q': q,
             'url_lista': reverse('admin:comunicacion_conversacionwhatsapp_changelist'),
             'url_tablero': None if es_vendedor(request.user) else reverse('admin:comunicacion_tablero_agente'),

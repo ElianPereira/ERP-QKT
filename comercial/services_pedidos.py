@@ -159,6 +159,12 @@ def avisar(cotizacion, cancelados=()):
     pedidos = list(cotizacion.pedidos_proveedor.select_related(
         'producto__proveedor', 'proveedor', 'cotizacion').order_by('id'))
 
+    # Lo que Kooxi ya está tratando con el proveedor no se le pide también a Dirección.
+    from .services_proveedores_wa import coordinar
+    en_manos = coordinar(cotizacion, cancelados)
+    pedidos = [p for p in pedidos if p.proveedor_actual is None or p.proveedor_actual.pk not in en_manos]
+    cancelados = [p for p in cancelados if p.proveedor_actual is None or p.proveedor_actual.pk not in en_manos]
+
     faltan = [p for p in pedidos if p.estado == 'POR_PEDIR']
     clave = None
     if faltan:
@@ -198,9 +204,12 @@ def describir_cambio(pedido):
 
 # ───────────────────────────── Lo que hace Dirección ─────────────────────────
 
-def marcar_pedido(pedido, usuario=None):
-    """Ya se le pidió (o ya se le avisó el cambio): guarda lo que se le dijo al proveedor."""
-    if pedido.costo_pactado is not None and pedido.cantidad_pedida not in (None, pedido.cantidad) \
+def marcar_pedido(pedido, usuario=None, *, costo=None, avisar_despues=True):
+    """Ya se le pidió (o ya se le avisó el cambio): guarda lo que se le dijo al proveedor.
+    `costo` es lo que se acordó con él, si no es el que ya tenía el pedido."""
+    if costo is not None:
+        pedido.costo_pactado = costo
+    elif pedido.costo_pactado is not None and pedido.cantidad_pedida not in (None, pedido.cantidad) \
             and pedido.costo_pactado == pedido.costo_calculado(pedido.cantidad_pedida):
         pedido.costo_pactado = None  # Era el calculado: que siga a la cantidad nueva.
     pedido.proveedor = pedido.proveedor_actual
@@ -210,7 +219,7 @@ def marcar_pedido(pedido, usuario=None):
     pedido.estado, pedido.cancelado_por_venta = 'PEDIDO', False
     pedido.pedido_en, pedido.pedido_por, pedido.updated_by = timezone.now(), usuario, usuario
     pedido.save()
-    if _vigente(pedido.cotizacion):
+    if avisar_despues and _vigente(pedido.cotizacion):
         avisar(pedido.cotizacion)
 
 
