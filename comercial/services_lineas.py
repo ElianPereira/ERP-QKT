@@ -23,10 +23,6 @@ def cantidad_automatica(producto, personas, horas):
     return producto.cantidad_para(personas)
 
 
-def descripcion_automatica(producto, personas):
-    return f'{producto.nombre} ({personas} Pax)' if producto.cantidad_por_persona else producto.nombre
-
-
 def horas_de(cotizacion):
     """Horas de servicio según el horario capturado; None si falta la hora de inicio o de fin."""
     if cotizacion.tipo_servicio == 'PASADIA':
@@ -50,15 +46,23 @@ def ajustar_cantidades(cotizacion, personas_antes, horas_antes):
     for item in cotizacion.items.select_related('producto').filter(producto__isnull=False):
         antes = cantidad_automatica(item.producto, personas_antes, horas_antes)
         ahora = cantidad_automatica(item.producto, cotizacion.num_personas, cotizacion.horas_servicio)
-        if antes == ahora or item.cantidad != antes:
+        if item.cantidad != antes:
+            continue
+        era_automatica = item.descripcion == item.producto.descripcion_para(personas_antes)
+        nueva = item.producto.descripcion_para(cotizacion.num_personas)
+        if antes == ahora:
+            # Mismo cobro con otro número de personas: solo se corrige el texto.
+            if era_automatica and item.descripcion != nueva:
+                item.descripcion = nueva
+                item.save()
             continue
         if ahora == 0:
             item.delete()
             avisos.append(f'Se quitó «{item.producto.nombre}»: ya no aplica.')
             continue
         item.cantidad = Decimal(ahora)
-        if item.descripcion == descripcion_automatica(item.producto, personas_antes):
-            item.descripcion = descripcion_automatica(item.producto, cotizacion.num_personas)
+        if era_automatica:
+            item.descripcion = nueva
         else:
             item.descripcion = item.descripcion.replace(f'({personas_antes} Pax', f'({cotizacion.num_personas} Pax')
         item.save()

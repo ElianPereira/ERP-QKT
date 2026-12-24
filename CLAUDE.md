@@ -299,6 +299,11 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-24 — **Mínimo de personas por producto** (precios tocados con aprobación del propietario; sin zonas restringidas; migraciones `comercial.0151`,
+  un campo, y `0152`, datos: Taquiza = 50). La descripción de la taquiza decía «base de 50 personas» y se cobraban $3,000 para 20. `Producto.minimo_personas`
+  se aplica en `cantidad_para`, así que vale igual en web, Kooxi, admin y en la cantidad que se pide al proveedor (que se pide por el mínimo). El texto sale de
+  `unidad()` y `descripcion_para()`. Las cotizaciones hechas no se mueven; una con menos unidades solo da el aviso de siempre.
+
 - 2026-12-24 — **La descripción larga de un adicional sí le llega al cliente** (hallazgo de la prueba real COT-156; sin migración, sin zonas
   restringidas). Catálogo, cotizador y `ver_extras` solo leían `descripcion_corta`: Kooxi vendió el Crossback sin decir qué trae. Ahora
   `Producto.descripcion` sale en «Qué incluye» (`detalle`; en el PDF del catálogo solo si no hay corta, recortada) y en `incluye` para Kooxi: **es texto

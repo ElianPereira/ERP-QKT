@@ -50,6 +50,7 @@ Para ver el resultado sin esperar, entra a **Comercial → Catálogo** (vista pr
 ### Leer la ficha de un producto
 
 - **Cómo se cobra**: el precio con IVA y si se multiplica por las personas. **Así se cobra** muestra un ejemplo con números: revísalo antes de publicar.
+- **Se cobra mínimo por… personas**: úsalo si el proveedor no baja de cierto tamaño. Con 50, un evento de 20 personas paga lo mismo que uno de 50, y el cliente lo lee junto al precio. Las cotizaciones ya hechas no cambian.
 - **Dónde se ofrece**: si se publica y en qué servicio.
 - **Reglas especiales**: en una bebida elige su **Parte de la barra**; sin eso no llega a la lista de compras.
 - Junto a cada campo hay un **?** que explica para qué sirve.

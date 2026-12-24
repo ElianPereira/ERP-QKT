@@ -478,6 +478,10 @@ class Producto(ImagenPublicaMixin, models.Model):
         default=1, verbose_name="Factor divisor",
         help_text="Ej: 10 → una unidad cada 10 personas",
     )
+    minimo_personas = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name='Se cobra mínimo por',
+        help_text='Personas. Un grupo más chico paga como si fueran estas. Vacío: sin mínimo.',
+    )
     cotizador_evento = models.BooleanField(default=False, verbose_name="Disponible para Evento")
     cotizador_pasadia = models.BooleanField(default=False, verbose_name="Disponible para Pasadía")
     cotizador_arrendamiento = models.BooleanField(default=False, verbose_name="Disponible para Arrendamiento de Mobiliario")
@@ -547,8 +551,16 @@ class Producto(ImagenPublicaMixin, models.Model):
     def cantidad_para(self, personas):
         """Unidades que se cobran para ese número de personas; 1 si el precio no depende de ellas."""
         if self.cantidad_por_persona and self.factor_personas > 0:
-            return max(1, math.ceil(int(personas or 0) / self.factor_personas))
+            personas = max(int(personas or 0), self.minimo_personas or 0)
+            return max(1, math.ceil(personas / self.factor_personas))
         return 1
+
+    def descripcion_para(self, personas):
+        """Nombre del concepto; dice el mínimo cuando el grupo es más chico que lo que se cobra."""
+        if not self.cantidad_por_persona:
+            return self.nombre
+        minimo = self.minimo_personas or 0
+        return f'{self.nombre} ({personas} Pax{f", mínimo {minimo}" if int(personas or 0) < minimo else ""})'
 
     def calcular_costo(self):
         if self.es_paquete:
