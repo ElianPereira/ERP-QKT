@@ -2320,6 +2320,9 @@ class PedidoProveedor(models.Model):
                                           verbose_name='Cantidad que se pidió')
     fecha_pedida = models.DateField(null=True, blank=True, verbose_name='Fecha para la que se pidió')
     hora_pedida = models.TimeField(null=True, blank=True, verbose_name='Hora límite que se le dijo')
+    entrega_autorizada = models.DateField(
+        null=True, blank=True, verbose_name='Puede entregar desde',
+        help_text='Solo si le autorizas traerlo un día antes. Ese día no debe haber evento ni bloqueo. Vacío: el día del evento.')
     costo_pactado = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.00'))],
         verbose_name='Costo pactado',
@@ -2382,6 +2385,12 @@ class PedidoProveedor(models.Model):
         minutos = inicio.hour * 60 + inicio.minute - self.producto.minutos_antes
         # Un evento de madrugada: antes de medianoche sería otro día, así que se queda en su inicio.
         return inicio if minutos < 0 else inicio.replace(hour=minutos // 60, minute=minutos % 60)
+
+    @property
+    def entrega_antes(self):
+        """El día antes que se le autorizó; deja de valer si el evento cambia de fecha."""
+        vispera = self.cotizacion.fecha_evento - timedelta(days=1)
+        return vispera if self.entrega_autorizada == vispera else None
 
     @property
     def cambio_la_hora(self):

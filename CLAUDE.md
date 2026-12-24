@@ -299,6 +299,11 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-24 — **Entrega un día antes** (pedido del propietario; migración `comercial.0150`, un campo). La hora límite es un máximo: el mismo día puede llegar
+  antes (`entrega_antes`, avisa al encargado). Un día antes solo si `vispera_libre` (sin venta confirmada ni bloqueo) **y** Dirección autoriza
+  (`provd:<id>:antes|noantes:<AAAAMMDD>` o «Puede entregar desde» en el pedido). `PedidoProveedor.entrega_antes` deja de valer si cambia la fecha del
+  evento; si después se ocupa ese día, pendiente `pedentrega:`. Más de un día antes lo ve una persona.
+
 - 2026-12-24 — **La factura del proveedor se pide hasta que llega** (sin zonas restringidas). Confirmar y facturar van separados: «sí, la
   factura después» acepta el pedido (`factura_despues`); «no doy factura» no se acepta solo y pasa a Dirección (`sin_factura`), porque el IVA ya no se
   recupera. Se recuerda hasta 3 veces; se detiene si ya hay una Compra ligada o una suya sin ligar. Mientras

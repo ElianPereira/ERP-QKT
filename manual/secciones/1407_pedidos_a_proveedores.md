@@ -24,6 +24,8 @@ Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha
 | No puede | Aviso urgente para que elijas a otro |
 | No contesta en 24 horas (6 si falta una semana o menos) | Aviso urgente para que le llames |
 | Acepta, pero la factura la da después | Queda **Ya se pidió**; Kooxi se la pide después del evento |
+| Quiere llegar más temprano el día del evento | Kooxi le dice que sí y le avisa al encargado |
+| Quiere entregar un día antes | Si ese día hay evento o bloqueo, Kooxi le dice que no. Si está libre, te pregunta: **Autorizar** o **No autorizar** |
 | Pide su pago o un anticipo | Kooxi le dice que primero va la factura, del mismo mes, y te avisa |
 | Pide los datos para facturar | Kooxi le manda RFC, nombre, régimen, código postal, uso, concepto y total. Nada más |
 | Dice que no da factura, antes o después de confirmar | Aviso urgente con el IVA que perderías y dos botones: **Pedirla otra vez** o **Seguir sin factura** |
@@ -68,6 +70,10 @@ Si el importe es igual al pactado y solo puede ser de una venta, el sistema la l
 :::nota
 Si pagaste sin factura, da de alta la compra en **Eventos → Compras** con ese proveedor y márcala aquí. Si no, el sistema sigue contando el costo pactado.
 :::
+
+### Entregar un día antes
+
+Al autorizarlo, Kooxi le avisa al proveedor y al encargado que lo va a recibir. También puedes hacerlo tú en **Puede entregar desde**, dentro del pedido. Si después se ocupa ese día, te llega un aviso urgente para que le digas al proveedor.
 
 ### Primero la factura, después el pago
 

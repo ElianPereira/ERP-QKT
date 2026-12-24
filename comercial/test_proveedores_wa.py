@@ -15,7 +15,8 @@ from django.utils import timezone
 from comercial import services_datos_fiscales
 from comercial import services_pedidos as pedidos
 from comercial import services_proveedores_wa as svc
-from comercial.models import Compra, Cotizacion, PedidoProveedor, Producto, Proveedor, SolicitudProveedor
+from comercial.admin_pedidos import PedidoForm
+from comercial.models import BloqueoFecha, Compra, Cotizacion, PedidoProveedor, Producto, Proveedor, SolicitudProveedor
 from comercial.test_pedidos_proveedor import Base as BasePedidos
 from comercial.test_pedidos_proveedor import D
 from comunicacion import services_agente
@@ -280,6 +281,83 @@ class HoraTest(Base):
         p = cot.pedidos_proveedor.get()
         p.cotizacion.hora_inicio = time(0, 30)
         self.assertEqual(p.hora_limite, time(0, 30))
+
+
+class EntregaAntesTest(Base):
+    def pide(self, texto='¿Lo puedo llevar un día antes?', entrega='dia_antes'):
+        self.escribe(texto, intencion='entrega_antes', entrega=entrega)
+
+    def test_vispera_libre_la_autoriza_direccion(self):
+        cot, s = self.pedida(dias=10)
+        self.escribe(f'prov:{s.pk}:si')
+        self.assertIn('Si prefieres traerlo antes', self.ultimo())
+        self.pide()
+        self.assertIn('Reviso con el equipo', self.ultimo())
+        self.assertIsNone(cot.pedidos_proveedor.get().entrega_antes)
+        vispera = self.dia + timedelta(days=9)
+        self.escribe(f'provd:{s.pk}:antes:{vispera:%Y%m%d}')  # El proveedor no se autoriza solo.
+        self.assertIsNone(cot.pedidos_proveedor.get().entrega_antes)
+        self.n += 1  # Otro mensaje, aunque diga lo mismo.
+        self.escribe(f'provd:{s.pk}:antes:{vispera:%Y%m%d}', telefono=JEFE)
+        self.assertEqual(cot.pedidos_proveedor.get().entrega_antes, vispera)
+        self.assertIn('Autorizado', self.ultimo())
+        aviso = Pendiente.objects.get(rol='ENCARGADO', titulo__startswith='Recibir a')
+        self.assertNotIn('$', aviso.detalle)
+        self.pide('Llego a las 10')
+        self.assertIn('Le aviso al equipo', self.ultimo())
+        self.vuelta(11, dias=8)  # La llegada se confirma un día antes de la entrega, no del evento.
+        llegada = cot.solicitudes_proveedor.get(clase='LLEGADA')
+        self.assertIn('puedes entregar desde el', svc._cuando(llegada))
+        self.vuelta(11, dias=9)
+        self.assertEqual(cot.solicitudes_proveedor.filter(clase='LLEGADA').count(), 1)
+
+    def test_con_evento_o_bloqueo_la_vispera_no_se_puede(self):
+        _, s = self.pedida(dias=10)
+        bloqueo = BloqueoFecha.objects.create(fecha_inicio=self.dia + timedelta(days=9), fecha_fin=self.dia + timedelta(days=9))
+        self.pide()
+        self.assertIn('no podemos recibirte', self.ultimo())
+        self.assertFalse(self.abiertos().exists())
+        bloqueo.delete()
+        self.venta(dias=9)
+        self.pide()
+        self.assertIn('no podemos recibirte', self.ultimo())
+        self.assertNotIn('Boda', self.ultimo())
+        self.escribe(f'provd:{s.pk}:antes:{self.dia + timedelta(days=9):%Y%m%d}', telefono=JEFE)
+        self.assertIn('ya no está libre', self.ultimo(JEFE))
+
+    def test_no_autorizar(self):
+        cot, s = self.pedida(dias=10)
+        self.pide()
+        self.escribe(f'provd:{s.pk}:noantes:{self.dia + timedelta(days=9):%Y%m%d}', telefono=JEFE)
+        self.assertIn('no podemos recibirte', self.ultimo())
+        self.assertIsNone(cot.pedidos_proveedor.get().entrega_autorizada)
+
+    def test_mismo_dia_mas_temprano_solo_se_avisa(self):
+        self.pedida()
+        self.pide('¿Puedo llegar más temprano ese día?', 'mismo_dia')
+        self.assertIn('¿A qué hora llegarías?', self.ultimo())
+        self.assertIn('¿Me confirmas el pedido?', self.ultimo())
+        self.assertTrue(Pendiente.objects.filter(rol='ENCARGADO').exists())
+        self.pide('¿Lo llevo antes?', '')
+        self.assertIn('¿Qué día', self.ultimo())
+        self.pide('¿Tres días antes?', 'otro')
+        self.assertEqual(self.ultimo(), svc.AL_EQUIPO)
+
+    def test_si_despues_se_ocupa_ese_dia_lo_sabe_direccion(self):
+        cot, _ = self.pedida(dias=10)
+        PedidoProveedor.objects.filter(cotizacion=cot).update(entrega_autorizada=self.dia + timedelta(days=9))
+        self.assertFalse(self.abiertos('pedentrega:').exists())
+        self.venta(dias=9)
+        self.assertIn('ya se ocupó', self.abiertos('pedentrega:').get().titulo)
+
+    def test_en_la_ficha_solo_la_vispera_y_libre(self):
+        cot, _ = self.pedida(dias=10)
+        for dias, bien in ((9, True), (8, False), (10, False)):
+            form = PedidoForm({'estado': 'POR_PEDIR', 'entrega_autorizada': self.dia + timedelta(days=dias)}, instance=cot.pedidos_proveedor.get())
+            self.assertEqual('entrega_autorizada' not in form.errors, bien, dias)
+        self.venta(dias=9)
+        form = PedidoForm({'estado': 'POR_PEDIR', 'entrega_autorizada': self.dia + timedelta(days=9)}, instance=cot.pedidos_proveedor.get())
+        self.assertIn('entrega_autorizada', form.errors)
 
 
 class CambiosTest(Base):
