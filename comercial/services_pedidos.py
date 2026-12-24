@@ -353,9 +353,14 @@ def ligar_compras(pedido, compras, usuario=None):
         p.compras.add(*ahora)
         p.updated_by = usuario
         p.save(update_fields=['updated_by', 'updated_at'])
-    if ahora and pedido.proveedor_actual:
-        _dejar_solo(cot, f'pedfactura:{pedido.proveedor_actual.pk}')
+    if ahora:
+        cerrar_falta_factura(pedido)
     return ahora != antes
+
+
+def cerrar_falta_factura(pedido):
+    if pedido.proveedor_actual:
+        _dejar_solo(pedido.cotizacion, f'pedfactura:{pedido.proveedor_actual.pk}')
 
 
 def utilidad_venta(cotizacion):
@@ -433,7 +438,7 @@ def _avisar_sin_factura(hoy):
 
     avisos = set()
     for pedido in (PedidoProveedor.objects.filter(
-            estado='PEDIDO', producto__costo_con_factura=True, compras__isnull=True,
+            estado='PEDIDO', producto__costo_con_factura=True, sin_factura=False, compras__isnull=True,
             cotizacion__estado__in=ESTADOS_VENTA,
             cotizacion__fecha_evento__range=(hoy - timedelta(days=60), hoy - timedelta(days=DIAS_SIN_FACTURA)))
             .select_related('producto__proveedor', 'proveedor', 'cotizacion')):
@@ -444,7 +449,8 @@ def _avisar_sin_factura(hoy):
         avisos.add(clave)
         _registrar(cot, clave, f'Falta la factura de {proveedor} por {folio(cot)}', [
             *(_linea(p) for p in grupo(pedido)),
-            'Pídesela. Si ya llegó, lígala en Eventos → Pedidos.'], urgente=False)
+            'Pídesela. Si ya llegó, lígala en Eventos → Pedidos.',
+            'Si no la va a dar, marca «No va a facturar» en el pedido. Puedes reportarlo al SAT.'], urgente=False)
     return len(avisos)
 
 

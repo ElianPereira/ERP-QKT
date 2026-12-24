@@ -70,7 +70,7 @@ class PedidoForm(forms.ModelForm):
 
     class Meta:
         model = PedidoProveedor
-        fields = ('proveedor', 'costo_pactado', 'estado', 'notas')
+        fields = ('proveedor', 'costo_pactado', 'sin_factura', 'estado', 'notas')
         widgets = {'notas': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *args, **kwargs):
@@ -134,10 +134,11 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
         if not request.user.is_superuser:
             return [('Pedido', {'fields': ('resumen', 'estado', 'se_pidio')})]
         cambio = ('ya_avise',) if obj and obj.desactualizado else ()
+        factura = ('sin_factura',) if obj and obj.producto.costo_con_factura else ()
         historia = [('Kooxi con el proveedor', {'fields': ('con_kooxi',)})] if obj and _solicitudes(obj) else []
         return [
             ('Qué se necesita', {'fields': ('resumen',)}),
-            ('Lo que acordaste', {'fields': ('proveedor', 'costo_pactado', 'estado', *cambio, 'notas', 'se_pidio')}),
+            ('Lo que acordaste', {'fields': ('proveedor', 'costo_pactado', *factura, 'estado', *cambio, 'notas', 'se_pidio')}),
             *historia,
             ('Mensaje para el proveedor', {'fields': ('mensaje',)}),
             ('Lo que te cobró', {'fields': ('compras',)}),
@@ -145,7 +146,7 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
 
     def get_form(self, request, obj=None, **kwargs):
         # Los dos campos propios del formulario no son del modelo que edita ModelForm.
-        kwargs['fields'] = ('proveedor', 'costo_pactado', 'estado', 'notas') if request.user.is_superuser else ()
+        kwargs['fields'] = ('proveedor', 'costo_pactado', 'sin_factura', 'estado', 'notas') if request.user.is_superuser else ()
         return super().get_form(request, obj, **kwargs)
 
     # ── Columnas ──
@@ -239,6 +240,8 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         antes = PedidoProveedor.objects.get(pk=obj.pk)
         obj.updated_by = request.user
+        if 'proveedor' in form.changed_data and 'sin_factura' not in form.changed_data:
+            obj.sin_factura = False  # Era lo acordado con el anterior.
         if obj.estado == 'PEDIDO' and (antes.estado != 'PEDIDO' or form.cleaned_data.get('ya_avise')):
             svc.marcar_pedido(obj, request.user)
         elif obj.estado != antes.estado:
@@ -246,6 +249,8 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
         else:
             super().save_model(request, obj, form, change)
             svc.programar(obj.cotizacion_id)  # Otro proveedor o costo: a quién se le pide puede haber cambiado.
+        if obj.sin_factura and not antes.sin_factura:
+            svc.cerrar_falta_factura(obj)
         if 'compras' in form.cleaned_data and svc.ligar_compras(obj, form.cleaned_data['compras'], request.user):
             messages.info(request, 'Se actualizó lo que te cobró el proveedor en esta venta.')
         if obj.estado == 'PEDIDO' and obj.costo_actual is None:

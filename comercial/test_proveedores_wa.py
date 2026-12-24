@@ -1,15 +1,18 @@
 """Kooxi coordina con los proveedores por WhatsApp (Issue #587, fase 5)."""
 from datetime import datetime, time, timedelta
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from comercial import services_datos_fiscales
 from comercial import services_pedidos as pedidos
 from comercial import services_proveedores_wa as svc
 from comercial.models import Compra, Cotizacion, PedidoProveedor, Producto, Proveedor
@@ -472,9 +475,87 @@ class AvisosTest(Base):
     def test_si_dice_que_no_factura_ya_no_se_le_insiste(self):
         _, facturas = self.por_facturar()
         self.escribe('Yo no doy factura', intencion='sin_factura')
+        self.assertIn('$640.00 de IVA', self.abiertos().get().detalle)
         self.assertIn('no puede facturar', self.abiertos().get().titulo)
         self.vuelta(12, dias=15)
         self.assertEqual(facturas.count(), 1)
+
+    def factura_recibida(self, regimen='626', dias=0):
+        xml = ('<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4"><cfdi:Receptor Rfc="PECE010202IA0" '
+               f'Nombre="NOMBRE PRUEBA" RegimenFiscalReceptor="{regimen}" DomicilioFiscalReceptor="97000" UsoCFDI="G03"/>'
+               '</cfdi:Comprobante>')
+        c = self.compra('500', proveedor=None, fecha_emision=self.dia - timedelta(days=dias))
+        Compra.objects.filter(pk=c.pk).update(uuid=f'uuid-{c.pk}', archivo_xml=f'xml_compras/{c.pk}.xml')
+        self.xml = getattr(self, 'xml', {}) | {f'xml_compras/{c.pk}.xml': xml.encode()}
+        if len(self.xml) == 1:
+            self._parchar('django.db.models.fields.files.FieldFile.open').side_effect = self._abrir
+        cache.delete(services_datos_fiscales.CLAVE)
+
+    def _abrir(self, *a, **k):
+        return BytesIO(next(iter(self.xml.values())))
+
+    def test_pide_los_datos_para_facturar_y_recibe_solo_esos(self):
+        _, s = self.pedida()
+        self.escribe('¿A nombre de quién facturo?', intencion='datos_factura')
+        self.assertEqual(self.ultimo(), svc.AL_EQUIPO)  # Sin una factura de donde sacarlos, no se inventan.
+        self.factura_recibida()
+        self.escribe('¿Me pasas tu RFC?', intencion='datos_factura')
+        texto = self.ultimo()
+        for dato in ('RFC: PECE010202IA0', 'Nombre: NOMBRE PRUEBA', '626', 'C.P.: 97000', 'G03', '$4,640.00',
+                     'Taquiza prueba para 80 personas'):
+            self.assertIn(dato, texto)
+        for dato in ('Ana', 'Boda', '@', 'CLABE'):
+            self.assertNotIn(dato, texto)
+
+    def test_un_cfdi_de_otro_regimen_no_sirve(self):
+        self.factura_recibida(regimen='605')
+        self.assertIsNone(services_datos_fiscales.datos_receptor())
+
+    def test_la_solicitud_de_factura_lleva_los_datos(self):
+        self.factura_recibida()
+        self.por_facturar()
+        self.assertIn('RFC: PECE010202IA0', str(self.enviados()[-1]))
+
+    def test_confirmo_y_despues_no_factura(self):
+        cot, facturas = self.por_facturar()
+        self.escribe('Al final no te puedo facturar', intencion='sin_factura')
+        self.assertIn('$4,640.00, incluye IVA y factura', self.ultimo())
+        self.assertIn('Si aún no le liquidas', self.abiertos().get().detalle)
+        self.escribe(f'provd:{facturas.get().pk}:sinfac:464000')  # Desde el proveedor no vale.
+        self.assertFalse(cot.pedidos_proveedor.get().sin_factura)
+        self.escribe(f'provd:{facturas.get().pk}:pidefac:464000', telefono=JEFE)
+        self.assertIn('Sí necesitamos la factura', self.ultimo())
+        self.assertEqual(facturas.get().estado, 'ENVIADA')
+        self.escribe('No doy', intencion='sin_factura')
+        antes = pedidos.utilidad_venta(cot)['por_facturar']
+        self.escribe(f'provd:{facturas.get().pk}:sinfac:464000', telefono=JEFE)
+        self.assertIn('seguimos sin la factura', self.ultimo())
+        pedido = cot.pedidos_proveedor.get()
+        self.assertEqual((pedido.estado, pedido.sin_factura, pedido.costo_neto), ('PEDIDO', True, D('4640.00')))
+        self.assertEqual(pedidos.utilidad_venta(cot)['por_facturar'] - antes, D('640.00'))
+        self.assertFalse(self.abiertos().exists())
+        self.vuelta(12, dias=16)
+        self.assertEqual(facturas.count(), 1)
+        self.assertEqual(pedidos._avisar_sin_factura(self.dia + timedelta(days=30)), 0)
+        self.escribe(f'provd:{facturas.get().pk}:sinfac:464000', telefono=JEFE)
+        self.assertIn('No hice nada', self.ultimo(JEFE))
+
+    def test_antes_de_confirmar_direccion_acepta_sin_factura(self):
+        cot, s = self.pedida()
+        self.escribe('Va pero no doy factura', intencion='sin_factura')
+        self.assertIn('Todavía no le confirmas nada', self.abiertos().get().detalle)
+        self.escribe(f'provd:{s.pk}:sinfac:464000', telefono=JEFE)
+        pedido = cot.pedidos_proveedor.get()
+        self.assertEqual((pedido.estado, pedido.sin_factura), ('PEDIDO', True))
+        self.assertIn('quedó confirmado', self.ultimo())
+        self.assertNotIn('actura', self.ultimo())
+
+    def test_si_nunca_se_esperaba_factura_no_se_molesta_a_direccion(self):
+        Producto.objects.filter(pk=self.taquiza.pk).update(costo_con_factura=False)
+        self.pedida()
+        self.escribe('No doy factura', intencion='sin_factura')
+        self.assertIn('¿Me confirmas el pedido?', self.ultimo())
+        self.assertFalse(self.abiertos().exists())
 
     def test_confirma_y_factura_despues_o_no_factura(self):
         _, s = self.pedida()

@@ -2319,6 +2319,10 @@ class PedidoProveedor(models.Model):
         max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.00'))],
         verbose_name='Costo pactado',
         help_text='Lo que le vas a pagar en total por esto, con IVA si te factura. Vacío: se calcula con Costos.')
+    sin_factura = models.BooleanField(
+        default=False, db_default=False, verbose_name='No va a facturar',
+        help_text='Márcalo si aceptas seguir sin su factura. Ese IVA ya no se recupera, así que cuenta como costo, y se '
+                  'le deja de pedir.')
     estado = models.CharField(max_length=10, choices=ESTADOS, default='POR_PEDIR', db_index=True, verbose_name='Estado')
     cancelado_por_venta = models.BooleanField(default=False, editable=False,
                                               verbose_name='Cancelado porque la venta ya no lo lleva')
@@ -2355,10 +2359,14 @@ class PedidoProveedor(models.Model):
         return self.costo_calculado() if self.costo_pactado is None else self.costo_pactado
 
     @property
+    def con_factura(self):
+        return self.producto.costo_con_factura and not self.sin_factura
+
+    @property
     def costo_neto(self):
         """El costo sin el IVA que se recupera."""
         costo = self.costo_actual
-        return impuestos.sin_iva(costo) if costo is not None and self.producto.costo_con_factura else costo
+        return impuestos.sin_iva(costo) if costo is not None and self.con_factura else costo
 
     @property
     def hora_limite(self):

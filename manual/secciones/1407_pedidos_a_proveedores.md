@@ -24,7 +24,8 @@ Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha
 | No puede | Aviso urgente para que elijas a otro |
 | No contesta en 24 horas (6 si falta una semana o menos) | Aviso urgente para que le llames |
 | Acepta, pero la factura la da después | Queda **Ya se pidió**; Kooxi se la pide después del evento |
-| Dice que no da factura | Aviso urgente: sin factura no recuperas el IVA |
+| Pide los datos para facturar | Kooxi le manda RFC, nombre, régimen, código postal, uso, concepto y total. Nada más |
+| Dice que no da factura, antes o después de confirmar | Aviso urgente con el IVA que perderías y dos botones: **Pedirla otra vez** o **Seguir sin factura** |
 | Pregunta fecha, horario, lugar o cantidad | Kooxi le contesta |
 | Cualquier otra cosa | Te la pasa |
 
@@ -65,6 +66,16 @@ Si el importe es igual al pactado y solo puede ser de una venta, el sistema la l
 
 :::nota
 Si pagaste sin factura, da de alta la compra en **Eventos → Compras** con ese proveedor y márcala aquí. Si no, el sistema sigue contando el costo pactado.
+:::
+
+### Si no te va a facturar
+
+1. Si todavía no le liquidas, espera a tener la factura.
+2. Si aceptas seguir sin ella, toca **Seguir sin factura** en el aviso, o abre el pedido, marca **No va a facturar** y guarda. El IVA pasa a contar como costo y se le deja de pedir.
+3. Guarda el comprobante de pago. Puedes reportar al proveedor en el portal del SAT.
+
+:::nota
+Los datos fiscales salen de tu última factura recibida, que el SAT ya validó. Si te pide la constancia u otro documento, te llega a ti.
 :::
 
 ### Ver cuánto te deja la venta

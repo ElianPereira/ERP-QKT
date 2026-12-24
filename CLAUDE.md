@@ -303,7 +303,11 @@ salvo que queden obsoletas.
   factura después» acepta el pedido (`factura_despues`); «no doy factura» no se acepta solo y pasa a Dirección (`sin_factura`), porque el IVA ya no se
   recupera. Se pide a los 2 días del evento y se recuerda cada 3, hasta 3 veces; se detiene si ya hay una Compra ligada o una suya sin ligar. Mientras
   Kooxi insiste no se abre el pendiente de los 5 días (`pide_la_factura`); sale al día 11.
-  **Hora límite** (misma fecha; migraciones `comercial.0148`, dos campos, y `0149`, datos): al proveedor ya no se le dice el horario del evento sino a más
+  **Datos para facturar** (`services_datos_fiscales`): salen del receptor del último CFDI recibido con régimen 626, que el SAT ya validó; no se capturan
+  ni se inventan (sin CFDI, los da Dirección). Constancia, correo u otro documento: siempre una persona. **Se niega después de confirmar o de cobrar**:
+  Dirección decide con `provd:<id>:pidefac|sinfac:<centavos>`; `PedidoProveedor.sin_factura` vuelve costo ese IVA y apaga los recordatorios. Kooxi
+  nunca ofrece «sin IVA» a cambio de no facturar.
+  **Hora límite** (misma fecha; migraciones `comercial.0148`, tres campos, y `0149`, datos): al proveedor ya no se le dice el horario del evento sino a más
   tardar a qué hora debe estar listo = `hora_inicio − Producto.minutos_antes` (debajo del proveedor en Costos; 1 h de inicio, mobiliario 2 h). El
   horario completo solo se da si pregunta. `PedidoProveedor.hora_pedida` guarda la que se le dijo: si la venta cambia de hora, se le avisa.
 
