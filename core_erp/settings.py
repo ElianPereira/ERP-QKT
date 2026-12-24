@@ -164,6 +164,7 @@ TEMPLATES = [
                 'core_erp.context_processors.session_idle',
                 'core_erp.context_processors.version_estaticos',
                 'core_erp.context_processors.salud_programador',
+                'core_erp.context_processors.menu_lateral',
             ],
         },
     },

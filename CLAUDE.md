@@ -330,8 +330,8 @@ salvo que queden obsoletas.
 - 2026-12-24 — **Pantalla «Marketing» compacta** (pedido del propietario; sin migración, sin zonas restringidas; ninguna fórmula cambió).
   Servicio, plataforma y campaña van en **una sola tabla** con las mismas columnas (`grupos` en `marketing/views.py`), así que se comparan sin
   desplazarse; las explicaciones pasaron a los «?» y cada decisión a un renglón que se abre. Periodo 30/90/180/365 por `?dias=` (solo lectura: no
-  toca Supuestos ni las decisiones). La vista no pasaba `admin.site.each_context` y por eso el menú lateral salía vacío: toda pantalla propia
-  del admin debe pasarlo.
+  toca Supuestos ni las decisiones). El menú lateral salía vacío aquí y en otras pantallas propias (Calendario, Indicadores, Reportes, Ventas,
+  Cumplimiento, Manual…): `core_erp.context_processors.menu_lateral` lo aporta ya en todo `/admin/`; lo vigila `core_erp/test_menu_lateral.py`.
 
 - 2026-12-23 — **Generador de reportes compacto** (pedido del propietario; sin migración, sin zonas restringidas). Un solo periodo arriba para
   todos (abre en «Este mes» y recuerda el último periodo rápido en el navegador; antes varios abrían en el año) y un renglón por reporte. La pantalla
