@@ -27,7 +27,7 @@ class CostoForm(ProductoAdminForm):
     """Hereda la captura del precio con IVA y sus validaciones de la ficha."""
 
     class Meta(ProductoAdminForm.Meta):
-        fields = ('origen', 'proveedor', 'costo_unidad', 'costo_con_factura', 'precio_venta_fijo')
+        fields = ('origen', 'proveedor', 'minutos_antes', 'costo_unidad', 'costo_con_factura', 'precio_venta_fijo')
 
     def __init__(self, *args, proveedores=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -58,6 +58,7 @@ def _foto_captura(producto):
     return {
         'Quién lo pone': producto.get_origen_display(),
         'Proveedor': str(producto.proveedor or ''),
+        'Debe estar listo': producto.get_minutos_antes_display(),
         'Te cuesta': producto.costo_unidad,
         'Me dan factura': producto.costo_con_factura,
         'Precio con IVA': impuestos.con_iva(fijo) if fijo else None,

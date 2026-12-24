@@ -443,7 +443,7 @@ class ProductoAdmin(admin.ModelAdmin):
             'description': 'Cuánto paga el cliente y por qué se multiplica.',
         }),
         ('Cuánto te cuesta', {
-            'fields': ('origen', 'proveedor', 'costo_unidad', 'costo_con_factura', 'ganancia_form'),
+            'fields': ('origen', 'proveedor', 'costo_unidad', 'costo_con_factura', 'minutos_antes', 'ganancia_form'),
             'description': 'Solo lo ve la Dirección. Para llenar varios productos a la vez usa Eventos → Costos.',
         }),
         ('Dónde se ofrece', {

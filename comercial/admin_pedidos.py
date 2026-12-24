@@ -191,7 +191,7 @@ class PedidoProveedorAdmin(admin.ModelAdmin):
         cot = obj.cotizacion
         texto = format_html(
             '<strong>{}</strong><br>{} · <a href="{}">{} {}</a> · evento de {} personas',
-            obj.describir(), date_format(cot.fecha_evento, 'l j \\d\\e F \\d\\e Y'),
+            obj.describir(), date_format(cot.fecha_evento, 'l j \\d\\e F \\d\\e Y') + svc.a_mas_tardar(obj.hora_limite),
             reverse('admin:comercial_cotizacion_change', args=[cot.pk]), svc.folio(cot), cot.nombre_evento,
             cot.num_personas)
         if obj.desactualizado:

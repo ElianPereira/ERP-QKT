@@ -1551,6 +1551,7 @@ body:has(.qkt-chat) .app-content { padding-top: 12px; }
 }
 .qkt-costos input[type="number"] { min-width: 6.5em; text-align: right; }
 .qkt-costos select { min-width: 10em; }
+.qkt-costos__par { display: grid; gap: 6px; }
 .qkt-costos__nombre { min-width: 11em; }
 .qkt-costos [data-queda] { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
 .qkt-costos .qkt-costos__falta { color: var(--ui-alerta); font-weight: 500; }
@@ -1563,6 +1564,7 @@ body:has(.qkt-chat) .app-content { padding-top: 12px; }
     .qkt-costos tr { padding: 12px 14px; border-bottom: 1px solid var(--ui-line); }
     .qkt-costos td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border: 0; }
     .qkt-costos td[data-titulo]::before { content: attr(data-titulo); flex: 0 0 40%; font-size: 13px; color: var(--ui-text-3); text-align: left; }
+    .qkt-costos__par { flex: 1; min-width: 0; }
     .qkt-costos td.qkt-costos__nombre { display: block; font-weight: 600; }
     .qkt-costos input[type="number"], .qkt-costos select { min-width: 0; flex: 1; font-size: 16px; min-height: 44px; }
 }

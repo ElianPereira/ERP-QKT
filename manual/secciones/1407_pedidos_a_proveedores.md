@@ -15,7 +15,7 @@ Kooxi puede hacer el pedido por ti y avisarte solo cuando haga falta decidir. Ac
 3. Marca **Kooxi le escribe** y guarda.
 4. Revisa que sus productos tengan costo en **Costos**. Sin costo, Kooxi no puede pedirlo y te lo deja a ti.
 
-Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha, el horario, el lugar y el costo pactado. No le da datos del cliente.
+Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha, a más tardar a qué hora debe estar listo, el lugar y el costo pactado. No le da datos del cliente.
 
 | Qué contesta el proveedor | Qué pasa |
 |---|---|
@@ -23,10 +23,12 @@ Kooxi escribe de 9 de la mañana a 7 de la noche. Le manda la cantidad, la fecha
 | Pide otro precio | Te llega con botones: aceptar ese importe, pedirle respetar lo pactado o buscar otro |
 | No puede | Aviso urgente para que elijas a otro |
 | No contesta en 24 horas (6 si falta una semana o menos) | Aviso urgente para que le llames |
+| Acepta, pero la factura la da después | Queda **Ya se pidió**; Kooxi se la pide después del evento |
+| Dice que no da factura | Aviso urgente: sin factura no recuperas el IVA |
 | Pregunta fecha, horario, lugar o cantidad | Kooxi le contesta |
 | Cualquier otra cosa | Te la pasa |
 
-También le avisa si el pedido cambia o se cancela, un día antes le confirma la llegada y dos días después le pide su factura. Si faltan menos de 2 días para el evento, el aviso es para ti: ya no hay tiempo de esperar un mensaje.
+También le avisa si el pedido cambia o se cancela, un día antes le confirma la llegada y dos días después le pide su factura. Si todavía no puede, se la recuerda cada 3 días, hasta 3 veces en total. Si faltan menos de 2 días para el evento, el aviso es para ti: ya no hay tiempo de esperar un mensaje.
 
 En el pedido, **Kooxi con el proveedor** muestra lo que han hablado. El chat completo está en **Conversaciones** y solo lo ve Dirección, porque lleva costos.
 
@@ -34,7 +36,7 @@ En el pedido, **Kooxi con el proveedor** muestra lo que han hablado. El chat com
 
 1. Abre el pedido. Arriba dice qué se necesita, para qué fecha y para cuántas personas.
 2. Revisa el **proveedor** y el **costo pactado**. Si los dejas vacíos se usan los de **Costos**; si negociaste otro precio, escríbelo.
-3. En **Mensaje para el proveedor**, toca **Abrir en WhatsApp** o **Copiar**. El mensaje ya lleva cantidad, fecha, horario y ubicación. No lleva datos del cliente ni precios.
+3. En **Mensaje para el proveedor**, toca **Abrir en WhatsApp** o **Copiar**. El mensaje ya lleva cantidad, fecha, hora límite y ubicación. No lleva datos del cliente ni precios.
 4. Cuando te confirme, cambia **Estado** a **Ya se pidió** y guarda. El pendiente se cierra solo cuando ya no falta nada por pedir.
 
 Para marcar varios a la vez, selecciónalos en la lista y elige **Marcar como ya pedido**.
@@ -47,7 +49,7 @@ Para marcar varios a la vez, selecciónalos en la lista y elige **Marcar como ya
 | Faltan 7 días o menos y no se ha pedido | Urgente |
 | Cambió la cantidad o la fecha y ya lo habías pedido | Urgente: **Avisar cambio** |
 | Se canceló la venta y ya lo habías pedido | Urgente: avísale que ya no |
-| Pasaron 5 días del evento sin su factura (si te factura) | Pendiente normal |
+| Pasaron 5 días del evento sin su factura (si te factura); 11 si Kooxi se la está pidiendo | Pendiente normal |
 
 Los avisos urgentes llegan a tu WhatsApp con un botón: **Ya lo pedí** o **Ya le avisé**. Un toque marca todos los pedidos de esa venta, sin entrar al sistema.
 

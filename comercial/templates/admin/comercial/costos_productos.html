@@ -34,7 +34,7 @@
                     <thead><tr>
                         <th>Producto</th>
                         <th>Quién lo pone</th>
-                        <th>Proveedor</th>
+                        <th>Proveedor y hora <button type="button" class="qkt-ayuda" data-qkt-ayuda="A quién se le pide y hasta qué hora puede llegar, contada desde que empieza el evento. Es la hora que se le pide. En lo que no trae un proveedor no se usa." aria-label="Ayuda: Proveedor y hora" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
                         <th>Te cuesta <button type="button" class="qkt-ayuda" data-qkt-ayuda="Lo que pagas en total por una unidad. En algo nuestro puede ir vacío: cuenta como $0." aria-label="Ayuda: Te cuesta" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
                         <th>Factura <button type="button" class="qkt-ayuda" data-qkt-ayuda="Márcalo si el proveedor te factura. Ese IVA se recupera, así que no cuenta como costo." aria-label="Ayuda: Factura" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
                         <th>Le cobras, con IVA <button type="button" class="qkt-ayuda" data-qkt-ayuda="Lo que paga el cliente. Al guardar cambia en la web, el catálogo y Kooxi; las cotizaciones ya hechas conservan su precio. Vacío: se calcula con el costo más la ganancia de la ficha." aria-label="Ayuda: Le cobras" aria-expanded="false"><i class="fas fa-question" aria-hidden="true"></i></button></th>
@@ -46,7 +46,7 @@
                         <td class="qkt-costos__nombre">{{ fila.form.id }}<a href="{{ fila.url }}">{{ fila.producto.nombre }}</a><div class="qkt-sub">{{ fila.unidad }}</div>
                             {% if fila.form.errors %}<div class="qkt-costos__error">{% for campo, errores in fila.form.errors.items %}{% for e in errores %}{{ e }} {% endfor %}{% endfor %}</div>{% endif %}</td>
                         <td data-titulo="Quién lo pone">{{ fila.form.origen }}</td>
-                        <td data-titulo="Proveedor">{{ fila.form.proveedor }}</td>
+                        <td data-titulo="Proveedor y hora"><div class="qkt-costos__par">{{ fila.form.proveedor }}{{ fila.form.minutos_antes }}</div></td>
                         <td data-titulo="Te cuesta">{{ fila.form.costo_unidad }}</td>
                         <td data-titulo="Factura">{{ fila.form.costo_con_factura }}</td>
                         <td data-titulo="Le cobras, con IVA">{{ fila.form.precio_venta_fijo }}</td>
