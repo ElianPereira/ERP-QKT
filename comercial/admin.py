@@ -982,7 +982,7 @@ class CotizacionAdmin(admin.ModelAdmin):
                        'identificacion_revisada_por', 'identificacion_revisada_en', 'privacidad_cliente', 'enviar_email_btn'),
         }),
     )
-    readonly_fields = ('subtotal', 'iva', 'retencion_isr', 'retencion_iva', 'precio_final', 'enviar_email_btn', 'resumen_barra_html', 'cancelada_por', 'fecha_cancelacion', 'identificacion_revisada_por', 'identificacion_revisada_en', 'atendido_por', 'privacidad_cliente', 'comision_ventas', 'seguimiento_venta')
+    readonly_fields = ('subtotal', 'iva', 'retencion_isr', 'retencion_iva', 'precio_final', 'enviar_email_btn', 'resumen_barra_html', 'cancelada_por', 'fecha_cancelacion', 'identificacion_revisada_por', 'identificacion_revisada_en', 'atendido_por', 'privacidad_cliente', 'comision_ventas', 'seguimiento_venta', 'pedidos_venta', 'pedidos_costos', 'utilidad_venta')
 
     # Costos y márgenes que el grupo Vendedor no ve (Issue #505), y las casillas que cambian el precio.
     SECCIONES_DE_COSTO = ('Insumos Base (Costos)', 'Barra por casillas')
@@ -997,6 +997,11 @@ class CotizacionAdmin(admin.ModelAdmin):
                 for titulo, opc in conjuntos if titulo != 'Evento durante la estancia']
         if obj is not None and obj.pk:
             conjuntos = [*conjuntos, ('Seguimiento', {'fields': ('seguimiento_venta',)})]
+            if obj.estado in ('CONFIRMADA', 'EJECUTADA', 'CERRADA') or obj.pedidos_proveedor.exists():
+                if request.user.is_superuser:
+                    conjuntos.append(('Proveedores', {'fields': ('pedidos_costos', 'utilidad_venta')}))
+                elif request.user.has_perm('comercial.view_pedidoproveedor'):
+                    conjuntos.append(('Proveedores', {'fields': ('pedidos_venta',)}))
         if request.user.is_superuser and obj is not None and obj.vendedor_id:
             conjuntos = [*conjuntos, ('Comisión de ventas', {'fields': ('comision_ventas',)})]
         if not es_vendedor(request.user):
@@ -1056,6 +1061,18 @@ class CotizacionAdmin(admin.ModelAdmin):
             '<br>Devengado {} · por devengar {}</div>',
             c.numero_en_periodo, c.anio, ui.monto(c.monto_fijo), ui.monto(c.monto_extras),
             ui.monto(c.base_extras), ui.monto(c.total), ui.monto(c.devengado), ui.monto(c.por_devengar))
+
+    @admin.display(description='Pedidos a proveedor')
+    def pedidos_venta(self, obj):
+        return panel_pedidos(obj, con_costos=False)
+
+    @admin.display(description='Pedidos a proveedor')
+    def pedidos_costos(self, obj):
+        return panel_pedidos(obj, con_costos=True)
+
+    @admin.display(description='Cuánto te deja')
+    def utilidad_venta(self, obj):
+        return panel_utilidad(obj)
 
     @admin.display(description='Atendido por')
     def atendido_por(self, obj):
@@ -3054,3 +3071,4 @@ class SolicitudCancelacionAdmin(admin.ModelAdmin):
 # hasta el final (Django solo autodescubre `admin.py`, así que se importan
 # aquí para que se registren).
 from . import admin_lineas_negocio  # noqa: E402, F401
+from .admin_pedidos import panel_pedidos, panel_utilidad  # noqa: E402

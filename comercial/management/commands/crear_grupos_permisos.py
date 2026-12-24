@@ -42,6 +42,8 @@ EXCEPCIONES = {
     # Los movimientos del depósito son evidencia contable: se crean desde
     # las pantallas de recepción y liquidación, nunca a mano.
     ('comercial', 'movimientodeposito'): ('view',),
+    # Los pedidos nacen de la venta; pedir, pactar costo y ligar la factura es de Dirección.
+    ('comercial', 'pedidoproveedor'): ('view',),
 }
 
 

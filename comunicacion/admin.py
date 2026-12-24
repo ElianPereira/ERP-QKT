@@ -695,6 +695,11 @@ class PendienteAdmin(admin.ModelAdmin):
     def has_tomar_permission(self, request):
         return request.user.is_superuser
 
+    def get_queryset(self, request):
+        # Los pedidos a proveedor llevan el costo pactado: solo Dirección.
+        qs = super().get_queryset(request)
+        return qs if request.user.is_superuser else qs.exclude(tipo='PROVEEDOR')
+
 
 @admin.register(HorarioVisita)
 class HorarioVisitaAdmin(admin.ModelAdmin):
