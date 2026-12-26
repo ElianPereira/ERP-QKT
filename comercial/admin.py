@@ -89,7 +89,7 @@ from .reglas_eventos import ROLES_RETIRADOS
 from .services import CalculadoraBarraService
 from .services_catalogo import unidad_de_cobro
 from .services_consentimiento import clientes_con_aceptacion_vigente, tiene_aceptacion_vigente
-from .services_costos import resumen_costo
+from .services_costos import RECETA, resumen_costo
 from .widgets import TimeSlotWidget
 
 logger = logging.getLogger(__name__)
@@ -460,6 +460,10 @@ class ProductoAdmin(admin.ModelAdmin):
             'description': 'La mayoría de los productos no necesita nada de aquí, salvo las bebidas.',
         }),
     )
+
+    def get_queryset(self, request):
+        # Las columnas de costo y ganancia recorren la receta de cada renglón.
+        return super().get_queryset(request).prefetch_related(RECETA)
 
     def get_search_results(self, request, queryset, search_term):
         queryset, repetidos = super().get_search_results(request, queryset, search_term)
