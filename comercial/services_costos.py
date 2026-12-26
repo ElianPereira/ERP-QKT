@@ -10,6 +10,9 @@ from core_erp import impuestos
 from .models import Producto
 from .reglas_eventos import ROLES_RETIRADOS
 
+# Lo que recorre `Producto.costo_real()` en un producto sin costo escrito: se trae junto en las listas.
+RECETA = 'componentes__subproducto__receta__insumo'
+
 
 def resumen_costo(producto):
     """`ganancia` y `porcentaje` son `None` si falta el costo o el precio."""
@@ -28,4 +31,4 @@ def productos_en_venta(todos=False):
     productos = Producto.objects.exclude(rol_cotizador__in=ROLES_RETIRADOS)
     if not todos:
         productos = productos.exclude(visible_cotizador=False, rol_cotizador='')
-    return productos.order_by('grupo_cotizador', 'orden_cotizador', 'nombre')
+    return productos.prefetch_related(RECETA).order_by('grupo_cotizador', 'orden_cotizador', 'nombre')

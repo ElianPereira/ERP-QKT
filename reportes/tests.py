@@ -92,6 +92,12 @@ class MesContableTest(TestCase):
         self.assertEqual(datos['total_otros'], D('50.00'))
         self.assertEqual(datos['utilidad_antes_impuestos'], D('5050.00'))
 
+    def test_estado_de_resultados_no_consulta_cuenta_por_cuenta(self):
+        """El panel de inicio lo calcula varias veces por visita: 1 consulta de saldos + 4 de cuentas."""
+        from reportes.services.contabilidad import EstadoResultadosService
+        with self.assertNumQueries(5):
+            EstadoResultadosService.generar(date(2026, 1, 1), date(2026, 1, 31), nivel_detalle=9)
+
     def test_estado_de_resultados_pdf(self):
         texto = self._texto_pdf('estado_resultados', **self.PERIODO)
         self.assertIn('Estado de resultados', texto)
