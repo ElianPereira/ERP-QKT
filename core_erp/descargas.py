@@ -55,6 +55,7 @@ ARCHIVOS_PROTEGIDOS = {
     ('contabilidad', 'lineacaptura', 'documento'),
     ('contabilidad', 'correoimpuesto', 'archivo_eml'),
     ('comunicacion', 'fotoinspeccion', 'archivo'),
+    ('operaciones', 'fototarea', 'archivo'),
     ('cumplimiento', 'vigencia', 'documento'),
     ('cumplimiento', 'documentoexpediente', 'archivo'),
     ('nomina', 'documentoempleado', 'archivo'),

@@ -279,6 +279,17 @@ def _decisiones(usuario, hoy, cobranza):
                   'tono': 'info', 'icono': 'fa-bullhorn', 'url': reverse('marketing:tablero')}
 
 
+def _actividades(usuario, hoy, cobranza):
+    from operaciones.services_supervision import por_atender as actividades
+
+    datos = actividades()
+    n = datos['atrasadas'] + datos['por_revisar']
+    return n and {
+        'n': n, 'titulo': 'Actividades de la Quinta',
+        'detalle': _cuantos(datos['atrasadas'], 'atrasada', 'atrasadas') + f' · {datos["por_revisar"]} por revisar',
+        'tono': 'error' if datos['atrasadas'] else 'info', 'icono': 'fa-hard-hat', 'url': reverse('operaciones:tablero')}
+
+
 # (bloque, permiso que lo muestra, si lo ve el personal de ventas)
 ATENCION = (
     (_pendientes, 'comunicacion.view_pendiente', False),
@@ -287,6 +298,7 @@ ATENCION = (
     (_saldos_vencidos, 'comercial.view_pago', False),
     (_impuestos, 'contabilidad.view_declaracionimpuesto', False),
     (_facturas, 'facturacion.view_solicitudfactura', False),
+    (_actividades, 'operaciones.view_tareaprogramada', False),
     (_tramites, 'cumplimiento.view_tramite', False),
     (_compras, 'comercial.view_compra', False),
     (_decisiones, 'marketing.view_decision', False),

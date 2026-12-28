@@ -26,6 +26,7 @@ from comercial import services_cancelacion, services_ordenes_wa, services_provee
 from contabilidad import services_abonos
 from core_erp.ratelimit import rate_limit
 from cumplimiento import services_renovacion
+from operaciones import services as operaciones
 
 from . import (
     services_agente,
@@ -101,10 +102,12 @@ def _texto(mensaje: dict) -> str:
 
 def _archivo(mensaje: dict, telefono: str):
     """`(texto, media_id, mime)` de una foto o PDF de un responsable del directorio
-    (pie de foto como texto); `None` si no lo es: a los demás les sigue el aviso de
+    o de un colaborador con tareas de hoy (pie de foto como texto); `None` si no lo es: a los demás les sigue el aviso de
     «solo texto». Los archivos se descargan al atenderlos, nunca llegan al agente."""
     tipo = mensaje.get('type')
-    if tipo not in ('image', 'document') or services_responsables.rol_de_telefono(telefono) is None:
+    if tipo not in ('image', 'document'):
+        return None
+    if services_responsables.rol_de_telefono(telefono) is None and not operaciones.espera_foto_de(telefono):
         return None
     datos = mensaje.get(tipo) or {}
     if not datos.get('id'):

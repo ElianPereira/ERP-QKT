@@ -40,6 +40,7 @@ from comercial import services_consentimiento as consentimiento
 from contabilidad import services_abonos, services_impuestos
 from core_erp import contadores, segundo_plano
 from cumplimiento import services_renovacion
+from operaciones import services as operaciones
 from operaciones.services import es_listo, marcar_listo
 
 from . import (
@@ -892,8 +893,9 @@ def _atender_direccion(conv, mensajes) -> None:
 
 
 def _atender_archivo(conv, mensaje) -> Optional[str]:
-    """Foto o PDF de un responsable del directorio. Nunca llega al agente: es el comprobante
-    del pago de impuestos, el documento nuevo de un trámite (Dirección) o evidencia de daños."""
+    """Foto o PDF de un responsable del directorio o del personal con tareas de hoy. Nunca llega
+    al agente: es el comprobante del pago de impuestos, el documento nuevo de un trámite
+    (Dirección), la evidencia de una tarea o la de daños."""
     try:
         atendido, respuesta = services_impuestos.recibir_comprobante(conv.telefono, mensaje.media_id, mensaje.texto)
         if atendido:
@@ -901,6 +903,10 @@ def _atender_archivo(conv, mensaje) -> Optional[str]:
         atendido, respuesta = services_renovacion.recibir_documento(conv.telefono, mensaje.media_id, mensaje.texto)
         if atendido:
             return respuesta
+        if services_inspeccion.rol_activo(conv.telefono) is None:
+            atendido, respuesta = operaciones.recibir_foto(conv.telefono, mensaje.media_id, mensaje.texto)
+            if atendido:
+                return respuesta
         return services_inspeccion.recibir_foto(conv.telefono, mensaje.media_id, mensaje.texto)
     except Exception:
         logger.exception("Agente WhatsApp: falló el archivo de %s", conv.telefono)

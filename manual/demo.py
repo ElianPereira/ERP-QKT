@@ -87,6 +87,7 @@ def sembrar_datos():
             archivo_eml=ContentFile(b'From: avisos@banco-ejemplo.invalid\n', name='demo.eml'))
 
     sembrar_ventas(hoy)
+    sembrar_operaciones(hoy)
 
 
 def sembrar_ventas(hoy):
@@ -127,3 +128,47 @@ def sembrar_ventas(hoy):
                                    resultado='ATENDIDA')
     services_comisiones.devengar_visita(visita)
 
+
+
+def sembrar_operaciones(hoy):
+    """Un día de actividades con todas las situaciones del tablero y tres semanas de historia (datos inventados)."""
+    from datetime import datetime, time
+
+    from nomina.models import Empleado
+    from operaciones.models import ItemChecklist, PlantillaChecklist, TareaProgramada
+
+    ana, luis, rosa = (Empleado.objects.create(nombre=f'{nombre} Demo', puesto='STAFF', telefono=f'99900001{n}0')
+                       for n, nombre in enumerate(('Ana', 'Luis', 'Rosa'), start=1))
+    alberca = PlantillaChecklist.objects.create(
+        nombre='Limpieza profunda de la alberca', tipo='MANTENIMIENTO_RECURRENTE', area='ALBERCA', cadencia='QUINCENAL',
+        dias_semana='0,3', fecha_inicio=hoy, responsable_default=ana, pide_foto=True, hora_limite_default=time(12))
+    for orden, texto in enumerate(('Aspirar el fondo hasta que no quede tierra', 'Cepillar paredes y escalones, sin verdín',
+                                   'Medir cloro y pH y anotarlos'), start=1):
+        ItemChecklist.objects.create(plantilla=alberca, orden=orden, texto=texto)
+
+    def tarea(titulo, area, quien, puntos, dia=hoy, limite=time(23, 30), termino=None, **extra):
+        t = TareaProgramada.objects.create(
+            titulo_propio=titulo, area=area, responsable=quien, fecha=dia, hora_entrada=time(0, 5), hora_limite=limite,
+            estado_operativo='ENVIADO', completada_en=termino and timezone.make_aware(datetime.combine(dia, termino)), **extra)
+        t.copiar_puntos(puntos)
+        return t
+
+    jardin = ('Pasto cortado y recogido', 'Setos parejos', 'Riego hecho')
+    banos = ('Sanitarios y lavabos sin manchas', 'Piso seco y sin cabello', 'Papel y jabón completos')
+    tarea('Limpieza de baños', 'BANOS', rosa, banos, termino=time(0, 10), pide_foto=True)
+    tarea('Podar los jardines', 'JARDIN', luis, jardin)
+    tarea('Lavar mesas y sillas', 'SALON', luis, ('Mesas sin manchas', 'Sillas apiladas'), termino=time(0, 8), revision='APROBADA')
+    tarea('Revisar extintores', 'INSTALACIONES', ana, ('Manómetro en verde',), limite=time(0, 6))
+    tarea('Acomodar la bodega', 'GENERAL', None, ('Pasillo libre',))
+    for n in range(1, 22):
+        dia = hoy - timedelta(days=n)
+        revisada = {'revision': 'APROBADA', 'revisada_en': timezone.now()}
+        tarea('Limpieza de baños', 'BANOS', rosa, banos, dia, time(12), time(11), **revisada)
+        t = tarea('Podar los jardines', 'JARDIN', luis, jardin, dia, time(12), time(11 if n % 3 else 13),
+                  correcciones=int(n % 4 == 0), **revisada)
+        if n % 4 == 0:
+            t.puntos.filter(orden=2).update(fallas=1)
+        if n % 5:
+            tarea('Limpieza de la alberca', 'ALBERCA', ana, ('Agua clara',), dia, time(12), time(10), **revisada)
+        elif n > 14:
+            tarea('Limpieza de la alberca', 'ALBERCA', ana, ('Agua clara',), dia, time(12))

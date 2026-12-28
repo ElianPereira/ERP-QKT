@@ -1,0 +1,63 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="qkt-pagina qkt-pagina--ancha qkt-act">
+    <div class="qkt-pagina__cabecera qkt-pagina__cabecera--acciones">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-ranking-star" aria-hidden="true"></i> Desempeño</h1>
+        <div class="qkt-act__acciones">
+            {% for n, nombre in periodos %}<a class="qkt-btn {% if n == dias %}qkt-btn--primario{% else %}qkt-btn--secundario{% endif %}" href="?dias={{ n }}"{% if n == dias %} aria-current="true"{% endif %}>{{ nombre }}</a>{% endfor %}
+            <a class="qkt-btn qkt-btn--secundario" href="{% url 'operaciones:tablero' %}"><i class="fas fa-hard-hat" aria-hidden="true"></i> Actividades</a>
+        </div>
+    </div>
+
+    <div class="qkt-kpis">
+        <div class="qkt-kpi qkt-kpi--{{ tono_terminadas }}"><div class="qkt-kpi__label">Terminadas</div><div class="qkt-kpi__valor">{% if pct_terminadas is None %}—{% else %}{{ pct_terminadas }}%{% endif %}</div><div class="qkt-kpi__sub">{{ terminadas }} de {{ total }}</div></div>
+        <div class="qkt-kpi qkt-kpi--{{ tono_a_tiempo }}"><div class="qkt-kpi__label">A tiempo</div><div class="qkt-kpi__valor">{% if pct_a_tiempo is None %}—{% else %}{{ pct_a_tiempo }}%{% endif %}</div><div class="qkt-kpi__sub">Antes de su hora límite</div></div>
+        <div class="qkt-kpi qkt-kpi--{{ tono_primera }}"><div class="qkt-kpi__label">Bien a la primera</div><div class="qkt-kpi__valor">{% if pct_primera is None %}—{% else %}{{ pct_primera }}%{% endif %}</div><div class="qkt-kpi__sub">De {{ revisadas }} revisada{{ revisadas|pluralize }}</div></div>
+        <div class="qkt-kpi qkt-kpi--{% if sin_mandar %}error{% else %}exito{% endif %}"><div class="qkt-kpi__label">No llegaron</div><div class="qkt-kpi__valor">{{ sin_mandar }}</div><div class="qkt-kpi__sub">Sin responsable o sin mensaje: no cuentan contra nadie</div></div>
+    </div>
+
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Por persona</h2></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <table class="qkt-tabla">
+                <thead><tr><th>Persona</th><th>A tiempo</th><th class="qkt-der">Terminadas</th><th class="qkt-der">Sin terminar</th><th class="qkt-der">Bien a la primera</th></tr></thead>
+                <tbody>
+                {% for f in personas %}
+                    <tr><td>{{ f.nombre }}</td>
+                        <td><span class="qkt-avance qkt-avance--{{ f.tono }}"><span class="qkt-avance__barra"><span style="width:{{ f.pct_a_tiempo }}%"></span></span><span class="qkt-avance__pct">{{ f.pct_a_tiempo }}%</span></span></td>
+                        <td class="qkt-der">{{ f.terminadas }} de {{ f.total }}</td>
+                        <td class="qkt-der{% if f.sin_terminar %} qkt-num--error{% endif %}">{{ f.sin_terminar }}</td>
+                        <td class="qkt-der">{% if f.pct_primera is None %}<span class="qkt-vacio">Sin revisar</span>{% else %}{{ f.pct_primera }}%{% endif %}</td></tr>
+                {% empty %}<tr class="qkt-tabla__vacio"><td colspan="5">Aún no hay actividades que medir en este periodo.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="qkt-tablero qkt-tablero--mitades">
+        <div class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">A tiempo, semana por semana</h2></div>
+            <div class="qkt-panel__cuerpo"><ul class="qkt-barras">
+            {% for s in semanas %}
+                <li><div class="qkt-barras__fila"><span>{{ s.inicio|date:"j M"|lower }} al {{ s.fin|date:"j M"|lower }}</span><span class="qkt-num">{% if s.total %}{{ s.pct_a_tiempo }}% <span class="qkt-sub">de {{ s.total }}</span>{% else %}<span class="qkt-vacio">Sin datos</span>{% endif %}</span></div>
+                    <div class="qkt-barras__pista"><span class="qkt-act__barra--{{ s.tono }}" style="width:{{ s.pct_a_tiempo|default:0 }}%"></span></div></li>
+            {% endfor %}
+            </ul></div>
+        </div>
+        <div>
+            <div class="qkt-panel">
+                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Lo que más se regresa</h2></div>
+                {% if fallas %}<div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla"><table class="qkt-tabla"><tbody>{% for f in fallas %}<tr><td>{{ f.texto }}</td><td class="qkt-der">{{ f.veces }} ve{{ f.veces|pluralize:"z,ces" }}</td></tr>{% endfor %}</tbody></table></div>
+                {% else %}<div class="qkt-panel__cuerpo qkt-vacio">Nada se ha regresado en este periodo.</div>{% endif %}
+            </div>
+            <div class="qkt-panel">
+                <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Por área</h2></div>
+                <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla"><table class="qkt-tabla"><tbody>
+                {% for f in areas %}<tr><td>{{ f.nombre }}</td><td><span class="qkt-avance qkt-avance--{{ f.tono }}"><span class="qkt-avance__barra"><span style="width:{{ f.pct_a_tiempo }}%"></span></span><span class="qkt-avance__pct">{{ f.pct_a_tiempo }}%</span></span></td><td class="qkt-der">{{ f.total }}</td></tr>{% empty %}<tr class="qkt-tabla__vacio"><td>Sin datos.</td></tr>{% endfor %}
+                </tbody></table></div>
+            </div>
+        </div>
+    </div>
+    <p class="qkt-nota">Cuentan las actividades cuya hora límite ya pasó. Una que se regresa cuenta con la hora en que por fin quedó.</p>
+</div>
+{% endblock %}

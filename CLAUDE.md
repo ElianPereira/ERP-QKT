@@ -138,6 +138,7 @@ pre-commit · CI en GitHub Actions.
   desde `comercial`), conciliación bancaria.
 - `nomina/`, `facturacion/`, `comunicacion/`, `reportes/`, `operaciones/` —
   un dominio cada una; `reportes/services/*.py` centraliza reportes PDF/Excel.
+- `operaciones/` incluye además el tablero de actividades del personal (`services_supervision.py`) y el programador.
 - `indicadores/` — KPIs de dirección (capacidad, equilibrio, plan óptimo anual, metas); solo
   superusuario, solo lectura sobre datos existentes + parámetros del propietario.
 - `marketing/` — prospectos (`Lead`, embudo derivado de mensajes/visitas/cotizaciones), motivos de pérdida y
@@ -298,6 +299,16 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 `FECHA — decisión/error → resolución o estado`. Agrega una línea nueva
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
+
+- 2026-12-28 — **Actividades de la Quinta: quincenal, tablero y revisión** (pedido del propietario por la baja de productividad; sin zonas restringidas;
+  migración `operaciones.0007`, aditiva). **Cadencias** en `operaciones/calendario.py` (única fuente; el cron, el tablero y «Próximas fechas» leen de
+  ahí): quincenal = una semana sí y una no desde `fecha_inicio`; «dos veces al mes» = día fijo y 15 días después; hasta anual; `dias_semana` admite varios días
+  (`dia_semana` queda solo por el traslape del deploy, se puede quitar después). **Preparación**: una tarea por **cada** plantilla activa del servicio (antes solo la
+  primera) y `dias_desplazamiento` (víspera, limpieza de salida); si la venta cambia de fecha u hora se mueve o se cancela y sale otra; una venta cancelada ya no manda nada.
+  **Supervisión** (`services_supervision.py`): Actividades = día por persona; se aprueba o se regresa con los puntos que faltan (WhatsApp solo con eso);
+  «No se hará» no se borra ni se vuelve a generar. La tarea copia sus puntos: cambiar la plantilla no altera lo asignado. El colaborador sigue solo en WhatsApp
+  (LISTO y foto; su foto no pasa por Kooxi). **Desempeño** no cuenta lo que no le llegó a la persona. Ya no se reintentan checklists de días pasados.
+  El grupo Ventas (encargado) recibe `operaciones` sin borrar ni ver Ejecuciones: antes no veía el módulo.
 
 - 2026-12-24 — **Mínimo de personas por producto** (precios tocados con aprobación del propietario; sin zonas restringidas; migraciones `comercial.0151`,
   un campo, y `0152`, datos: Taquiza = 50). La descripción de la taquiza decía «base de 50 personas» y se cobraban $3,000 para 20. `Producto.minimo_personas`
