@@ -48,7 +48,8 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
 - **Cuentas bancarias**: dos BBVA Maestra PYME → QUINTA. **«Ingresos»** (la de siempre, `BANCO_PRINCIPAL`, cuenta
   contable 102.02.01) recibe cobros: clientes, Openpay y terminal. **«Egresos»** (terminación 7930, cuenta contable
   102.02.04) paga pauta, suscripciones, proveedores y reembolsos; se fondea con transferencias propias desde la
-  primera. `CuentaBancaria.rol` es solo una preferencia (cualquiera puede recibir o pagar) y el estado de cuenta
+  primera. El banco da una tarjeta por cuenta: la de Egresos la usa Ruby (y lleva lo domiciliado) y la de Ingresos, Elián,
+  también para compras. `CuentaBancaria.rol` es solo una preferencia (cualquiera puede recibir o pagar) y el estado de cuenta
   manda (Memoria 2026-11-14). Revolut se probó y se retiró (Memoria 2026-09-29). La BBVA Libretón Básico (antes
   AIRBNB) ya salió del ERP (Issue #311).
 

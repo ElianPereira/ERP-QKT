@@ -8,7 +8,12 @@ La conciliación compara lo que el banco dice que pasó con lo que el ERP tiene 
 
 ### Cuentas del negocio
 
-La Quinta usa dos cuentas BBVA: **Ingresos** (recibe los cobros: clientes, Openpay y terminal) y **Egresos** (paga proveedores, pauta, suscripciones y reembolsos, y se fondea con transferencias propias desde la primera). Todo estado de cuenta se concilia de cada una.
+La Quinta usa dos cuentas BBVA, cada una con su tarjeta:
+
+- **Ingresos**: recibe los cobros (clientes, Openpay y terminal). También trae compras hechas con su tarjeta.
+- **Egresos**: paga proveedores, pauta, suscripciones y reembolsos. Se fondea con transferencias propias desde Ingresos.
+
+Cada mes se concilian **los dos** estados de cuenta. Es normal encontrar compras en cualquiera de las dos cuentas (ver *Compras y facturas recibidas*).
 
 ### Paso a paso
 
