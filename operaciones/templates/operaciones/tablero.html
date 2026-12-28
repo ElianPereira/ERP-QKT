@@ -1,0 +1,72 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="qkt-pagina qkt-pagina--ancha qkt-act">
+    <div class="qkt-pagina__cabecera qkt-pagina__cabecera--acciones">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-hard-hat" aria-hidden="true"></i> Actividades</h1>
+        <div class="qkt-act__acciones">
+            <a class="qkt-btn qkt-btn--secundario" href="{% url 'operaciones:desempeno' %}"><i class="fas fa-ranking-star" aria-hidden="true"></i> Desempeño</a>
+            {% if perms.operaciones.view_plantillachecklist %}<a class="qkt-btn qkt-btn--secundario" href="{% url 'admin:operaciones_plantillachecklist_changelist' %}"><i class="fas fa-tasks" aria-hidden="true"></i> Plantillas</a>{% endif %}
+            {% if perms.operaciones.add_tareaprogramada %}<a class="qkt-btn qkt-btn--primario" href="{% url 'operaciones:nueva' %}?dia={{ dia|date:'Y-m-d' }}"><i class="fas fa-plus" aria-hidden="true"></i> Nueva actividad</a>{% endif %}
+        </div>
+    </div>
+
+    <nav class="qkt-act__semana" aria-label="Días de la semana">
+        <a class="qkt-btn qkt-btn--icono" href="?dia={{ semana_anterior|date:'Y-m-d' }}" title="Semana anterior" aria-label="Semana anterior"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+        <div class="qkt-act__dias">
+        {% for d in semana %}
+            <a class="qkt-act__dia{% if d.elegido %} is-elegido{% endif %}{% if d.es_hoy %} is-hoy{% endif %}" href="?dia={{ d.fecha|date:'Y-m-d' }}"{% if d.elegido %} aria-current="date"{% endif %}
+               aria-label="{{ d.fecha|date:'l j \d\e F' }}: {{ d.hechas }} de {{ d.total }} terminadas">
+                <span class="qkt-act__dia-nombre">{% if d.es_hoy %}Hoy{% else %}{{ d.fecha|date:"D" }}{% endif %}</span>
+                <span class="qkt-act__dia-numero">{{ d.fecha.day }}</span>
+                <span class="qkt-act__dia-cuenta qkt-num--{{ d.tono }}">{% if d.total %}{{ d.hechas }}/{{ d.total }}{% else %}—{% endif %}</span>
+                <span class="qkt-act__dia-barra qkt-act__dia-barra--{{ d.tono }}"><span style="width:{{ d.pct }}%"></span></span>
+            </a>
+        {% endfor %}
+        </div>
+        <a class="qkt-btn qkt-btn--icono" href="?dia={{ semana_siguiente|date:'Y-m-d' }}" title="Semana siguiente" aria-label="Semana siguiente"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+    </nav>
+
+    <div class="qkt-act__resumen">
+        <div class="qkt-act__anillo" style="--avance:{{ pct }}" role="img" aria-label="{{ pct }} por ciento terminado"><span>{{ pct }}%</span></div>
+        <div class="qkt-act__resumen-texto">
+            <h2>{% if dia == hoy %}Hoy, {% endif %}{{ dia|date:"l j \d\e F"|lower }}</h2>
+            <p>{% if total %}{{ hechas }} de {{ total }} actividades terminadas{% else %}Sin actividades este día{% endif %}</p>
+        </div>
+        <ul class="qkt-act__conteos">
+            <li class="{% if atrasadas %}qkt-num--error{% endif %}"><strong>{{ atrasadas }}</strong> atrasada{{ atrasadas|pluralize }}</li>
+            <li class="{% if por_corregir %}qkt-num--error{% endif %}"><strong>{{ por_corregir }}</strong> por corregir</li>
+            <li class="{% if por_revisar %}qkt-act__conteo--info{% endif %}"><strong>{{ por_revisar }}</strong> por revisar</li>
+        </ul>
+    </div>
+
+    {% if de_antes %}
+    <details class="qkt-panel qkt-panel--info qkt-act__antes" open>
+        <summary class="qkt-panel__cab"><span class="qkt-panel__titulo">De días anteriores ({{ de_antes|length }})</span></summary>
+        <ul class="qkt-act__lista qkt-act__lista--ancha">{% for t in de_antes %}{% include "operaciones/_tarjeta.html" with con_fecha=True %}{% endfor %}</ul>
+    </details>
+    {% endif %}
+
+    {% if personas %}
+    <div class="qkt-act__personas">
+        {% for p in personas %}
+        <section class="qkt-panel{% if not p.empleado %} qkt-panel--error{% endif %}">
+            <header class="qkt-act__persona">
+                <span class="qkt-act__avatar{% if not p.empleado %} qkt-act__avatar--nadie{% endif %}" aria-hidden="true">{{ p.iniciales }}</span>
+                <div>
+                    <h2>{{ p.nombre }}</h2>
+                    <span class="qkt-avance qkt-avance--ancha qkt-avance--{% if p.pct == 100 %}exito{% else %}alerta{% endif %}"><span class="qkt-avance__barra"><span style="width:{{ p.pct }}%"></span></span><span class="qkt-avance__pct">{{ p.hechas }}/{{ p.total }}</span></span>
+                </div>
+            </header>
+            <ul class="qkt-act__lista">{% for t in p.tarjetas %}{% include "operaciones/_tarjeta.html" %}{% endfor %}</ul>
+        </section>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="qkt-panel"><div class="qkt-panel__cuerpo qkt-act__vacio">
+        <i class="fas fa-mug-hot" aria-hidden="true"></i>
+        <p>No hay nada asignado este día.</p>
+        <p class="qkt-sub">El mantenimiento sale solo de las plantillas y la preparación, de los servicios confirmados.</p>
+    </div></div>
+    {% endif %}
+</div>
+{% endblock %}

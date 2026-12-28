@@ -129,6 +129,12 @@ Variables (catálogo en `docs/variables_entorno.md`): `META_ADS_*`, `META_CAPI_*
 Google Ads es solo lectura (gasto y campañas) más conversiones offline por clic (Lead y Purchase); no hay escritura: las
 acciones de un clic son únicamente de Meta.
 
+### `operaciones`
+Actividades del personal (mantenimiento y preparación de servicios). `PlantillaChecklist` + `ItemChecklist` (qué, quién, cada
+cuánto; cadencias en `calendario.py`), `TareaProgramada` (lo asignado un día) con sus `PuntoTarea` (copia de la lista y resultado
+de la revisión) y `FotoTarea` (evidencia por WhatsApp). `services.py` genera y manda; `services_supervision.py` arma el tablero,
+la revisión y el desempeño. Pantallas en `/admin/operaciones/actividades/`. Aquí también vive el programador (`EjecucionCron`).
+
 ### `reportes`
 
 `ReporteGenerado` (registro de reportes exportados; la lógica de cada

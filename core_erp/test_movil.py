@@ -461,10 +461,21 @@ class PaginasMovilTest(MovilBase):
         self.assertEqual(problemas, [], 'Ejecuciones/aviso desborda en móvil:\n' + '\n'.join(problemas))
 
     def test_paginas_propias_no_desbordan(self):
+        from datetime import time
+
+        from nomina.models import Empleado
+        from operaciones.models import TareaProgramada
+        tarea = TareaProgramada.objects.create(
+            titulo_propio='Limpieza profunda de la alberca y de los vestidores', fecha=date.today(), estado_operativo='FALLIDO',
+            responsable=Empleado.objects.create(nombre='Colaborador de Nombre Largo', telefono='9991234568'),
+            hora_entrada=time(8), hora_limite=time(12))
+        tarea.copiar_puntos(['Un punto con una explicación larga ' * 4])
         rutas = [
             '/admin/', reverse('calendario_unificado'),
             reverse('indicadores:tablero'), reverse('indicadores:plan'),
             reverse('cumplimiento:tablero'), reverse('reportes:selector'),
+            reverse('operaciones:tablero'), reverse('operaciones:nueva'), reverse('operaciones:desempeno'),
+            reverse('operaciones:actividad', args=[tarea.pk]),
         ]
         problemas = []
         for ruta in rutas:
