@@ -168,6 +168,11 @@ class QuienTest(VozBase):
             self.assertFalse(services_voz.escucha_a(TEL_CLIENTE))
 
 
+    def test_personal_con_tareas_de_hoy_no_se_transcribe(self):
+        with patch('operaciones.services.espera_foto_de', return_value=True):
+            self.assertFalse(services_voz.escucha_a(TEL_CLIENTE))
+
+
 class NoEjecutaTest(VozBase):
     def test_lo_que_se_oye_no_activa_manejadores(self):
         for i, dicho in enumerate(('acepto', 'terminal 5000 cot 145', 'BAJA', 'listo', '5')):

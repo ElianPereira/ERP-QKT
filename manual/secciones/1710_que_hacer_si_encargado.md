@@ -21,7 +21,7 @@ Revisa que sea el folio correcto y que ese pago no se haya capturado ya. Si el c
 :::
 
 :::quehacer Una tarea de preparación no llegó a su responsable
-Abre **Operaciones → Tareas** y revisa el estado del checklist. Si dice *Fallido* o no tiene responsable, asígnalo (o corrige su teléfono en **Nómina → Empleados**) y el sistema lo reintenta en su siguiente vuelta.
+Abre **Operaciones → Actividades**. Si la tarjeta dice *No le llegó el mensaje* o no tiene responsable, ábrela y asígnala (o pide que corrijan su teléfono en **Nómina → Empleados**); el sistema la vuelve a mandar en unos minutos.
 :::
 
 :::quehacer Un pendiente urgente se te venció

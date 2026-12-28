@@ -1,8 +1,9 @@
 """Tests del módulo de operaciones (Issue #257)."""
-from datetime import date, time
+from datetime import date, time, timedelta
 from unittest.mock import patch
 
 from django.test import TestCase
+from django.utils import timezone
 
 from comercial.models import Cliente, Cotizacion
 from comunicacion.models import Responsable
@@ -16,14 +17,15 @@ from .services import (
     construir_texto_aviso_horario,
     enviar_aviso_horario,
     enviar_mensaje_operativo,
-    generar_tarea_turnover,
     generar_tareas_mantenimiento,
+    generar_tareas_turnover,
     marcar_resumen_enviado,
     procesar_pendientes,
     resumen_operaciones,
 )
 
 TEL_COLABORADOR = '525555550009'
+EVENTO = timezone.localdate() + timedelta(days=20)   # Una venta pasada no genera tareas.
 
 
 class CalcularHorarioTurnoverTest(TestCase):
@@ -58,7 +60,7 @@ class GenerarTareaTurnoverTest(TestCase):
     def _cotizacion(self, **extra):
         datos = dict(
             cliente=self.cliente, nombre_evento='H', tipo_servicio='HOSPEDAJE',
-            fecha_evento=date(2026, 9, 10), fecha_salida=date(2026, 9, 13),
+            fecha_evento=EVENTO, fecha_salida=EVENTO + timedelta(days=3),
             hora_inicio=time(14, 0), estado='CONFIRMADA',
         )
         datos.update(extra)
@@ -66,32 +68,31 @@ class GenerarTareaTurnoverTest(TestCase):
 
     def test_genera_tarea_con_responsable_y_horario_heredados_de_la_plantilla(self):
         cot = self._cotizacion()
-        tarea = generar_tarea_turnover(cot)
-        self.assertIsNotNone(tarea)
+        [tarea] = generar_tareas_turnover(cot)
         self.assertEqual(tarea.responsable, self.empleado)
         self.assertEqual(tarea.hora_limite, time(14, 0))
         self.assertEqual(tarea.fecha, cot.fecha_evento)
 
     def test_es_idempotente(self):
         cot = self._cotizacion()
-        generar_tarea_turnover(cot)
-        generar_tarea_turnover(cot)
+        generar_tareas_turnover(cot)
+        generar_tareas_turnover(cot)
         self.assertEqual(TareaProgramada.objects.filter(cotizacion=cot).count(), 1)
 
     def test_sin_plantilla_activa_no_genera_nada(self):
         self.plantilla.activa = False
         self.plantilla.save()
         cot = self._cotizacion()
-        self.assertIsNone(generar_tarea_turnover(cot))
+        self.assertEqual(generar_tareas_turnover(cot), [])
         self.assertFalse(TareaProgramada.objects.filter(cotizacion=cot).exists())
 
     def test_sin_hora_inicio_no_genera_nada(self):
         cot = self._cotizacion(hora_inicio=None)
-        self.assertIsNone(generar_tarea_turnover(cot))
+        self.assertEqual(generar_tareas_turnover(cot), [])
 
     def test_arrendamiento_sin_plantilla_por_tipo_no_genera_nada(self):
         cot = self._cotizacion(tipo_servicio='ARRENDAMIENTO', hora_inicio=time(10, 0))
-        self.assertIsNone(generar_tarea_turnover(cot))
+        self.assertEqual(generar_tareas_turnover(cot), [])
 
 
 class GenerarTareasMantenimientoTest(TestCase):
@@ -295,7 +296,7 @@ class SignalConfirmacionCotizacionTest(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 Cotizacion.objects.create(
                     cliente=self.cliente, nombre_evento='H', tipo_servicio='HOSPEDAJE',
-                    fecha_evento=date(2026, 9, 10), fecha_salida=date(2026, 9, 13),
+                    fecha_evento=EVENTO, fecha_salida=EVENTO + timedelta(days=3),
                     hora_inicio=time(14, 0), estado='CONFIRMADA',
                 )
         tarea = TareaProgramada.objects.get(plantilla=self.plantilla)
@@ -306,7 +307,7 @@ class SignalConfirmacionCotizacionTest(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 cot = Cotizacion.objects.create(
                     cliente=self.cliente, nombre_evento='H', tipo_servicio='HOSPEDAJE',
-                    fecha_evento=date(2026, 9, 10), fecha_salida=date(2026, 9, 13),
+                    fecha_evento=EVENTO, fecha_salida=EVENTO + timedelta(days=3),
                     hora_inicio=time(14, 0), estado='CONFIRMADA',
                 )
             with self.captureOnCommitCallbacks(execute=True):
@@ -317,7 +318,7 @@ class SignalConfirmacionCotizacionTest(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             Cotizacion.objects.create(
                 cliente=self.cliente, nombre_evento='H', tipo_servicio='HOSPEDAJE',
-                fecha_evento=date(2026, 9, 10), fecha_salida=date(2026, 9, 13),
+                fecha_evento=EVENTO, fecha_salida=EVENTO + timedelta(days=3),
                 hora_inicio=time(14, 0), estado='BORRADOR',
             )
         self.assertFalse(TareaProgramada.objects.exists())

@@ -896,6 +896,7 @@ JAZZMIN_SETTINGS = {
 
         # === OPERACIONES ===
         "operaciones",
+        "actividades",
         "operaciones.PlantillaChecklist",
         "operaciones.TareaProgramada",
         "operaciones.EjecucionCron",
@@ -953,7 +954,7 @@ JAZZMIN_SETTINGS = {
     # del propio paquete django.contrib.auth, fuera del repo — inviable).
     "hide_apps": ["otp_totp"],
     # Fichas cortas que se llenan de corrido: sin pestañas.
-    "changeform_format_overrides": {"comercial.pedidoproveedor": "single"},
+    "changeform_format_overrides": {"comercial.pedidoproveedor": "single", "operaciones.plantillachecklist": "single"},
     "custom_links": {
         "auth": [{
             "name": "2FA",
@@ -972,6 +973,12 @@ JAZZMIN_SETTINGS = {
             "url": "ventas:tablero",
             "icon": "fas fa-tachometer-alt",
             "permissions": ["ventas.view_cortecomision"],
+        }],
+        "operaciones": [{
+            "name": "Actividades",
+            "url": "operaciones:tablero",
+            "icon": "fas fa-hard-hat",
+            "permissions": ["operaciones.view_tareaprogramada"],
         }],
         "reportes": [{
             "name": "Generador",

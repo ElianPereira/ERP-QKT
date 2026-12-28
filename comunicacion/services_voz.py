@@ -8,7 +8,8 @@ Reglas que no son obvias:
 - `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` funciona con `ERP_KOOXI_VOZ_ESCUCHA_ACTIVO`
   apagado; encenderlo abre la función a todos los clientes y exige antes un
   Aviso de Privacidad que lo diga.
-- Un responsable del directorio y un proveedor nunca se transcriben, y una
+- Un responsable del directorio, un proveedor y el personal con tareas de hoy
+  nunca se transcriben, y una
   transcripción nunca pasa por los manejadores de botones, códigos u órdenes
   (`services_agente._atender_pendientes`): solo llega al agente público.
 - El audio vive en memoria mientras se transcribe; se guarda solo el texto.
@@ -78,6 +79,7 @@ def mensaje_de(error) -> str:
 def escucha_a(telefono) -> bool:
     """¿La nota de voz de este número se transcribe? Si no, sigue el aviso de «solo texto»."""
     from comercial.services_proveedores_wa import tiene_algo_en_curso
+    from operaciones.services import espera_foto_de
 
     from .services_responsables import rol_de_telefono
 
@@ -88,7 +90,7 @@ def escucha_a(telefono) -> bool:
         prueba = {normalizar_telefono_wa(n) for n in settings.ERP_KOOXI_VOZ_NUMEROS_PRUEBA if n}
         if telefono not in prueba:
             return False
-    return (rol_de_telefono(telefono) is None and not tiene_algo_en_curso(telefono)
+    return (rol_de_telefono(telefono) is None and not tiene_algo_en_curso(telefono) and not espera_foto_de(telefono)
             and not ConversacionWhatsApp.objects.filter(telefono=telefono, de_proveedor=True).exists())
 
 
