@@ -300,6 +300,14 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-28 — **Cierre mensual para el contador** (pedido del propietario: que sus resultados y los del ERP lleguen a ser 1 a 1; solo lee los
+  libros; sin zonas restringidas; migración `contabilidad.0050`, una tabla). **Contabilidad → Cierres** (`CierreMensual`, `services_cierre.py`): un PDF
+  con estado de cuenta, pólizas, conciliación, facturas de ingreso, resultado con balanza, ISR/IVA y notas. Cada cifra sale del servicio de su
+  reporte. `preparar_cierre_mensual` (diario 09:40) abre el cierre del mes anterior cuando **todas** las cuentas tienen su estado procesado y deja un
+  pendiente; **enviar es siempre un clic de Dirección**. Bloquean el envío: mes sin terminar, estado o conciliación faltante; lo demás sale impreso
+  en Notas. Al enviar se sellan las cifras (`resumen`) y contra ellas se compara lo que conteste el contador; su ISR e IVA salen del acuse (se suma lo
+  pagado entre normal y complementarias). La conciliación se recalcula al armar el PDF.
+
 - 2026-12-24 — **Mínimo de personas por producto** (precios tocados con aprobación del propietario; sin zonas restringidas; migraciones `comercial.0151`,
   un campo, y `0152`, datos: Taquiza = 50). La descripción de la taquiza decía «base de 50 personas» y se cobraban $3,000 para 20. `Producto.minimo_personas`
   se aplica en `cantidad_para`, así que vale igual en web, Kooxi, admin y en la cantidad que se pide al proveedor (que se pide por el mínimo). El texto sale de

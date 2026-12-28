@@ -1,0 +1,30 @@
+{% extends "admin/change_form.html" %}
+{% load qkt_documentos %}
+
+{% block form_top %}{{ block.super }}
+{% if original %}
+<input type="hidden" name="version" value="{{ original.version }}">
+<div class="qkt-botonera qkt-botonera--arriba">
+    <a class="qkt-btn qkt-btn--secundario" href="{{ url_pdf }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> Ver PDF</a>
+    {% if puede_enviar %}
+    <button type="submit" name="_enviar" value="1" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se guardan tus notas y el PDF sale al correo del contador. ¿Continuar?"><i class="fas fa-paper-plane" aria-hidden="true"></i> {% if original.estado == 'ENVIADO' %}Volver a enviar{% else %}Enviar al contador{% endif %}</button>
+    {% endif %}
+    {% if url_enviado %}<a class="qkt-btn qkt-btn--secundario" href="{{ url_enviado }}" target="_blank" rel="noopener"><i class="fas fa-download" aria-hidden="true"></i> El que se envió</a>{% endif %}
+</div>
+{% for p in puntos %}
+<div class="qkt-aviso qkt-aviso--{{ p.tono }}">{% if p.bloquea %}<span class="qkt-aviso__titulo">Falta para poder enviar</span>{% endif %}{{ p.texto }}</div>
+{% empty %}
+<div class="qkt-aviso qkt-aviso--exito">Todo listo: sin puntos que revisar.</div>
+{% endfor %}
+{% if comparacion %}
+<table class="qkt-tabla">
+    <thead><tr><th>Concepto</th><th class="qkt-num">ERP (enviado)</th><th class="qkt-num">Contador</th><th class="qkt-num">Diferencia</th></tr></thead>
+    <tbody>
+        {% for nombre, erp, contador, diferencia in comparacion %}
+        <tr><td>{{ nombre }}</td><td class="qkt-num">{{ erp|moneda }}</td><td class="qkt-num">{{ contador|moneda }}</td><td class="qkt-num">{{ diferencia|moneda }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endif %}
+{% endblock %}

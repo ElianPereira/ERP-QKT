@@ -1,0 +1,211 @@
+{% extends "documentos/_base.html" %}
+{% load qkt_documentos %}
+
+{% block orientacion %}landscape{% endblock %}
+{% block subtitulo %}Propuesta del ERP para revisión del contador{% endblock %}
+
+{% block filtros %}
+<span><b>Periodo:</b> {{ fecha_inicio|date:"d/m/Y" }} al {{ fecha_fin|date:"d/m/Y" }}</span>
+{% endblock %}
+
+{% block contenido %}
+<div class="doc-kpis">
+  <div class="doc-kpi"><div class="doc-kpi-valor">{{ resultado.ingresos|moneda }}</div><div class="doc-kpi-etiqueta">Ingresos</div></div>
+  <div class="doc-kpi"><div class="doc-kpi-valor">{{ resultado.egresos|moneda }}</div><div class="doc-kpi-etiqueta">Costos y gastos</div></div>
+  <div class="doc-kpi doc-kpi--{{ resultado.utilidad|tono_signo }}"><div class="doc-kpi-valor">{{ resultado.utilidad|moneda }}</div><div class="doc-kpi-etiqueta">Resultado propuesto</div></div>
+  <div class="doc-kpi doc-kpi--info"><div class="doc-kpi-valor">{{ impuestos.isr.a_pagar|moneda }}</div><div class="doc-kpi-etiqueta">ISR RESICO a pagar</div></div>
+  <div class="doc-kpi doc-kpi--info"><div class="doc-kpi-valor">{% if impuestos.iva.a_favor %}{{ impuestos.iva.a_favor|moneda }}{% else %}{{ impuestos.iva.a_cargo|moneda }}{% endif %}</div><div class="doc-kpi-etiqueta">IVA {% if impuestos.iva.a_favor %}a favor{% else %}a cargo{% endif %}</div></div>
+</div>
+
+<h2 class="doc-seccion">1. Estado de cuenta</h2>
+{% for b in cuentas %}
+<p class="doc-texto"><b>{{ b.cuenta }}</b>{% if b.terminacion %} · terminación {{ b.terminacion }}{% endif %}{% if b.estado.fecha_corte_real %} · corte {{ b.estado.fecha_corte_real|date:"d/m/Y" }}{% endif %}</p>
+{% if b.estado %}
+<table class="doc-tabla">
+  <thead><tr><th class="col-fecha">Fecha</th><th>Concepto del banco</th><th class="col-folio">Póliza</th><th class="num col-monto">Cargo</th><th class="num col-monto">Abono</th></tr></thead>
+  <tbody>
+    <tr class="subtotal"><td colspan="4">Saldo inicial</td><td class="num">{{ b.estado.saldo_inicial_estado|moneda }}</td></tr>
+    {% for m in b.movimientos %}
+    <tr><td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.descripcion|truncatechars:110 }}</td>
+      <td class="codigo">{% if m.folio_poliza %}{{ m.folio_poliza }}{% else %}{% badge_doc "Sin póliza" "alerta" %}{% endif %}</td>
+      <td class="num">{% if m.cargo %}{{ m.cargo|moneda }}{% endif %}</td><td class="num">{% if m.abono %}{{ m.abono|moneda }}{% endif %}</td></tr>
+    {% empty %}
+    <tr><td colspan="5" class="vacio">Sin movimientos en el mes.</td></tr>
+    {% endfor %}
+    <tr class="subtotal"><td colspan="3">Total de movimientos ({{ b.movimientos|length }})</td><td class="num">{{ b.cargos|moneda }}</td><td class="num">{{ b.abonos|moneda }}</td></tr>
+    <tr class="total"><td colspan="4">Saldo final</td><td class="num">{{ b.estado.saldo_final_estado|moneda }}</td></tr>
+  </tbody>
+</table>
+{% else %}
+<div class="doc-aviso doc-aviso--error">Falta el estado de cuenta de este mes.</div>
+{% endif %}
+{% empty %}
+<div class="doc-aviso doc-aviso--error">Sin cuentas bancarias en el mes.</div>
+{% endfor %}
+
+<h2 class="doc-seccion">2. Movimientos contables</h2>
+<table class="doc-tabla">
+  <thead><tr><th class="col-fecha">Fecha</th><th class="col-folio">Póliza</th><th class="col-codigo">Cuenta</th><th>Concepto</th><th class="num col-monto">Debe</th><th class="num col-monto">Haber</th></tr></thead>
+  <tbody>
+    {% for p in polizas %}
+    <tr class="subtotal"><td>{{ p.fecha|date:"d/m/Y" }}</td><td class="codigo">{{ p.referencia }}</td><td colspan="2">{{ p.concepto|truncatechars:110 }}</td><td class="num">{{ p.debe|moneda }}</td><td class="num">{{ p.haber|moneda }}</td></tr>
+    {% for m in p.renglones %}
+    <tr class="detalle"><td></td><td></td><td class="codigo">{{ m.cuenta.codigo_sat }}</td><td>{{ m.cuenta.nombre }}</td><td class="num">{% if m.debe %}{{ m.debe|moneda }}{% endif %}</td><td class="num">{% if m.haber %}{{ m.haber|moneda }}{% endif %}</td></tr>
+    {% endfor %}
+    {% empty %}
+    <tr><td colspan="6" class="vacio">Sin pólizas aplicadas en el mes.</td></tr>
+    {% endfor %}
+    <tr class="total"><td colspan="4">Total del mes ({{ polizas|length }} pólizas)</td><td class="num">{{ total_debe|moneda }}</td><td class="num">{{ total_haber|moneda }}</td></tr>
+  </tbody>
+</table>
+
+<h2 class="doc-seccion">3. Conciliación bancaria</h2>
+{% for b in cuentas %}{% with c=b.conciliacion.datos %}
+<p class="doc-texto"><b>{{ b.cuenta }}</b></p>
+{% if c %}
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">Banco</th><th class="num col-monto">Libros</th></tr></thead>
+  <tbody>
+    <tr><td>Saldo al corte</td><td class="num">{{ c.saldo_segun_banco|moneda }}</td><td class="num">{{ c.saldo_segun_libros|moneda }}</td></tr>
+    <tr><td>(+) Depósitos en tránsito: en libros y no en el banco</td><td class="num">{{ c.abonos_empresa_no_abonados|moneda }}</td><td></td></tr>
+    <tr><td>(−) Salidas en libros que el banco no ha cobrado</td><td class="num">{{ c.cargos_empresa_no_cobrados|moneda }}</td><td></td></tr>
+    <tr><td>(+) Abonos del banco sin póliza</td><td></td><td class="num">{{ c.abonos_banco_no_registrados|moneda }}</td></tr>
+    <tr><td>(−) Cargos del banco sin póliza</td><td></td><td class="num">{{ c.cargos_banco_no_registrados|moneda }}</td></tr>
+    <tr><td>(−) Diferencia que viene de meses anteriores</td><td></td><td class="num">{{ c.diferencia_arrastrada|moneda }}</td></tr>
+    <tr class="subtotal"><td>Saldo conciliado</td><td class="num">{{ c.saldo_banco_ajustado|moneda }}</td><td class="num">{{ c.saldo_libros_ajustado|moneda }}</td></tr>
+    <tr class="total"><td colspan="2">Diferencia del mes</td><td class="num">{{ c.diferencia|moneda }}</td></tr>
+  </tbody>
+</table>
+{% if b.conciliacion.banco or b.conciliacion.libros %}
+<table class="doc-tabla">
+  <thead><tr><th>Partida en conciliación</th><th class="col-fecha">Fecha</th><th>Concepto</th><th class="num col-monto">Entrada</th><th class="num col-monto">Salida</th></tr></thead>
+  <tbody>
+    {% for m in b.conciliacion.banco %}
+    <tr><td>En el banco, sin póliza</td><td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.descripcion|truncatechars:90 }}</td><td class="num">{% if m.abono %}{{ m.abono|moneda }}{% endif %}</td><td class="num">{% if m.cargo %}{{ m.cargo|moneda }}{% endif %}</td></tr>
+    {% endfor %}
+    {% for m in b.conciliacion.libros %}
+    <tr><td>En libros, no en el banco</td><td>{{ m.poliza.fecha|date:"d/m/Y" }}</td><td>{{ m.poliza.concepto|truncatechars:90 }}</td><td class="num">{% if m.debe %}{{ m.debe|moneda }}{% endif %}</td><td class="num">{% if m.haber %}{{ m.haber|moneda }}{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% else %}
+<div class="doc-aviso doc-aviso--error">Sin conciliación de este mes.</div>
+{% endif %}
+{% endwith %}{% endfor %}
+
+<h2 class="doc-seccion">4. Desglose de facturas de ingreso</h2>
+<table class="doc-tabla">
+  <thead><tr><th class="col-fecha">Cobro</th><th class="col-folio">Folio</th><th>Cliente</th><th>RFC</th><th>Folio fiscal</th><th class="num col-monto">Base</th><th class="num col-monto">IVA</th><th class="num col-monto">Retenciones</th><th class="num col-monto">Total</th></tr></thead>
+  <tbody>
+    {% for f in facturas.filas %}{% with s=f.solicitud %}
+    <tr><td>{{ s.fecha_pago|date:"d/m/Y" }}</td><td>{{ f.folio }}</td><td>{{ s.razon_social }}{% if s.es_nota_credito %} (nota de crédito){% endif %}</td><td>{{ s.rfc }}</td>
+      <td>{% if f.timbrada %}{{ s.uuid_factura|default:"Timbrada, sin folio" }}{% else %}{% badge_doc "Sin timbrar" "alerta" %}{% endif %}</td>
+      <td class="num">{{ f.base|moneda }}</td><td class="num">{{ f.iva|moneda }}</td><td class="num">{{ f.retenciones|moneda }}</td><td class="num">{{ f.total|moneda }}</td></tr>
+    {% endwith %}{% empty %}
+    <tr><td colspan="9" class="vacio">Sin cobros que facturar en el mes.</td></tr>
+    {% endfor %}
+    <tr class="total"><td colspan="5">Total ({{ facturas.timbradas }} timbradas, {{ facturas.pendientes }} sin timbrar)</td><td class="num">{{ facturas.totales.base|moneda }}</td><td class="num">{{ facturas.totales.iva|moneda }}</td><td class="num">{{ facturas.totales.retenciones|moneda }}</td><td class="num">{{ facturas.totales.total|moneda }}</td></tr>
+  </tbody>
+</table>
+<p class="doc-texto">Facturas de ingreso con fecha de este mes descargadas del SAT: {{ facturas.sat_cantidad }} por {{ facturas.sat_total|moneda }}. Puede diferir de la tabla, que va por fecha de cobro.{% if facturas.totales.ish %} El total incluye {{ facturas.totales.ish|moneda }} de ISH (estatal).{% endif %}</p>
+{% if facturas.sat_sin_solicitud %}
+<table class="doc-tabla">
+  <thead><tr><th class="col-fecha">Fecha</th><th>Emitida en el SAT sin cobro ligado en el ERP</th><th>RFC</th><th>Folio fiscal</th><th class="num col-monto">Total</th></tr></thead>
+  <tbody>
+    {% for c in facturas.sat_sin_solicitud %}
+    <tr><td>{{ c.fecha|date:"d/m/Y" }}</td><td>{{ c.nombre_contraparte }}</td><td>{{ c.rfc_receptor }}</td><td>{{ c.uuid }}</td><td class="num">{{ c.total|moneda }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2 class="doc-seccion">5. Propuesta de resultado contable</h2>
+<table class="doc-tabla">
+  <thead><tr><th class="col-codigo">Cuenta</th><th>Nombre</th><th class="num col-monto">Mes</th><th class="num col-monto">Acumulado {{ cierre.anio }}</th></tr></thead>
+  <tbody>
+    {% for s in resultado.secciones %}{% if s.filas or not forloop.last %}
+    {% for f in s.filas %}
+    <tr><td class="codigo">{{ f.codigo }}</td><td>{{ f.nombre }}</td><td class="num">{{ f.mes|moneda }}</td><td class="num">{{ f.acumulado|moneda }}</td></tr>
+    {% endfor %}
+    <tr class="subtotal"><td colspan="2">{{ s.titulo }}</td><td class="num">{{ s.mes|moneda }}</td><td class="num">{{ s.acumulado|moneda }}</td></tr>
+    {% endif %}{% endfor %}
+    <tr class="total total--final"><td colspan="2">Resultado antes de impuestos</td><td class="num">{{ resultado.utilidad|moneda }}</td><td class="num">{{ resultado.utilidad_acumulada|moneda }}</td></tr>
+  </tbody>
+</table>
+<p class="doc-texto">Un cobro anticipado se vuelve ingreso el día del evento, no el día que se cobra; por eso este ingreso no es igual a la base del ISR, que va por lo cobrado. Anticipos de clientes por reconocer al cierre: {{ resultado.anticipos|moneda }}.</p>
+
+<h2 class="doc-seccion">Balanza de comprobación del mes</h2>
+<table class="doc-tabla">
+  <thead><tr><th class="col-codigo">Cuenta</th><th>Nombre</th><th class="num col-monto">Inicial debe</th><th class="num col-monto">Inicial haber</th><th class="num col-monto">Cargos</th><th class="num col-monto">Abonos</th><th class="num col-monto">Final debe</th><th class="num col-monto">Final haber</th></tr></thead>
+  <tbody>
+    {% for r in resultado.balanza %}
+    <tr><td class="codigo">{{ r.codigo }}</td><td class="nivel-{{ r.nivel }}">{{ r.nombre }}</td><td class="num">{{ r.saldo_inicial_debe|moneda }}</td><td class="num">{{ r.saldo_inicial_haber|moneda }}</td><td class="num">{{ r.cargos|moneda }}</td><td class="num">{{ r.abonos|moneda }}</td><td class="num">{{ r.saldo_final_debe|moneda }}</td><td class="num">{{ r.saldo_final_haber|moneda }}</td></tr>
+    {% empty %}
+    <tr><td colspan="8" class="vacio">Sin cuentas con saldo.</td></tr>
+    {% endfor %}
+    {% with t=resultado.balanza_totales %}
+    <tr class="total"><td colspan="2">Total</td><td class="num">{{ t.saldo_inicial_debe|moneda }}</td><td class="num">{{ t.saldo_inicial_haber|moneda }}</td><td class="num">{{ t.cargos|moneda }}</td><td class="num">{{ t.abonos|moneda }}</td><td class="num">{{ t.saldo_final_debe|moneda }}</td><td class="num">{{ t.saldo_final_haber|moneda }}</td></tr>
+    {% endwith %}
+  </tbody>
+</table>
+
+<h2 class="doc-seccion">6. ISR e IVA</h2>
+{% with iva=impuestos.iva isr=impuestos.isr ret=impuestos.retenciones_proveedores %}
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    <tr><td>Ingresos cobrados en el mes, sin IVA (neto de devoluciones)</td><td class="num">{{ isr.ingresos|moneda }}</td></tr>
+    <tr><td>ISR causado: tasa RESICO de {{ isr.tasa_pct|cifra }} %</td><td class="num">{{ isr.causado|moneda }}</td></tr>
+    <tr><td>(−) ISR retenido por clientes persona moral</td><td class="num">{{ isr.retenido|moneda }}</td></tr>
+    <tr class="total"><td>ISR a pagar</td><td class="num">{{ isr.a_pagar|moneda }}</td></tr>
+    <tr><td>IVA trasladado, cobrado</td><td class="num">{{ iva.trasladado|moneda }}</td></tr>
+    <tr><td>(−) IVA acreditable, pagado</td><td class="num">{{ iva.acreditable|moneda }}</td></tr>
+    <tr class="total"><td>IVA {% if iva.a_favor %}a favor{% else %}a cargo{% endif %} del mes</td><td class="num">{% if iva.a_favor %}{{ iva.a_favor|moneda }}{% else %}{{ iva.a_cargo|moneda }}{% endif %}</td></tr>
+    <tr><td>Retenciones a proveedores por enterar (ISR {{ ret.isr|moneda }}, IVA {{ ret.iva|moneda }})</td><td class="num">{{ ret.total|moneda }}</td></tr>
+    <tr class="total total--final"><td>Total estimado al SAT</td><td class="num">{{ impuestos.total_federal|moneda }}</td></tr>
+  </tbody>
+</table>
+{% endwith %}
+<p class="doc-texto">No incluye saldos a favor de meses anteriores, actualización ni recargos.</p>
+
+<h2 class="doc-seccion">7. Notas</h2>
+{% if cierre.notas %}<p class="doc-texto">{{ cierre.notas }}</p>{% endif %}
+{% for p in puntos %}<div class="doc-aviso doc-aviso--{{ p.tono }}">{{ p.texto }}</div>{% endfor %}
+{% if not cierre.notas and not puntos %}<p class="doc-texto">Sin notas este mes.</p>{% endif %}
+
+{% if previo.impuestos or previo.resultado or previo.observaciones %}
+<h2 class="doc-seccion">Seguimiento de {{ previo.texto }}</h2>
+{% if previo.impuestos or previo.resultado %}
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">ERP</th><th class="num col-monto">Contador</th><th class="num col-monto">Diferencia</th></tr></thead>
+  <tbody>
+    {% for nombre, erp, contador, diferencia in previo.resultado %}
+    <tr><td>{{ nombre }}</td><td class="num">{{ erp|moneda }}</td><td class="num">{{ contador|moneda }}</td><td class="num">{{ diferencia|moneda }}</td></tr>
+    {% endfor %}
+    {% for nombre, erp, contador, diferencia in previo.impuestos %}
+    <tr><td>{{ nombre }} (declarado)</td><td class="num">{{ erp|moneda }}</td><td class="num">{{ contador|moneda }}</td><td class="num">{{ diferencia|moneda }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if previo.observaciones %}<p class="doc-texto"><b>Lo que nos pediste revisar:</b> {{ previo.observaciones }}</p>{% endif %}
+{% endif %}
+
+<div class="doc-condiciones">
+<h2 class="doc-seccion">Revisión del contador</h2>
+<p class="doc-texto">Anota tus cifras del mes y responde al correo. Cada diferencia nos dice qué corregir en el ERP.</p>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">ERP</th><th class="num col-monto">Contador</th><th>Observaciones</th></tr></thead>
+  <tbody>
+    <tr><td>Ingresos</td><td class="num">{{ resultado.ingresos|moneda }}</td><td class="doc-renglon-celda"></td><td class="doc-renglon-celda"></td></tr>
+    <tr><td>Costos y gastos</td><td class="num">{{ resultado.egresos|moneda }}</td><td class="doc-renglon-celda"></td><td class="doc-renglon-celda"></td></tr>
+    <tr><td>Resultado</td><td class="num">{{ resultado.utilidad|moneda }}</td><td class="doc-renglon-celda"></td><td class="doc-renglon-celda"></td></tr>
+    <tr><td>ISR a pagar</td><td class="num">{{ impuestos.isr.a_pagar|moneda }}</td><td class="doc-renglon-celda"></td><td class="doc-renglon-celda"></td></tr>
+    <tr><td>IVA {% if impuestos.iva.a_favor %}a favor{% else %}a cargo{% endif %}</td><td class="num">{% if impuestos.iva.a_favor %}{{ impuestos.iva.a_favor|moneda }}{% else %}{{ impuestos.iva.a_cargo|moneda }}{% endif %}</td><td class="doc-renglon-celda"></td><td class="doc-renglon-celda"></td></tr>
+  </tbody>
+</table>
+</div>
+{% endblock %}
+
+{% block notas %}Cifras de las pólizas aplicadas del mes, sin las que siguen en borrador. Es una propuesta del ERP para revisión; no sustituye la contabilidad ni la declaración del contador.{% endblock %}
