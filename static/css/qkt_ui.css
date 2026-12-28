@@ -1810,6 +1810,14 @@ body:has(.qkt-chat) .app-content { padding-top: 12px; }
     .qkt-act__pie .qkt-btn, .qkt-act__decidir .qkt-btn { flex: 1; }
 }
 /* Puntos de una plantilla: el texto manda, el orden solo necesita dos cifras */
-#items-group .field-orden input { width: 64px; min-width: 0; }
-#items-group td.field-texto { width: 80%; }
-#items-group .field-texto input { width: 100%; max-width: none; }
+@media (min-width: 901px) {
+    #items-group .field-orden input { width: 64px; min-width: 0; }
+    #items-group td.field-texto { width: 80%; }
+    #items-group .field-texto input { width: 100%; max-width: none; }
+}
+@media (max-width: 900px) {
+    body.change-form #items-group .tabular table { min-width: 0; width: 100%; }
+    body.change-form #items-group td.field-orden { width: 64px; }
+    body.change-form #items-group .field-orden input { width: 52px !important; min-width: 0; padding-inline: 6px; }
+    body.change-form #items-group .field-texto input { width: 100% !important; min-width: 0; }
+}
