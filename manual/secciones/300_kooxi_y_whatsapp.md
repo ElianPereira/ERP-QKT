@@ -16,6 +16,13 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 - Le dice al cliente su saldo, su fecha límite y cómo pagar.
 - Cuando un cliente escribe "ya llegué" o "voy en camino", avisa al encargado.
 
+### Notas de voz
+
+Cuando Dirección tiene activada esta función, Kooxi convierte a texto las notas de voz del cliente y contesta por escrito. En **Conversaciones** la verás con un micrófono y la etiqueta *Nota de voz*; lo que lees es la transcripción, el audio no se guarda.
+
+- Puede traer errores en números, fechas o nombres: **confírmalos con el cliente** antes de apartar o cobrar algo.
+- Si dice *Nota de voz sin transcribir*, Kooxi no la pudo escuchar o estaba en pausa. Pídele al cliente que te lo escriba.
+
 ### Lo que Kooxi NO hace
 
 - No cancela, no da reembolsos y no cambia precios ni fechas.

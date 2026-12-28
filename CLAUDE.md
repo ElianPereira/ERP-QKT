@@ -105,7 +105,7 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
   Nada de `window.confirm`/`alert` nativos: `QKT.confirmar()` o
   `data-qkt-confirmar`. Los mensajes al cliente (WhatsApp/email) quedan
   fuera de esta regla.
-- Variable de entorno nueva: regla `ORIGEN_SERVICIO_DATO` (`META_`, `ANTHROPIC_`, `OPENPAY_`, `CLOUDFLARE_`, `BREVO_`,
+- Variable de entorno nueva: regla `ORIGEN_SERVICIO_DATO` (`META_`, `ANTHROPIC_`, `OPENAI_`, `OPENPAY_`, `CLOUDFLARE_`, `BREVO_`,
   `JIBBLE_`, `ERP_`, `DJANGO_`), alta en `docs/variables_entorno.md`, lectura solo con `env()` de `core_erp/variables.py`
   (nunca `config()` ni `os.environ`); lo vigila `core_erp/test_variables.py`.
 - Nunca hardcodees secretos ni llaves API: todo vía `config()`/variables de
@@ -298,6 +298,15 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 `FECHA — decisión/error → resolución o estado`. Agrega una línea nueva
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
+
+- 2026-12-28 — **Kooxi escucha notas de voz** (pedido del propietario, Issue #607, fase 1; sin zonas restringidas; migración `comunicacion.0026`, tres campos
+  con `db_default`). Apagado: `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` escucha a esos números aun con el interruptor apagado; **`ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` lo abre a
+  todos y no se enciende hasta publicar el Aviso v2.9** (el v2.8 dice que no procesamos audios). `comunicacion/services_voz.py` es lo único que habla con OpenAI
+  (`gpt-transcribe`, REST: usa `languages[]` y `keywords[]`, no `language`). El audio no se guarda. Una nota **solo llega al agente público**: nunca a botones,
+  «ACEPTO», terminal, órdenes ni archivos (`_atender_pendientes` las separa al inicio); responsables y proveedores siguen con «solo texto». Red dura
+  (`impedimento`, no depende del modelo): con voz en las últimas 24 h no se crea una cotización si Kooxi no repitió esa fecha y esas personas en un mismo mensaje, y
+  correo y códigos van por escrito. `AVISO_INICIAL` cuenta como respuesta del agente: los mensajes por contestar se leen **antes** de mandarlo. Falta: llave, prueba
+  con audios reales y correr los evals `voz_*`.
 
 - 2026-12-24 — **Mínimo de personas por producto** (precios tocados con aprobación del propietario; sin zonas restringidas; migraciones `comercial.0151`,
   un campo, y `0152`, datos: Taquiza = 50). La descripción de la taquiza decía «base de 50 personas» y se cobraban $3,000 para 20. `Producto.minimo_personas`

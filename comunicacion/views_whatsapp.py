@@ -38,6 +38,7 @@ from . import (
     services_preguntas,
     services_responsables,
     services_visitas,
+    services_voz,
 )
 
 logger = logging.getLogger(__name__)
@@ -112,6 +113,15 @@ def _archivo(mensaje: dict, telefono: str):
     return datos.get('caption', ''), datos['id'], datos.get('mime_type', '')
 
 
+def _nota_de_voz(mensaje: dict, telefono: str):
+    """`(media_id, mime)` si es un audio que Kooxi puede escuchar; `None` deja el aviso de «solo texto».
+    Aquí no se descarga nada: Meta espera un 200 rápido."""
+    datos = mensaje.get('audio') or {}
+    if mensaje.get('type') != 'audio' or not datos.get('id') or not services_voz.escucha_a(telefono):
+        return None
+    return datos['id'], datos.get('mime_type', '')
+
+
 def _procesar_cambio(cambio: dict) -> set:
     """Guarda lo que trae un `change` y devuelve las conversaciones a contestar."""
     valor = cambio.get('value') or {}
@@ -122,6 +132,9 @@ def _procesar_cambio(cambio: dict) -> set:
                    for c in valor.get('contacts') or []}
         for mensaje in valor.get('messages') or []:
             archivo = _archivo(mensaje, mensaje.get('from', ''))
+            voz = _nota_de_voz(mensaje, mensaje.get('from', ''))
+            if voz:
+                archivo = (services_voz.SIN_TRANSCRIBIR, *voz)
             conv = services_agente.recibir_mensaje(
                 telefono=mensaje.get('from', ''),
                 nombre=nombres.get(mensaje.get('from'), ''),
@@ -129,6 +142,7 @@ def _procesar_cambio(cambio: dict) -> set:
                 wamid=mensaje.get('id'),
                 media_id=archivo[1] if archivo else '',
                 media_mime=archivo[2] if archivo else '',
+                es_voz=bool(voz),
                 referral=mensaje.get('referral'),
             )
             if conv:

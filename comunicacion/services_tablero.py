@@ -27,6 +27,8 @@ PRECIOS_USD_MTOK = {
     'claude-opus-5-5': (Decimal('4'), Decimal('20'), Decimal('0.20'), Decimal('5')),
     'claude-sonnet-5-5': (Decimal('2'), Decimal('10'), Decimal('0.20'), Decimal('2.50')),
 }
+# Precio de lista de OpenAI en USD por minuto de audio transcrito.
+PRECIOS_USD_MINUTO_VOZ = {'gpt-transcribe': Decimal('0.0045')}
 PERIODOS = (7, 30, 90)
 ESTADOS_PAGADOS = ('CONFIRMADA', 'EJECUTADA', 'CERRADA')
 
@@ -61,6 +63,25 @@ def _consumo(respuestas) -> dict:
         'costo_por_respuesta_usd': (
             (costo / medidas).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
             if medidas and not sin_precio else None),
+    }
+
+
+def _voz(mensajes) -> dict:
+    """Notas de voz recibidas y su costo, aparte del costo del modelo."""
+    from .services_voz import SIN_TRANSCRIBIR
+
+    notas = mensajes.filter(es_voz=True)
+    costo = Decimal('0')
+    for fila in notas.exclude(voz_modelo='').values('voz_modelo').annotate(segundos=Sum('voz_segundos')).order_by():
+        precio = PRECIOS_USD_MINUTO_VOZ.get(fila['voz_modelo'])
+        if precio is None:
+            costo = None
+            break
+        costo += Decimal(fila['segundos']) / 60 * precio
+    return {
+        'notas': notas.count(),
+        'sin_transcribir': notas.filter(texto=SIN_TRANSCRIBIR).count(),
+        'costo_usd': None if costo is None else costo.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
     }
 
 
@@ -148,6 +169,7 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
         'motivos': list(pases.values('motivo').annotate(veces=Count('id')).order_by('-veces', 'motivo')[:10]),
         'ultimos_pases': list(pases.select_related('conversacion')[:15]),
         'consumo': _consumo(respuestas_ia),
+        'voz': _voz(mensajes),
         'conversion': _conversion(nuevas),
         'por_anuncio': _por_anuncio(nuevas),
         'seguimientos': ComunicacionCliente.objects.filter(
