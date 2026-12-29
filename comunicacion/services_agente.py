@@ -39,7 +39,7 @@ from django.utils.formats import date_format
 
 from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
 from comercial import services_consentimiento as consentimiento
-from contabilidad import services_abonos, services_impuestos
+from contabilidad import services_abonos, services_cierre_wa, services_impuestos
 from core_erp import contadores, segundo_plano
 from cumplimiento import services_renovacion
 from operaciones import services as operaciones
@@ -720,6 +720,12 @@ def _atender_pendientes(conversacion_id: int) -> None:
         if respuesta:
             _enviar_automatico(conv, respuesta)
         pendientes.remove(m)
+    # Cierre mensual (`cie:<id>:ok|obs`): solo el teléfono del contador.
+    for m in [m for m in pendientes if services_cierre_wa.es_boton(m.texto)]:
+        respuesta = services_cierre_wa.atender_boton(conv.telefono, m.texto)
+        if respuesta:
+            _enviar_automatico(conv, respuesta)
+        pendientes.remove(m)
     # Pago de impuestos (`imp:<id>:ok`, «Ya la pagué»): solo el teléfono activo de Dirección.
     for m in [m for m in pendientes if services_impuestos.es_boton(m.texto)]:
         respuesta = services_impuestos.atender_boton(conv.telefono, m.texto)
@@ -777,6 +783,9 @@ def _atender_pendientes(conversacion_id: int) -> None:
         _atender_direccion(conv, pendientes)
         return
     if not pendientes and not voz:
+        return
+    # El contador contesta el cierre del mes; nunca llega al agente de clientes.
+    if _atender_contador(conv, pendientes):
         return
     # La baja se atiende aunque el agente esté en pausa o apagado: el
     # seguimiento sale por cron sin importar el agente.
@@ -905,6 +914,15 @@ def _atender_proveedor(conv, mensajes) -> bool:
         return conv.de_proveedor
 
 
+def _atender_contador(conv, mensajes) -> bool:
+    """True si era el contador hablando del cierre. Un error queda en el log y no lo pasa al agente de clientes."""
+    try:
+        return services_cierre_wa.atender_texto(conv, mensajes)
+    except Exception:
+        logger.exception("Agente WhatsApp: falló el mensaje del contador (%s)", conv.telefono)
+        return True
+
+
 def _atender_direccion(conv, mensajes) -> None:
     """Modo Dirección. Lo que el ERP deja propuesto sale con sus botones y con
     texto del ERP; el texto libre del modelo solo se envía si no propuso nada
@@ -934,6 +952,8 @@ def _atender_archivo(conv, mensaje) -> Optional[str]:
     al agente: es el comprobante del pago de impuestos, el documento nuevo de un trámite
     (Dirección), la evidencia de una tarea o la de daños."""
     try:
+        if services_cierre_wa.es_del_contador(conv.telefono):
+            return services_cierre_wa.SOLO_TEXTO
         atendido, respuesta = services_impuestos.recibir_comprobante(conv.telefono, mensaje.media_id, mensaje.texto)
         if atendido:
             return respuesta

@@ -236,11 +236,11 @@ class PrecioTest(Base):
         self.assertEqual((s.estado, s.costo_propuesto), ('OTRO_PRECIO', D('110.00')))
         self.assertEqual(cot.pedidos_proveedor.get().estado, 'POR_PEDIR')
 
-    def test_importes_escritos(self):
+    def testimportes_escritos(self):
         for texto, monto in (('$9,500', '9500'), ('9 mil 500', '9500'), ('10 mil', '10000'), ('4900.50 y ya', '4900.50'),
                              ('son 12 500', '12500')):
-            self.assertIn(D(monto), svc._importes_escritos(texto), texto)
-        self.assertNotIn(D('9500'), svc._importes_escritos('nueve mil quinientos'))
+            self.assertIn(D(monto), svc.importes_escritos(texto), texto)
+        self.assertNotIn(D('9500'), svc.importes_escritos('nueve mil quinientos'))
 
 
 class HoraTest(Base):

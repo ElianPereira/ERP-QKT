@@ -1002,7 +1002,7 @@ def interpretar(texto, solicitudes):
         return None
 
 
-def _importes_escritos(texto):
+def importes_escritos(texto):
     """Importes que de verdad aparecen en el mensaje: la IA no puede inventar uno."""
     limpio = re.sub(r'(?<=\d)[,\s](?=\d{3}(?!\d))', '', (texto or '').lower())
     hallados = {Decimal(n) for n in re.findall(r'\d+(?:\.\d+)?', limpio)}
@@ -1016,7 +1016,7 @@ def _importe(datos, texto):
         monto = Decimal(datos['importe'].replace(',', '').replace('$', '').strip())
     except InvalidOperation:
         return None
-    return impuestos.centavos(monto) if monto > 0 and monto in _importes_escritos(texto) else None
+    return impuestos.centavos(monto) if monto > 0 and monto in importes_escritos(texto) else None
 
 
 def _solicitudes_de(telefono):

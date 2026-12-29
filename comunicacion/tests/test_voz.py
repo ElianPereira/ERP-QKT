@@ -168,6 +168,11 @@ class QuienTest(VozBase):
             self.assertFalse(services_voz.escucha_a(TEL_CLIENTE))
 
 
+    def test_el_contador_no_se_transcribe(self):
+        with patch('contabilidad.services_cierre_wa.es_del_contador', return_value=True):
+            self.assertFalse(services_voz.escucha_a(TEL_CLIENTE))
+
+
     def test_personal_con_tareas_de_hoy_no_se_transcribe(self):
         with patch('operaciones.services.espera_foto_de', return_value=True):
             self.assertFalse(services_voz.escucha_a(TEL_CLIENTE))

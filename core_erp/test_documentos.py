@@ -46,6 +46,8 @@ PLANTILLAS_MIGRADAS = sorted(
         # Expediente de ventas (Issue #505): propuesta y acuerdo de confidencialidad.
         _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_propuesta.html',
         _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_acuerdo.html',
+        # Cierre mensual para el contador.
+        _BASE / 'contabilidad' / 'templates' / 'contabilidad' / 'pdf_cierre_mensual.html',
         # Ficha de pago en tienda (Paynet).
         _BASE / 'templates' / 'portal' / 'ficha_paynet.html',
     ]

@@ -679,6 +679,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.arqueocaja":          "fas fa-cash-register",
         "contabilidad.declaracionimpuesto": "fas fa-percentage",
         "contabilidad.correoimpuesto":      "fas fa-inbox",
+        "contabilidad.cierremensual":       "fas fa-envelope-circle-check",
 
         # LEGAL
         "legal":                            "fas fa-gavel",
@@ -848,6 +849,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.cuentacontable",
         "contabilidad.movimientocontable",
         "contabilidad.conciliacionbancaria",
+        "contabilidad.cierremensual",
         "contabilidad.declaracionimpuesto",
         "contabilidad.cuentabancaria",
         "contabilidad.arqueocaja",

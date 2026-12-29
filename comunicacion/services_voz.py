@@ -79,6 +79,7 @@ def mensaje_de(error) -> str:
 def escucha_a(telefono) -> bool:
     """¿La nota de voz de este número se transcribe? Si no, sigue el aviso de «solo texto»."""
     from comercial.services_proveedores_wa import tiene_algo_en_curso
+    from contabilidad.services_cierre_wa import es_del_contador
     from operaciones.services import espera_foto_de
 
     from .services_responsables import rol_de_telefono
@@ -90,7 +91,8 @@ def escucha_a(telefono) -> bool:
         prueba = {normalizar_telefono_wa(n) for n in settings.ERP_KOOXI_VOZ_NUMEROS_PRUEBA if n}
         if telefono not in prueba:
             return False
-    return (rol_de_telefono(telefono) is None and not tiene_algo_en_curso(telefono) and not espera_foto_de(telefono)
+    return (rol_de_telefono(telefono) is None and not es_del_contador(telefono)
+            and not tiene_algo_en_curso(telefono) and not espera_foto_de(telefono)
             and not ConversacionWhatsApp.objects.filter(telefono=telefono, de_proveedor=True).exists())
 
 
