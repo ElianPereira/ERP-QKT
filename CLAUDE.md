@@ -302,7 +302,7 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-29 — **Personal eventual por evento, con alta en el IMSS y pago por BBVA** (pedido del propietario; **mueve contabilidad**; sin zonas
-  restringidas; migraciones aditivas `nomina.0010` y `contabilidad.0051`). **Nómina → Eventuales** (`nomina/views_eventuales.py`): siete pasos por
+  restringidas; migraciones aditivas `nomina.0010` y `contabilidad.0051`). **Nómina → Eventuales** (`nomina/views_eventuales.py`), para Evento y Pasadía y siempre opcional: siete pasos por
   persona y evento (datos, alta, contrato, asistencia, pago, baja, CFDI); `services_eventuales.pasos()` es la fuente única de qué sigue y hasta
   cuándo (pantallas y tarea diaria `revisar_eventuales`, 07:50). Cálculo solo en `calculo_eventuales.py`; las cifras que cambian cada año en
   `ValoresEventuales` (renglón nuevo, no editar). **La prima de riesgo (1.13065 %) y el impuesto estatal (3.75 %) sembrados son supuestos por

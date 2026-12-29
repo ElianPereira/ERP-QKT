@@ -143,15 +143,15 @@ def guardar_turno(turno, usuario):
         raise ValidationError('Solo se asigna personal a una venta confirmada.')
     if turno.empleado.contratacion != 'EVENTUAL':
         raise ValidationError(
-            f'{turno.empleado.nombre} es empleado fijo. Su trabajo en un evento es parte de su jornada, horas extra '
+            f'{turno.empleado.nombre} es empleado fijo. Su trabajo en un evento o pasadía es parte de su jornada, horas extra '
             'o descanso trabajado: no se le contrata aparte.')
     entrada = timezone.localtime(turno.inicio).date()
     ultimo = turno.cotizacion.fecha_salida or turno.cotizacion.fecha_evento
     if not turno.cotizacion.fecha_evento - timedelta(days=3) <= entrada <= ultimo + timedelta(days=3):
-        raise ValidationError('La fecha del turno está muy lejos de la fecha del evento. Revísala.')
+        raise ValidationError('La fecha del turno está muy lejos de la fecha del servicio. Revísala.')
     otros = TurnoEvento.objects.filter(empleado=turno.empleado).exclude(estado='CANCELADO').exclude(pk=turno.pk)
     if otros.filter(cotizacion=turno.cotizacion).exists():
-        raise ValidationError(f'{turno.empleado.nombre} ya está en este evento.')
+        raise ValidationError(f'{turno.empleado.nombre} ya está en este servicio.')
     if otros.filter(inicio__lt=turno.fin, fin__gt=turno.inicio).exists():
         raise ValidationError(f'{turno.empleado.nombre} ya tiene otro turno a esa hora.')
     recalcular(turno)
@@ -504,7 +504,7 @@ def enviar_al_contador(turnos, asunto_de):
     archivo = BytesIO()
     libro_excel(titulo, [(titulo, encabezados, filas)]).save(archivo)
     correo = EmailMessage(
-        subject=f'{titulo}: {len(filas)} persona(s) para eventos de Quinta Ko\'ox Tanil',
+        subject=f'{titulo}: {len(filas)} persona(s) para Quinta Ko\'ox Tanil',
         body=f'Hola {contador.nombre}:\n\n{cuerpo}\n\nEl detalle va en el archivo adjunto.\n\nQuinta Ko\'ox Tanil',
         from_email=settings.ERP_EMAIL_REMITENTE_NOTIFICACIONES, to=[contador.email])
     correo.attach(f'QKT_{titulo.replace(" ", "-")}_{timezone.localdate():%Y%m%d}.xlsx', archivo.getvalue(),
@@ -518,7 +518,7 @@ def enviar_al_contador(turnos, asunto_de):
 
 
 def tabla_contador(turnos):
-    encabezados = ['Nombre', 'CURP', 'NSS', 'RFC', 'C.P.', 'Actividad', 'Evento', 'Fecha de alta', 'Fecha de baja',
+    encabezados = ['Nombre', 'CURP', 'NSS', 'RFC', 'C.P.', 'Actividad', 'Servicio', 'Fecha de alta', 'Fecha de baja',
                    'Entrada', 'Salida', 'Salario base (SBC)', 'Salario', 'Descanso', 'Prima dominical', 'Horas extra',
                    'Pago horas extra', 'Aguinaldo y vacaciones', 'ISR', 'Neto', 'Fecha de pago']
     filas = []
@@ -566,7 +566,8 @@ def revisar(hoy=None) -> dict:
         avisados += registrar_pendiente(
             titulo=AVISOS[paso.clave].format(turno.empleado.nombre), rol='DIRECCION', tipo='OTRO',
             severidad='URGENTE' if paso.clave in ('datos', 'alta', 'baja') else 'NORMAL',
-            detalle=f'Evento: COT-{turno.cotizacion_id:03d}\nTurno: {entrada:%d/%m/%Y %H:%M}\n'
+            detalle=f'{turno.cotizacion.get_tipo_servicio_display()}: COT-{turno.cotizacion_id:03d}\n'
+                    f'Turno: {entrada:%d/%m/%Y %H:%M}\n'
                     f'Fecha límite: {paso.limite:%d/%m/%Y}\nHazlo en Nómina → Eventuales.',
             objeto=turno, clave_idempotencia=f'{CLAVE_PENDIENTE}:{turno.pk}:{paso.clave}') is not None
     for cuota in CuotaEventual.objects.filter(estado='PENDIENTE', estimado__gt=0):
@@ -608,7 +609,7 @@ def pdf_recibo(turno, request=None):
 
     if not turno.asistencia_confirmada:
         raise ValidationError('El recibo sale cuando confirmes su asistencia.')
-    contexto = {'titulo': 'Recibo de pago por evento', 'turno': turno, 'e': turno.empleado,
+    contexto = {'titulo': f'Recibo de pago por {turno.cotizacion.get_tipo_servicio_display().lower()}', 'turno': turno, 'e': turno.empleado,
                 'folio': f'COT-{turno.cotizacion_id:03d}', 'jornada': turno.jornada_texto}
     nombre = nombre_archivo('Recibo', 'Eventual', contexto['folio'], turno.empleado.nombre)
     return render_pdf('nomina/pdf_recibo_eventual.html', contexto, request=request), nombre

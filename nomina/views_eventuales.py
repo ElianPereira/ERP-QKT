@@ -141,7 +141,7 @@ def evento(request, pk):
         except ValidationError as e:
             form.add_error(None, e)
         else:
-            messages.success(request, f'{turno.empleado.nombre} quedó en el evento. Abajo está su siguiente paso.')
+            messages.success(request, f'{turno.empleado.nombre} quedó en COT-{cot.pk:03d}. Abajo está su siguiente paso.')
             return redirect(f'{request.path}#turno-{turno.pk}')
     hoy = timezone.localdate()
     turnos = list(cot.turnos.exclude(estado='CANCELADO').select_related('empleado', 'dispersion', 'cotizacion'))
@@ -205,7 +205,7 @@ def accion_turno(request, pk, accion):
             mensaje = 'Quedó como «No asistió»: no se le paga.'
         elif accion == 'cancelar':
             svc.cancelar_turno(turno, request.user)
-            mensaje = f'{turno.empleado.nombre} ya no está en este evento.'
+            mensaje = f'{turno.empleado.nombre} ya no está en este servicio.'
         elif accion in AVISO_CONTADOR:
             clave = AVISO_CONTADOR[accion]
             hoy = timezone.localdate()
@@ -213,7 +213,7 @@ def accion_turno(request, pk, accion):
                 'empleado', 'cotizacion', 'dispersion')
                 if any(p.clave == clave and p.posible and not p.hecho for p in svc.pasos(t, hoy))]
             if not juntos:
-                raise ValidationError('No hay nadie pendiente de ese trámite en este evento.')
+                raise ValidationError('No hay nadie pendiente de ese trámite en este servicio.')
             nombre = svc.enviar_al_contador(juntos, clave.upper())
             mensaje = f'Correo enviado a {nombre} con {len(juntos)} persona(s).'
         else:

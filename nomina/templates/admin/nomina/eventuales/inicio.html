@@ -7,7 +7,7 @@
 <div class="qkt-pagina">
     <div class="qkt-pagina__cabecera">
         <h1 class="qkt-pagina__titulo"><i class="fas fa-id-badge" aria-hidden="true"></i> Eventuales</h1>
-        <p class="qkt-pagina__intro">Personas que trabajan solo el día de un evento, con alta en el IMSS y pago por BBVA. Elige un evento, agrega a la persona y sigue el paso que te marca.</p>
+        <p class="qkt-pagina__intro">Personas que trabajan solo el día de un evento o una pasadía, con alta en el IMSS y pago por BBVA. Úsalo solo cuando necesites a alguien: elige la fecha, agrega a la persona y sigue el paso que te marca. Lo que cueste se suma solo a esa venta.</p>
     </div>
 
     <div class="qkt-kpis">
@@ -41,24 +41,24 @@
                     <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:evento' f.turno.cotizacion_id %}#turno-{{ f.turno.pk }}">Hacerlo</a>
                 </li>
             {% empty %}
-                <li><span class="qkt-pasos-lista__texto">Nada pendiente. Elige abajo un evento para asignarle personal.</span></li>
+                <li><span class="qkt-pasos-lista__texto">Nada pendiente. Si un evento o una pasadía necesita personal, asígnalo abajo.</span></li>
             {% endfor %}
             </ul>
         </div>
     </div>
 
     <div class="qkt-panel">
-        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Próximos eventos</h2></div>
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Próximos eventos y pasadías</h2></div>
         <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
             <ul class="qkt-pasos-lista">
             {% for f in eventos %}
                 <li>
                     <span class="qkt-pasos-lista__texto"><strong>{{ f.cot.fecha_evento|date:"D j M" }}: {{ f.cot.nombre_evento|truncatechars:50 }}</strong>
-                        <span class="qkt-sub">COT-{{ f.cot.pk|stringformat:"03d" }}, {{ f.cot.num_personas }} invitados{% if f.cot.hora_inicio %}, {{ f.cot.hora_inicio|hora_ampm }}{% endif %} · {% if f.personas %}{{ f.personas }} persona{{ f.personas|pluralize }}, cuesta ${{ f.costo|floatformat:"2g" }}{% else %}Sin personal eventual{% endif %}</span></span>
+                        <span class="qkt-sub">{{ f.cot.get_tipo_servicio_display }}, COT-{{ f.cot.pk|stringformat:"03d" }}, {{ f.cot.num_personas }} invitados{% if f.cot.hora_inicio %}, {{ f.cot.hora_inicio|hora_ampm }}{% endif %} · {% if f.personas %}{{ f.personas }} persona{{ f.personas|pluralize }}, cuesta ${{ f.costo|floatformat:"2g" }}{% else %}Sin personal eventual (opcional){% endif %}</span></span>
                     <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:evento' f.cot.pk %}">{% if f.personas %}Ver personal{% else %}Asignar{% endif %}</a>
                 </li>
             {% empty %}
-                <li><span class="qkt-pasos-lista__texto">No hay eventos confirmados por venir.</span></li>
+                <li><span class="qkt-pasos-lista__texto">No hay eventos ni pasadías confirmados por venir.</span></li>
             {% endfor %}
             </ul>
         </div>

@@ -2,7 +2,7 @@
 {% load qkt_documentos qkt_horarios %}
 
 {% block variante %}operativo{% endblock %}
-{% block subtitulo %}Evento {{ folio }}{% endblock %}
+{% block subtitulo %}{{ turno.cotizacion.get_tipo_servicio_display }} {{ folio }}{% endblock %}
 {% block filtros %}<span><b>Día trabajado:</b> {{ turno.inicio|date:"d/m/Y" }}</span>{% endblock %}
 {% block generado %}<span><b>Emisión:</b> {% now "d/m/Y" %}</span>{% endblock %}
 

@@ -8,11 +8,13 @@ from django.contrib.auth.models import Permission, User
 from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from openpyxl import load_workbook
 
+from comercial.admin_pedidos import panel_utilidad
 from comercial.models import Cliente, Cotizacion
 from comercial.services_pedidos import utilidad_venta
 from comunicacion.models import Pendiente
@@ -152,13 +154,30 @@ class TurnoTest(BaseEventuales):
             self.turno(actividad='SEGURIDAD')
         self.turno(actividad='SEGURIDAD', salario_diario=D('360.65'))
 
+    def test_pasadia_opcional_y_con_su_costo_ligado(self):
+        cot = self.venta(self.ayer)
+        Cotizacion.objects.filter(pk=cot.pk).update(tipo_servicio='PASADIA')
+        cot = Cotizacion.objects.get(pk=cot.pk)
+        svc.revisar(self.hoy)
+        self.assertFalse(Pendiente.objects.exists())  # sin personal no se pide nada
+        sin = utilidad_venta(cot)
+        self.assertEqual(sin['personal'], D('0'))
+        t = self.turno(cot=cot)
+        cot = Cotizacion.objects.get(pk=cot.pk)
+        con = utilidad_venta(cot)
+        self.assertEqual(con['personal'], t.costo)
+        self.assertEqual(sin['queda'] - con['queda'], t.costo)
+        self.assertIn(reverse('eventuales:evento', args=[cot.pk]), panel_utilidad(cot))
+        html = render_to_string('nomina/pdf_contrato_eventual.html', {'turno': t, 'e': t.empleado, 'folio': 'COT-1'})
+        self.assertIn('únicamente para la pasadía COT-1', html)
+
     def test_un_fijo_no_se_contrata_por_evento(self):
         with self.assertRaisesMessage(ValidationError, 'empleado fijo'):
             self.turno(self.persona('Fijo', contratacion='FIJO'))
 
     def test_no_se_duplica_ni_se_encima(self):
         self.turno()
-        with self.assertRaisesMessage(ValidationError, 'ya está en este evento'):
+        with self.assertRaisesMessage(ValidationError, 'ya está en este servicio'):
             self.turno()
         with self.assertRaisesMessage(ValidationError, 'otro turno a esa hora'):
             self.turno(cot=self.venta(self.ayer), inicio=h(self.ayer, 16), fin=h(self.ayer, 20))
