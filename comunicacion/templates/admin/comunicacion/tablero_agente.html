@@ -44,7 +44,7 @@
         <div class="qkt-kpi {% if m.voz.sin_transcribir %}qkt-kpi--alerta{% else %}qkt-kpi--info{% endif %}">
             <div class="qkt-kpi__label">Notas de voz (USD)</div>
             <div class="qkt-kpi__valor">{% if m.voz.costo_usd is not None %}${{ m.voz.costo_usd }}{% else %}—{% endif %}</div>
-            <div class="qkt-kpi__sub">{{ m.voz.notas }} notas, {{ m.voz.sin_transcribir }} sin transcribir</div>
+            <div class="qkt-kpi__sub">{{ m.voz.notas }} notas, {{ m.voz.sin_transcribir }} sin transcribir, {{ m.voz.habladas }} de Kooxi</div>
         </div>
         {% endif %}
         <div class="qkt-kpi {% if m.bloqueadas %}qkt-kpi--alerta{% else %}qkt-kpi--exito{% endif %}">

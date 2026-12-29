@@ -314,6 +314,15 @@ salvo que queden obsoletas.
   encienda `ERP_NOMINA_CONTRATO_VALIDADO`. **Sin archivo TXT para BBVA**: no se tiene la especificación oficial de su formato, no inventarla; hay
   lista en Excel y botones de copiar. Los recibos semanales de los fijos siguen sin póliza (sin cambio).
 
+- 2026-12-29 — **Kooxi contesta con nota de voz** (Issue #607, fase 2; sin migración, sin zonas restringidas). Solo si lo último del cliente fue un audio y no ha
+  pedido que le escriban. Apagado: `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO`; los `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` la reciben desde ya. **Qué se dice lo decide
+  `services_voz.guion`, no el modelo**: con cifras, fechas, dinero o enlaces la respuesta va escrita completa y la voz solo dice lo que va antes del primer
+  dato y la pregunta final (saltarse frases de en medio puede cambiar el sentido). Voz elegida por el propietario: `marin` con guion yucateco en `gpt-audio-1.5`:
+  `gpt-4o-mini-tts` y `tts-1` se apagan el 06/01/2027. Es un modelo de conversación al que se le pide leer, así que la nota se descarta si su transcripción no es
+  el guion palabra por palabra. «Kooxi» y «Ko'ox» se reescriben solo para el audio (`PRONUNCIACION`, la x suena *sh*). Si Meta rechaza la nota después de
+  aceptarla (`statuses: failed`), se manda escrita. De paso: un mensaje que llegaba mientras Kooxi redactaba se quedaba **sin contestar**
+  (`_sin_contestar` lo veía anterior a su propia respuesta).
+
 - 2026-12-28 — **Kooxi escucha notas de voz** (pedido del propietario, Issue #607, fase 1; sin zonas restringidas; migración `comunicacion.0026`, tres campos
   con `db_default`). Apagado: `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` escucha a esos números aun con el interruptor apagado; **`ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` lo abre a
   todos y no se enciende hasta publicar el Aviso v2.9** (el v2.8 dice que no procesamos audios). `comunicacion/services_voz.py` es lo único que habla con OpenAI

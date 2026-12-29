@@ -34,6 +34,7 @@ from typing import Optional
 import anthropic
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -63,6 +64,7 @@ from .services import (
     enviar_whatsapp,
     enviar_whatsapp_botones,
     enviar_whatsapp_template,
+    enviar_whatsapp_voz,
     normalizar_telefono_wa,
 )
 from .services_bajas import CONFIRMACION_BAJA, es_palabra_baja, registrar_baja
@@ -806,7 +808,7 @@ def _atender_pendientes(conversacion_id: int) -> None:
         return
 
     # Se leen antes del aviso inicial, que cuenta como respuesta del agente.
-    nuevos = _sin_contestar(conv)
+    nuevos = _sin_contestar(conv, pendientes + voz)
     if not nuevos:
         return
     if not conv.mensajes.filter(direccion='AGENTE', texto=AVISO_INICIAL).exists():
@@ -818,9 +820,10 @@ def _atender_pendientes(conversacion_id: int) -> None:
         if not _escuchar(conv, voz) and not pendientes:
             return
         nuevos = list(MensajeWhatsApp.objects.filter(pk__in=[m.pk for m in nuevos]).order_by('created_at', 'id'))
-    texto = _como_turno(nuevos)
+    hablar = services_voz.contesta_con_voz(conv, nuevos)
+    texto = _como_turno(nuevos, hablar)
     respuesta, uso = responder(conv, texto)
-    _enviar_respuesta(conv, texto, respuesta, uso)
+    _enviar_respuesta(conv, texto, respuesta, uso, hablar)
 
 
 def _escuchar(conv, notas) -> bool:
@@ -845,10 +848,14 @@ def _escuchar(conv, notas) -> bool:
     return False
 
 
-def _enviar_respuesta(conv, texto_cliente: str, respuesta, uso) -> None:
+def _enviar_respuesta(conv, texto_cliente: str, respuesta, uso, hablar: bool = False) -> None:
     """Envía la respuesta ya filtrada; si el turno creó una cotización, le pega el
     enlace del portal (que el modelo nunca ve) y así el cliente recibe un solo mensaje.
-    Si ese mensaje no sale, cae al aviso de siempre para que el enlace no se pierda."""
+    Si ese mensaje no sale, cae al aviso de siempre para que el enlace no se pierda.
+
+    Con `hablar`, una respuesta sin datos sale solo como nota de voz; con datos sale escrita y
+    además hablada en breve. Lo que detuvo el filtro, un pase a una persona o el enlace del
+    portal van siempre por texto, igual que cualquier respuesta cuya voz falle."""
     pendiente = getattr(conv, 'enlace_portal_pendiente', None)
     conv.enlace_portal_pendiente = None
     if not respuesta and not pendiente:
@@ -857,13 +864,45 @@ def _enviar_respuesta(conv, texto_cliente: str, respuesta, uso) -> None:
     if pendiente:
         enlace = pendiente[1]
         texto = (texto + '\n\n' if texto else '') + bloques('Aquí puedes revisarla y pagar:', enlace=enlace)
+    hablar = hablar and not pendiente and texto == respuesta and texto != MENSAJE_HUMANO and not conv.requiere_humano
+    dicho, basta = services_voz.guion(texto) if hablar else ('', False)
+    if basta and _enviar_voz(conv, dicho, uso):
+        return
     comm = _enviar(conv, texto, uso=uso)
+    if dicho and not basta and comm and comm.estado != 'FALLIDO':
+        _enviar_voz(conv, dicho)
     if pendiente and (comm is None or comm.estado == 'FALLIDO'):
         from comercial.models import Cotizacion
         from comunicacion.services_notificaciones import notificar_cotizacion
         cot = Cotizacion.objects.filter(pk=pendiente[0]).first()
         if cot:
             notificar_cotizacion(cot, origen='WEB')
+
+
+def _enviar_voz(conv, dicho: str, uso: dict | None = None) -> bool:
+    """Manda `dicho` como nota de voz. False si no salió. `uso` solo si es la respuesta completa
+    (la que acompaña a un texto no lleva consumo del modelo: ver `voz_no_entregada`)."""
+    try:
+        contenido, segundos = services_voz.sintetizar(dicho)
+    except services_voz.VozNoDisponible:
+        return False
+    comm = enviar_whatsapp_voz(tipo='AGENTE_IA', telefono=conv.telefono, mensaje=dicho, contenido=contenido)
+    if comm.estado == 'FALLIDO':
+        return False
+    MensajeWhatsApp.objects.create(
+        conversacion=conv, direccion='AGENTE', texto=dicho, procesado=True, wamid=comm.proveedor_id or None,
+        es_voz=True, voz_segundos=segundos, voz_modelo=settings.ERP_KOOXI_VOZ_RESPUESTA_MODELO, **(uso or {}))
+    return True
+
+
+def voz_no_entregada(wamid: str) -> None:
+    """Meta acepta el audio y puede rechazarlo segundos después: si esa nota era la respuesta
+    completa, el cliente la recibe por escrito. La fila pasa a texto, así solo ocurre una vez."""
+    nota = (MensajeWhatsApp.objects.filter(wamid=wamid, direccion='AGENTE', es_voz=True).exclude(modelo='')
+            .select_related('conversacion').first()) if wamid else None
+    if nota and MensajeWhatsApp.objects.filter(pk=nota.pk, es_voz=True).update(es_voz=False):
+        logger.warning('Voz: Meta no entregó una nota; se manda por escrito')
+        enviar_whatsapp(tipo='AGENTE_IA', telefono=nota.conversacion.telefono, mensaje=nota.texto, trigger='SIGNAL')
 
 
 def _enviar_con_botones(conv, texto: str, botones: list, *, reintento: str) -> None:
@@ -1028,7 +1067,7 @@ def _respuestas_de_hoy():
     inicio = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
     return MensajeWhatsApp.objects.filter(
         direccion='AGENTE', automatico=False, created_at__gte=inicio,
-    ).exclude(texto__in=(AVISO_INICIAL, AVISO_ESPERA, MENSAJE_HUMANO))
+    ).exclude(texto__in=(AVISO_INICIAL, AVISO_ESPERA, MENSAJE_HUMANO)).exclude(es_voz=True, modelo='')
 
 
 def _tope_alcanzado(conv) -> bool:
@@ -1062,20 +1101,23 @@ def _tope_alcanzado(conv) -> bool:
     return False
 
 
-def _sin_contestar(conv) -> list:
-    """Mensajes que el agente no ha visto desde su última respuesta; vacío si ninguno es del cliente."""
+def _sin_contestar(conv, pendientes=()) -> list:
+    """Mensajes que el agente no ha visto desde su última respuesta; vacío si ninguno es del cliente.
+
+    `pendientes` son los de esta vuelta: uno que llegó mientras se escribía la respuesta anterior
+    tiene fecha previa a ella y, sin esto, se quedaba sin contestar."""
     ultima = (conv.mensajes.filter(direccion='AGENTE', automatico=False).exclude(texto=AVISO_ESPERA)
               .order_by('-created_at', '-id').first())
     desde = timezone.now() - REINICIO_TRAS
     if ultima and ultima.created_at > desde:
         desde = ultima.created_at
-    recientes = (conv.mensajes.filter(created_at__gte=desde)
+    recientes = (conv.mensajes.filter(Q(created_at__gte=desde) | Q(pk__in=[m.pk for m in pendientes]))
                  .exclude(direccion='AGENTE', automatico=False))
     recientes = [m for m in recientes.order_by('created_at', 'id') if m.texto.strip()]
     return recientes if any(m.direccion == 'ENTRADA' for m in recientes) else []
 
 
-def _como_turno(recientes) -> str:
+def _como_turno(recientes, hablar: bool = False) -> str:
     """Esos mensajes como un turno para el modelo.
 
     Normalmente son solo los mensajes nuevos del cliente. Si mientras tanto
@@ -1083,7 +1125,8 @@ def _como_turno(recientes) -> str:
     el intercambio completo con quién dijo qué, para que no repita ni
     contradiga lo que ya se le respondió al cliente.
     """
-    aviso = f'{services_voz.ENCABEZADO}\n' if any(m.es_voz for m in recientes) else ''
+    encabezado = services_voz.ENCABEZADO_HABLADO if hablar else services_voz.ENCABEZADO
+    aviso = f'{encabezado}\n' if any(m.es_voz for m in recientes) else ''
     if all(m.direccion == 'ENTRADA' for m in recientes):
         return aviso + '\n'.join(services_voz.linea_para_el_modelo(m) for m in recientes)
     etiquetas = {'ENTRADA': 'Cliente', 'HUMANO': 'Equipo QKT', 'AGENTE': 'Mensaje automático de QKT'}

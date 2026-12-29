@@ -518,6 +518,11 @@ ERP_KOOXI_VOZ_NUMEROS_PRUEBA = env('ERP_KOOXI_VOZ_NUMEROS_PRUEBA', default='', c
 ERP_KOOXI_VOZ_MODELO = env('ERP_KOOXI_VOZ_MODELO', default='gpt-transcribe')
 ERP_KOOXI_VOZ_MAX_SEGUNDOS = env('ERP_KOOXI_VOZ_MAX_SEGUNDOS', default=120, cast=int)
 ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA = env('ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA', default=15, cast=int)
+# Contestar con nota de voz a quien mandó una. Los números de prueba de arriba la
+# reciben con el interruptor apagado; el resto solo si Kooxi también los escucha.
+ERP_KOOXI_VOZ_RESPUESTA_ACTIVO = env('ERP_KOOXI_VOZ_RESPUESTA_ACTIVO', default=False, cast=bool)
+ERP_KOOXI_VOZ_RESPUESTA_MODELO = env('ERP_KOOXI_VOZ_RESPUESTA_MODELO', default='gpt-audio-1.5')
+ERP_KOOXI_VOZ_RESPUESTA_VOZ = env('ERP_KOOXI_VOZ_RESPUESTA_VOZ', default='marin')
 
 # --- STORAGES (Cloudflare R2, S3-compatible) ---
 STORAGES = {

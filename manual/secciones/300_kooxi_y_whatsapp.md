@@ -18,10 +18,16 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 
 ### Notas de voz
 
-Cuando Dirección tiene activada esta función, Kooxi convierte a texto las notas de voz del cliente y contesta por escrito. En **Conversaciones** la verás con un micrófono y la etiqueta *Nota de voz*; lo que lees es la transcripción, el audio no se guarda.
+Cuando Dirección tiene activada esta función, Kooxi convierte a texto las notas de voz del cliente. En **Conversaciones** la verás con un micrófono y la etiqueta *Nota de voz*; lo que lees es la transcripción, el audio no se guarda.
 
 - Puede traer errores en números, fechas o nombres: **confírmalos con el cliente** antes de apartar o cobrar algo.
 - Si dice *Nota de voz sin transcribir*, Kooxi no la pudo escuchar o estaba en pausa. Pídele al cliente que te lo escriba.
+
+Dirección puede activar además que Kooxi **conteste con una nota de voz**. Solo lo hace cuando lo último que mandó el cliente fue un audio.
+
+- Precios, fechas, folios, cuentas y enlaces llegan **siempre por escrito**; la voz solo acompaña.
+- Si el cliente pide que le escriban, Kooxi sigue por texto en esa conversación.
+- En el chat verás el micrófono y el texto exacto de lo que Kooxi dijo.
 
 ### Lo que Kooxi NO hace
 
