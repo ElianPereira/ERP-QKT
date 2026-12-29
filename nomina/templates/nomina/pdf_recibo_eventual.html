@@ -1,0 +1,40 @@
+{% extends "documentos/_base.html" %}
+{% load qkt_documentos qkt_horarios %}
+
+{% block variante %}operativo{% endblock %}
+{% block subtitulo %}Evento {{ folio }}{% endblock %}
+{% block filtros %}<span><b>Día trabajado:</b> {{ turno.inicio|date:"d/m/Y" }}</span>{% endblock %}
+{% block generado %}<span><b>Emisión:</b> {% now "d/m/Y" %}</span>{% endblock %}
+
+{% block contenido %}
+<div class="doc-columnas">
+  <dl class="doc-datos">
+    <div><dt>Nombre</dt><dd>{{ e.nombre_para_documentos }}</dd></div>
+    <div><dt>Actividad</dt><dd>{{ turno.get_actividad_display }}</dd></div>
+  </dl>
+  <dl class="doc-datos">
+    <div><dt>Horario</dt><dd>{{ turno.inicio|hora_ampm }} a {{ turno.fin|hora_ampm }}</dd></div>
+    <div><dt>Jornada</dt><dd>{{ jornada }}, {{ turno.horas|cifra }} horas</dd></div>
+  </dl>
+</div>
+
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th class="num col-monto">Importe</th></tr></thead>
+  <tbody>
+    <tr><td>Salario del día</td><td class="num">{{ turno.salario|moneda }}</td></tr>
+    <tr><td>Parte proporcional del día de descanso</td><td class="num">{{ turno.descanso|moneda }}</td></tr>
+    {% if turno.prima_dominical %}<tr><td>Prima dominical (25 %)</td><td class="num">{{ turno.prima_dominical|moneda }}</td></tr>{% endif %}
+    {% if turno.extra %}<tr><td>{{ turno.horas_extra|cifra }} horas extra al doble</td><td class="num">{{ turno.extra|moneda }}</td></tr>{% endif %}
+    <tr><td>Parte proporcional de aguinaldo, vacaciones y prima vacacional</td><td class="num">{{ turno.prestaciones|moneda }}</td></tr>
+    {% if turno.isr %}<tr><td>(−) ISR retenido</td><td class="num">{{ turno.isr|moneda }}</td></tr>{% endif %}
+    <tr class="total"><td>Total que recibe</td><td class="num">{{ turno.neto|moneda }}</td></tr>
+  </tbody>
+</table>
+
+<div class="doc-aviso">Las cuotas del IMSS las cubre la Quinta por completo: no se descuentan de este pago.</div>
+
+<div class="doc-firmas">
+  <div class="doc-firma"><div class="doc-firma-linea">{{ e.nombre_para_documentos }}</div><div class="doc-firma-rol">Recibí de conformidad</div></div>
+  <div class="doc-firma"><div class="doc-firma-linea">Dirección</div><div class="doc-firma-rol">{{ doc_empresa }}</div></div>
+</div>
+{% endblock %}

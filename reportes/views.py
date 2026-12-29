@@ -402,9 +402,10 @@ def reporte_rentabilidad(request):
         return respuesta_excel(datos['titulo'], [
             ('Eventos', ['Folio', 'Fecha', 'Cliente', 'Evento', 'Venta total', 'IVA trasladado',
                          'Ingreso sin IVA', 'Gasto facturado', 'IVA acreditable', 'Gasto sin factura',
-                         'Comisión de ventas', 'Utilidad bruta'],
+                         'Personal eventual', 'Comisión de ventas', 'Utilidad bruta'],
              [(e['folio'], e['fecha'], e['cliente'], e['evento'], e['venta'], e['iva'], e['base'],
-               e['gasto_fiscal'], e['iva_acreditable'], e['gasto_nofiscal'], e['comision'], e['utilidad'])
+               e['gasto_fiscal'], e['iva_acreditable'], e['gasto_nofiscal'], e['personal'],
+               e['comision'], e['utilidad'])
               for e in datos['eventos']]),
             ('Gastos operativos', ['Categoría', 'Con factura', 'Base', 'IVA', 'Total'],
              [(g['nombre'], 'Sí', g['base'], g['iva'], g['base'] + g['iva']) for g in datos['operativos_fiscales']]

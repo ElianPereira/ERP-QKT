@@ -1,0 +1,86 @@
+{% extends "admin/base_site.html" %}
+{% load humanize qkt_horarios %}
+
+{% block breadcrumbs %}{% include "admin/nomina/eventuales/_cabecera.html" %}{% endblock %}
+
+{% block content %}
+<div class="qkt-pagina">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-id-badge" aria-hidden="true"></i> Eventuales</h1>
+        <p class="qkt-pagina__intro">Personas que trabajan solo el día de un evento, con alta en el IMSS y pago por BBVA. Elige un evento, agrega a la persona y sigue el paso que te marca.</p>
+    </div>
+
+    <div class="qkt-kpis">
+        <div class="qkt-kpi {% if abiertos %}qkt-kpi--alerta{% else %}qkt-kpi--exito{% endif %}"><div class="qkt-kpi__label">Pasos por hacer</div><div class="qkt-kpi__valor">{{ abiertos|length }}</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">Por pagar en BBVA</div><div class="qkt-kpi__valor">${{ por_pagar|floatformat:"2g" }}</div><div class="qkt-kpi__sub">{{ personas_por_pagar }} persona{{ personas_por_pagar|pluralize }}</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">IMSS e impuestos</div><div class="qkt-kpi__valor">${{ cuotas_total|floatformat:"2g" }}</div><div class="qkt-kpi__sub">{% if proxima_cuota %}Estimado. Vence el {{ proxima_cuota|date:"d/m/Y" }}{% else %}Nada por pagar{% endif %}</div></div>
+    </div>
+
+    <div class="qkt-botonera qkt-botonera--arriba">
+        {% if user.is_superuser %}
+        <a class="qkt-btn qkt-btn--primario" href="{% url 'eventuales:pagos' %}"><i class="fas fa-money-check" aria-hidden="true"></i> Pagar en BBVA</a>
+        <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:cuotas' %}"><i class="fas fa-landmark" aria-hidden="true"></i> IMSS e impuestos</a>
+        {% endif %}
+        <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:persona_nueva' %}"><i class="fas fa-user-plus" aria-hidden="true"></i> Nueva persona</a>
+    </div>
+
+    {% for d in preparadas %}
+    <div class="qkt-aviso qkt-aviso--alerta"><strong class="qkt-aviso__titulo">Pago preparado sin registrar</strong><p>{{ d.folio }} por ${{ d.total|floatformat:"2g" }}. <a href="{% url 'eventuales:pago' d.pk %}">Ábrelo</a> para hacerlo en BBVA y registrarlo, o cancélalo.</p></div>
+    {% endfor %}
+    {% if not valores %}<div class="qkt-aviso qkt-aviso--error"><strong class="qkt-aviso__titulo">Faltan los valores del año</strong><p>Sin salario mínimo y UMA no se puede calcular nada. <a href="{% url 'admin:nomina_valoreseventuales_add' %}">Captúralos</a>.</p></div>{% endif %}
+
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Qué toca hacer</h2></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <ul class="qkt-pasos-lista">
+            {% for f in abiertos %}
+                <li>
+                    <span class="qkt-badge qkt-badge--{{ f.tono }}">{{ f.paso.nombre }}</span>
+                    <span class="qkt-pasos-lista__texto"><strong>{{ f.turno.empleado.nombre }}</strong>
+                        <span class="qkt-sub">COT-{{ f.turno.cotizacion_id|stringformat:"03d" }}, {{ f.turno.inicio|date:"D j M" }}. {% if f.tono == 'error' %}Se pasó la fecha: {{ f.paso.limite|date:"d/m/Y" }}{% elif f.tono == 'alerta' %}Es para hoy{% else %}Hasta el {{ f.paso.limite|date:"d/m/Y" }}{% endif %}</span></span>
+                    <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:evento' f.turno.cotizacion_id %}#turno-{{ f.turno.pk }}">Hacerlo</a>
+                </li>
+            {% empty %}
+                <li><span class="qkt-pasos-lista__texto">Nada pendiente. Elige abajo un evento para asignarle personal.</span></li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Próximos eventos</h2></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <ul class="qkt-pasos-lista">
+            {% for f in eventos %}
+                <li>
+                    <span class="qkt-pasos-lista__texto"><strong>{{ f.cot.fecha_evento|date:"D j M" }}: {{ f.cot.nombre_evento|truncatechars:50 }}</strong>
+                        <span class="qkt-sub">COT-{{ f.cot.pk|stringformat:"03d" }}, {{ f.cot.num_personas }} invitados{% if f.cot.hora_inicio %}, {{ f.cot.hora_inicio|hora_ampm }}{% endif %} · {% if f.personas %}{{ f.personas }} persona{{ f.personas|pluralize }}, cuesta ${{ f.costo|floatformat:"2g" }}{% else %}Sin personal eventual{% endif %}</span></span>
+                    <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:evento' f.cot.pk %}">{% if f.personas %}Ver personal{% else %}Asignar{% endif %}</a>
+                </li>
+            {% empty %}
+                <li><span class="qkt-pasos-lista__texto">No hay eventos confirmados por venir.</span></li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Personas</h2></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <ul class="qkt-pasos-lista">
+            {% for p in personas %}
+                <li>
+                    <span class="qkt-badge qkt-badge--{% if p.faltan %}alerta{% else %}exito{% endif %}">{% if p.faltan %}Faltan datos{% else %}Lista{% endif %}</span>
+                    <span class="qkt-pasos-lista__texto"><strong>{{ p.e.nombre }}</strong><span class="qkt-sub">{% if p.faltan %}Falta: {{ p.faltan|join:", " }}{% else %}{{ p.e.get_puesto_display }}{% endif %}</span></span>
+                    <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:persona' p.e.pk %}">{% if p.faltan %}Completar{% else %}Ver{% endif %}</a>
+                </li>
+            {% empty %}
+                <li><span class="qkt-pasos-lista__texto">Todavía no hay nadie. Empieza con «Nueva persona».</span></li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    {% if valores %}<p class="qkt-texto-2">Se calcula con salario mínimo ${{ valores.salario_minimo }} (seguridad ${{ valores.salario_minimo_velador }}) y UMA ${{ valores.uma }}, vigentes desde el {{ valores.vigente_desde|date:"d/m/Y" }}.{% if user.is_superuser %} <a href="{% url 'admin:nomina_valoreseventuales_changelist' %}">Cambiar valores</a>{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

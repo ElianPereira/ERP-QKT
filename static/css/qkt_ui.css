@@ -1617,3 +1617,33 @@ body:has(.qkt-chat) .app-content { padding-top: 12px; }
     .qkt-reportes__fechas label { flex: 1 1 8em; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
     .qkt-reportes__fechas input, .qkt-reportes__fechas select { width: 100%; min-width: 0; }
 }
+
+/* ── EVENTUALES (nomina/views_eventuales.py) ──────────────────────────── */
+.qkt-pasos-lista { margin: 0; padding: 0; list-style: none; }
+.qkt-pasos-lista--suelta { margin-bottom: 16px; }
+.qkt-pasos-lista > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 18px; font-size: 14px; }
+.qkt-pasos-lista--suelta > li { padding-left: 0; padding-right: 0; }
+.qkt-pasos-lista > li + li { border-top: 1px solid var(--ui-line-soft); }
+.qkt-pasos-lista__texto { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.qkt-pasos-lista__texto .qkt-sub { display: block; margin-top: 2px; font-size: 13px; }
+.qkt-pasos-lista__elegir { display: flex; flex: 1 1 14em; align-items: center; gap: 12px; min-width: 0; min-height: 44px; margin: 0; font-weight: 400 !important; cursor: pointer; }
+.qkt-pasos-lista__elegir input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--ui-green); }
+.qkt-copiar { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
+/* Los siete pasos de una persona: hecho, actual y por venir */
+.qkt-camino { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2em, 1fr)); gap: 10px 4px; margin: 4px 0 18px; padding: 0; list-style: none; }
+.qkt-camino li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; line-height: 1.25; text-align: center; color: var(--ui-text-3); }
+.qkt-camino__num { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--ui-line) !important; border-radius: 50%; font-size: 13px; font-weight: 600; }
+.qkt-camino .es-hecho { color: var(--ui-text-2); }
+.qkt-camino .es-hecho .qkt-camino__num { color: var(--ui-exito); background: var(--ui-exito-bg); border-color: var(--ui-exito) !important; }
+.qkt-camino .es-actual { font-weight: 600; color: var(--ui-text); }
+.qkt-camino .es-actual .qkt-camino__num { color: var(--ui-bg); background: var(--ui-yellow); border-color: var(--ui-yellow) !important; }
+.qkt-paso { border-top: 1px solid var(--ui-line-soft); font-size: 14px; }
+.qkt-paso > summary { min-height: 44px; padding: 11px 0; font-weight: 500; color: var(--ui-text-2); cursor: pointer; }
+.qkt-paso[open] > summary { color: var(--ui-text); font-weight: 600; }
+.qkt-paso > :last-child:not(summary) { margin-bottom: 16px; }
+.qkt-paso__archivos { margin: 0; padding-left: 18px; }
+@media (max-width: 767px) {
+    .qkt-camino { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .qkt-pasos-lista:not(.qkt-pasos-lista--suelta) > li { padding: 12px 14px; }
+}
+.qkt-campo__ayuda--separada { margin: 14px 0 0; }

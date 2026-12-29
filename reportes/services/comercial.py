@@ -179,21 +179,22 @@ class RentabilidadEventosService:
     def generar(cls, fecha_inicio: date, fecha_fin: date, estado: str = None) -> Dict:
         from comercial.models import Cotizacion, Gasto
         from comercial.views import ESTADOS_VENTA_REAL
+        from nomina.services_eventuales import costo_personal
         from ventas.models import ComisionContratacion
 
         cero = Decimal('0.00')
         cotizaciones = Cotizacion.objects.filter(
             fecha_evento__gte=fecha_inicio, fecha_evento__lte=fecha_fin,
             estado__in=[estado] if estado else ESTADOS_VENTA_REAL,
-        ).select_related('cliente').prefetch_related('gasto_set__compra').order_by('fecha_evento')
+        ).select_related('cliente').prefetch_related('gasto_set__compra', 'turnos').order_by('fecha_evento')
         # Comisión de ventas devengada por cotización (Issue #505): informativa, no mueve la utilidad bruta.
         comisiones = dict(ComisionContratacion.objects.filter(cotizacion__in=cotizaciones)
                           .values_list('cotizacion_id', 'devengado'))
 
         eventos = []
         t = dict.fromkeys(
-            ('venta', 'iva', 'base', 'gasto_fiscal', 'iva_acreditable', 'gasto_nofiscal', 'utilidad',
-             'comision'), cero)
+            ('venta', 'iva', 'base', 'gasto_fiscal', 'iva_acreditable', 'gasto_nofiscal', 'personal',
+             'utilidad', 'comision'), cero)
         for cot in cotizaciones:
             base = cot.subtotal - cot.descuento
             fiscal = iva_acr = nofiscal = cero
@@ -205,12 +206,13 @@ class RentabilidadEventosService:
                     iva_acr += i
                 else:
                     nofiscal += total_linea
+            personal = costo_personal(cot)
             fila = {
                 'folio': f"COT-{cot.id:03d}", 'fecha': cot.fecha_evento,
                 'cliente': cot.cliente.nombre, 'evento': cot.nombre_evento,
                 'venta': cot.precio_final, 'iva': cot.iva, 'base': base,
                 'gasto_fiscal': fiscal, 'iva_acreditable': iva_acr, 'gasto_nofiscal': nofiscal,
-                'utilidad': base - fiscal - nofiscal, 'comision': comisiones.get(cot.pk, cero),
+                'personal': personal, 'utilidad': base - fiscal - nofiscal - personal, 'comision': comisiones.get(cot.pk, cero),
             }
             for clave in t:
                 t[clave] += fila[clave]
@@ -237,7 +239,7 @@ class RentabilidadEventosService:
         op_iva = sum((f['iva'] for f in fiscales.values()), cero)
         op_nofiscal = sum((f['total'] for f in nofiscales.values()), cero)
         costos_deducibles = t['gasto_fiscal'] + op_fiscal
-        costos_no_deducibles = t['gasto_nofiscal'] + op_nofiscal
+        costos_no_deducibles = t['gasto_nofiscal'] + op_nofiscal + t['personal']
         iva_acreditable = t['iva_acreditable'] + op_iva
 
         return {

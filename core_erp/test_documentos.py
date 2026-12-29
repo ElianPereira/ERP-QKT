@@ -46,6 +46,9 @@ PLANTILLAS_MIGRADAS = sorted(
         # Expediente de ventas (Issue #505): propuesta y acuerdo de confidencialidad.
         _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_propuesta.html',
         _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_acuerdo.html',
+        # Personal eventual: contrato y recibo.
+        _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_contrato_eventual.html',
+        _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_recibo_eventual.html',
         # Ficha de pago en tienda (Paynet).
         _BASE / 'templates' / 'portal' / 'ficha_paynet.html',
     ]

@@ -21,6 +21,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Dict, Optional
 
+from nomina.services_eventuales import costo_personal
 from reportes.services.comercial import _prorratear_iva
 from ventas.models import ComisionContratacion
 
@@ -42,8 +43,8 @@ from .base import (
 
 
 def costo_ligado(cotizacion) -> Decimal:
-    """Gasto (sin IVA acreditable) ligado a la cotización."""
-    total = D0
+    """Gasto (sin IVA acreditable) ligado a la cotización, más su personal eventual."""
+    total = costo_personal(cotizacion)
     for gasto in cotizacion.gasto_set.all():
         linea = gasto.total_linea or D0
         if gasto.compra.uuid:
@@ -87,7 +88,7 @@ class EconomiaUnitariaService:
         comisiones = dict(ComisionContratacion.objects.filter(
             cotizacion__in=ventas_reales(desde, hasta)).values_list('cotizacion_id', 'total'))
         cotizaciones = ventas_reales(desde, hasta).select_related('cliente').prefetch_related(
-            'gasto_set__compra', 'items__producto', 'descuentos_aplicados__descuento')
+            'gasto_set__compra', 'turnos', 'items__producto', 'descuentos_aplicados__descuento')
         for cot in cotizaciones:
             neta = venta_neta(cot)
             if cot.tipo_servicio not in acc:

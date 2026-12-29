@@ -261,6 +261,7 @@ def panel_utilidad(cotizacion):
     renglones = [('Venta sin IVA', u['venta'], ''),
                  ('Facturas y gastos ligados', -u['comprobado'], 'Compras que ya marcaste para esta venta.'),
                  ('Falta que te facturen', -u['por_facturar'], 'Lo pactado con proveedores que aún no tiene factura.'),
+                 ('Personal del evento', -u['personal'], 'Pago, IMSS e impuestos de Nómina → Eventuales.'),
                  ('Comisión de ventas', -u['comision'], '')]
     filas = format_html_join('', '<tr><td>{}{}</td><td class="qkt-der">{}</td></tr>', (
         (titulo, format_html('<div class="qkt-sub">{}</div>', nota) if nota else '', ui.monto(valor))
