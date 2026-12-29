@@ -1554,6 +1554,7 @@ class ArqueoCaja(models.Model):
 
 
 # Declaraciones de impuestos (acuses del SAT y líneas de captura): viven aparte por tamaño.
+from .models_cierre import CierreMensual  # noqa: E402, F401
 from .models_impuestos import (  # noqa: E402, F401
     ConceptoDeclaracion,
     CorreoImpuesto,

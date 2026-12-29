@@ -89,7 +89,7 @@ class PantallaCostosTest(TestCase):
         filas = list(productos_en_venta().filter(es_paquete=False))
         datos = {'form-TOTAL_FORMS': len(filas), 'form-INITIAL_FORMS': len(filas)}
         for i, p in enumerate(filas):
-            datos |= {f'form-{i}-id': p.pk, f'form-{i}-origen': p.origen,
+            datos |= {f'form-{i}-id': p.pk, f'form-{i}-origen': p.origen, f'form-{i}-minutos_antes': p.minutos_antes,
                       f'form-{i}-precio_venta_fijo': resumen_costo(p)['precio']}
             datos |= {f'form-{i}-{k}': v for k, v in por_producto.get(p.nombre, {}).items()}
         return self.client.post(self.url, datos)
@@ -114,12 +114,12 @@ class PantallaCostosTest(TestCase):
         self.assertIn(f'{faltan} de {len(filas)} productos sin costo', html)
         self.assertIn('por cada 10 personas', html)
         r = self._post(Taquiza={'origen': 'SUBCONTRATADO', 'proveedor': self.proveedor.pk, 'costo_unidad': '1160.00',
-                                'costo_con_factura': 'on', 'precio_venta_fijo': '2400.00'})
+                                'costo_con_factura': 'on', 'minutos_antes': '120', 'precio_venta_fijo': '2400.00'})
         self.assertRedirects(r, self.url)
         self.taquiza.refresh_from_db()
         self.assertEqual((self.taquiza.origen, self.taquiza.proveedor, self.taquiza.costo_real()),
                          ('SUBCONTRATADO', self.proveedor, D('1000.00')))
-        self.assertEqual(resumen_costo(self.taquiza)['precio'], D('2400.00'))
+        self.assertEqual((self.taquiza.minutos_antes, resumen_costo(self.taquiza)['precio']), (120, D('2400.00')))
         self.assertTrue(self.taquiza.visible_cotizador)
         nota = LogEntry.objects.get()
         self.assertEqual(nota.object_id, str(self.taquiza.pk))

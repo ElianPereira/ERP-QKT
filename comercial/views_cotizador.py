@@ -658,6 +658,7 @@ def api_productos_cotizador(request):
             'nombre': p.nombre,
             'icono': p.icono,
             'descripcion': p.descripcion_corta,
+            'detalle': p.descripcion.strip(),
             # Grupo de exclusión mutua: solo el que el propio producto declara
             # en el admin. "Licores Nacionales"/"Licores Premium" ya NO se
             # fuerzan como excluyentes entre sí — el negocio sí permite
@@ -816,8 +817,7 @@ def _lineas_cotizador(*, servicio, paquete_id, extras_ids, num_personas, horas_e
         for prod in Producto.objects.filter(
             id__in=extras_ids, visible_cotizador=True, rol_cotizador='',
         ).exclude(es_paquete=True):
-            desc = f"{prod.nombre} ({num_personas} Pax)" if prod.cantidad_por_persona else None
-            lineas.append((prod, prod.cantidad_para(num_personas), desc))
+            lineas.append((prod, prod.cantidad_para(num_personas), prod.descripcion_para(num_personas)))
 
     return lineas
 

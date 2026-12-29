@@ -30,6 +30,7 @@ class ProductoAdminFormTest(TestCase):
             'capacidad_base_hospedaje': '4',
             'orden_cotizador': '0',
             'factor_personas': '1',
+            'minutos_antes': '60',
         })
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data['precio_venta_fijo'], impuestos.sin_iva_preciso(Decimal('3999.99')))
@@ -48,6 +49,7 @@ class ProductoAdminFormTest(TestCase):
             'capacidad_base_hospedaje': '4',
             'orden_cotizador': '0',
             'factor_personas': '1',
+            'minutos_antes': '60',
         })
         self.assertTrue(form.is_valid(), form.errors)
         obj = form.save()
@@ -69,6 +71,7 @@ class ProductoAdminFormTest(TestCase):
             'capacidad_base_hospedaje': '4',
             'orden_cotizador': '0',
             'factor_personas': '1',
+            'minutos_antes': '60',
         })
         self.assertFalse(form.is_valid())
         self.assertIn('precio_venta_fijo', form.errors)
@@ -97,6 +100,7 @@ class ProductoAdminVistaTest(TestCase):
             'capacidad_base_hospedaje': '4',
             'orden_cotizador': '0',
             'factor_personas': '1',
+            'minutos_antes': '60',
             'componentes-TOTAL_FORMS': '0', 'componentes-INITIAL_FORMS': '0',
             'componentes-MIN_NUM_FORMS': '0', 'componentes-MAX_NUM_FORMS': '1000',
             'productos_incluidos-TOTAL_FORMS': '0', 'productos_incluidos-INITIAL_FORMS': '0',

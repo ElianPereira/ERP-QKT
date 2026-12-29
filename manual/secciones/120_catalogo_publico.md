@@ -29,7 +29,7 @@ Sale un producto cuando, en **Comercial → Productos**, tiene:
 
 Además se muestran solos la renta de la Quinta con su hora adicional (Eventos) y los niveles Básico y Premium con la persona adicional (Pasadía).
 
-El nombre, la **descripción corta** y la **foto promocional** del producto son lo que lee el cliente. Escríbelos completos y sin errores: salen tal cual.
+El nombre, la **descripción corta** y la **foto promocional** del producto son lo que lee el cliente. Escríbelos completos y sin errores: salen tal cual. La **descripción** larga se abre con **Qué incluye** en el catálogo y en el cotizador, y Kooxi la usa para explicar el producto. No escribas ahí datos internos: es texto público.
 
 :::correcto
 Para quitar un producto del catálogo, desmarca «Mostrar en cotizador web». Deja de ofrecerse también en el cotizador.
@@ -50,6 +50,7 @@ Para ver el resultado sin esperar, entra a **Comercial → Catálogo** (vista pr
 ### Leer la ficha de un producto
 
 - **Cómo se cobra**: el precio con IVA y si se multiplica por las personas. **Así se cobra** muestra un ejemplo con números: revísalo antes de publicar.
+- **Se cobra mínimo por… personas**: úsalo si el proveedor no baja de cierto tamaño. Con 50, un evento de 20 personas paga lo mismo que uno de 50, y el cliente lo lee junto al precio. Las cotizaciones ya hechas no cambian.
 - **Dónde se ofrece**: si se publica y en qué servicio.
 - **Reglas especiales**: en una bebida elige su **Parte de la barra**; sin eso no llega a la lista de compras.
 - Junto a cada campo hay un **?** que explica para qué sirve.

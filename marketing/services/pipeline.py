@@ -57,9 +57,10 @@ def _evento(lead, tipo, *, anterior='', nueva='', origen='SISTEMA', detalle=None
 # --- Identidad -----------------------------------------------------------
 
 def telefono_del_equipo(telefono) -> bool:
-    """Un número del directorio (encargado, dirección…) nunca es un prospecto."""
+    """Un número del directorio (encargado, dirección…) o de un proveedor nunca es un prospecto."""
     tel = normalizar_telefono_wa(telefono)
-    return bool(tel) and rol_de_telefono(tel) is not None
+    return bool(tel) and (rol_de_telefono(tel) is not None
+                          or ConversacionWhatsApp.objects.filter(telefono=tel, de_proveedor=True).exists())
 
 
 def _filtro_identidad(telefono='', cliente=None) -> Q:

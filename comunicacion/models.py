@@ -139,6 +139,8 @@ class ConversacionWhatsApp(models.Model):
     anuncio_titulo = models.CharField(max_length=300, blank=True, verbose_name='Anuncio')
     anuncio_url = models.URLField(max_length=500, blank=True, verbose_name='Enlace del anuncio')
     anuncio_clid = models.CharField(max_length=300, blank=True, verbose_name='Clic en el anuncio (ctwa_clid)')
+    # Kooxi le escribe como proveedor: sus mensajes llevan costos, así que solo los ve Dirección.
+    de_proveedor = models.BooleanField(default=False, db_default=False, editable=False, verbose_name='Es de un proveedor')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 
@@ -187,6 +189,12 @@ class MensajeWhatsApp(models.Model):
     # atenderlo y nunca llega al agente.
     media_id = models.CharField(max_length=191, blank=True, verbose_name='ID del archivo en Meta')
     media_mime = models.CharField(max_length=80, blank=True, verbose_name='Tipo del archivo')
+    # Nota de voz de un cliente (Issue #607): `texto` es su transcripción; el
+    # audio no se guarda. Duración y modelo sirven para el costo.
+    es_voz = models.BooleanField(default=False, db_default=False, verbose_name='Nota de voz')
+    voz_segundos = models.PositiveIntegerField(default=0, db_default=0, verbose_name='Duración de la nota (segundos)')
+    voz_modelo = models.CharField(max_length=60, blank=True, default='', db_default='',
+                                  verbose_name='Modelo de transcripción')
     # Consumo de la respuesta del modelo (solo AGENTE escritos por la IA),
     # sumado entre las vueltas de herramientas de esa respuesta.
     modelo = models.CharField(max_length=60, blank=True, verbose_name='Modelo de IA')

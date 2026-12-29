@@ -68,7 +68,7 @@
 
     {% if item.producto and "Servicio de Barra" not in item.descripcion %}
       {% for componente in item.producto.componentes.all %}
-      <tr class="detalle"><td>{{ componente.subproducto.nombre }} ({{ componente.cantidad }} pzas)</td><td></td><td class="num texto-exito">Incluido</td></tr>
+      <tr class="detalle"><td>{{ componente.subproducto.nombre }}</td><td></td><td class="num texto-exito">Incluido</td></tr>
       {% endfor %}
     {% endif %}
     {% endfor %}

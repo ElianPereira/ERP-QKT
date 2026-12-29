@@ -40,6 +40,13 @@
                 {% if m.consumo.costo_por_respuesta_usd is not None %}${{ m.consumo.costo_por_respuesta_usd }} por respuesta{% elif not m.consumo.costo_completo %}Falta el precio de un modelo{% else %}Sin respuestas medidas{% endif %}
             </div>
         </div>
+        {% if m.voz.notas %}
+        <div class="qkt-kpi {% if m.voz.sin_transcribir %}qkt-kpi--alerta{% else %}qkt-kpi--info{% endif %}">
+            <div class="qkt-kpi__label">Notas de voz (USD)</div>
+            <div class="qkt-kpi__valor">{% if m.voz.costo_usd is not None %}${{ m.voz.costo_usd }}{% else %}—{% endif %}</div>
+            <div class="qkt-kpi__sub">{{ m.voz.notas }} notas, {{ m.voz.sin_transcribir }} sin transcribir</div>
+        </div>
+        {% endif %}
         <div class="qkt-kpi {% if m.bloqueadas %}qkt-kpi--alerta{% else %}qkt-kpi--exito{% endif %}">
             <div class="qkt-kpi__label">Respuestas detenidas</div>
             <div class="qkt-kpi__valor">{{ m.bloqueadas }}</div>

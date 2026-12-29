@@ -23,6 +23,8 @@ Reglas que no son obvias:
   un mensaje con botones (`pedir_consentimiento`) cuyo «Acepto» guarda el
   webhook (`registrar_consentimiento`) y pasa a `legal.AceptacionLegal` con
   origen WHATSAPP al crear la cotización.
+- Una nota de voz (`services_voz`) se transcribe después del aviso inicial y
+  solo llega al modelo; nunca a los manejadores de botones u órdenes.
 """
 import json
 import logging
@@ -35,11 +37,12 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from comercial import services_cancelacion, services_ordenes_wa, services_terminal
+from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
 from comercial import services_consentimiento as consentimiento
-from contabilidad import services_abonos, services_impuestos
+from contabilidad import services_abonos, services_cierre_wa, services_impuestos
 from core_erp import contadores, segundo_plano
 from cumplimiento import services_renovacion
+from operaciones import services as operaciones
 from operaciones.services import es_listo, marcar_listo
 
 from . import (
@@ -49,6 +52,7 @@ from . import (
     services_encuesta,
     services_inspeccion,
     services_visitas,
+    services_voz,
 )
 from .formato_wa import Aviso, bloques
 from .herramientas_agente import HERRAMIENTAS, URL_COTIZADOR, URL_PORTAL_ACCESO, ejecutar
@@ -203,6 +207,8 @@ muestra que ya tiene una reservación de Hospedaje, atiéndela normal y pasa con
 puedas resolver.
 - Cuando te pregunten qué incluye un paquete o nivel, usa lo que trae ver_opciones en «incluye» \
 (descripción y productos incluidos); si viene vacío, dilo y ofrece pasar con una persona.
+- Al ofrecer o cotizar un producto adicional, di en pocas palabras qué trae según «incluye» y «descripcion» de ver_extras; \
+da el detalle completo solo si lo pide, y nunca completes lo que ahí no diga.
 - Si preguntan por el precio de solo el lugar (renta sin paquete), es la opción «solo_renta» de \
 ver_opciones para Evento; cotízala con cotizar_estimado sin paquete_id. Los paquetes tienen un mínimo de personas: \
 si no lo alcanzan o no hay paquetes, ofrece la renta y lo que quiera agregar del catálogo.
@@ -232,7 +238,7 @@ su nombre completo y, de preferencia, su correo. Antes confírmale en un mensaje
 La primera vez el sistema le manda un mensaje con botones para aceptar el aviso de privacidad: si la \
 herramienta dice que falta la autorización, pídele que toque «Acepto» y espera. Si toca «No acepto», \
 no insistas: puedes seguir resolviendo dudas y ofrecerle el cotizador web ({URL_COTIZADOR}). Al \
-crearla, dale el folio y el total en un solo mensaje corto: el sistema le pega al final el enlace a su \
+crearla, dale el folio, el total y de cuánto es el primer pago en un solo mensaje corto: el sistema le pega al final el enlace a su \
 portal (para pagar y ver el contrato), así que no lo escribas ni digas que llega aparte; también le \
 llega por correo. La fecha se aparta con el primer pago. Tú no cobras ni firmas contratos.
 - La presentación (quién eres, que eres IA, el aviso de privacidad) ya se le mandó al empezar: no \
@@ -370,13 +376,14 @@ def _conversacion(telefono: str, nombre: str = '') -> ConversacionWhatsApp:
     return conv
 
 
-def _guardar_mensaje(conv, direccion, texto, wamid, procesado, media_id='', media_mime=''):
+def _guardar_mensaje(conv, direccion, texto, wamid, procesado, media_id='', media_mime='', es_voz=False):
     """INSERT idempotente por wamid: Meta reintenta entregas."""
     try:
         with transaction.atomic():
             return MensajeWhatsApp.objects.create(
                 conversacion=conv, direccion=direccion, texto=texto[:10000],
                 wamid=wamid or None, procesado=procesado, media_id=media_id, media_mime=media_mime,
+                es_voz=es_voz,
             )
     except IntegrityError:
         logger.info("Mensaje de WhatsApp repetido omitido (wamid=%s)", wamid)
@@ -399,14 +406,15 @@ def _guardar_origen_anuncio(conv, referral) -> None:
     conv.save(update_fields=['anuncio_id', 'anuncio_url', 'anuncio_titulo', 'anuncio_clid', 'updated_at'])
 
 
-def recibir_mensaje(*, telefono, nombre, texto, wamid, referral=None, media_id='', media_mime=''):
+def recibir_mensaje(*, telefono, nombre, texto, wamid, referral=None, media_id='', media_mime='',
+                    es_voz=False):
     """Registra un mensaje del cliente. Devuelve la conversación si es nuevo, o None."""
     telefono = normalizar_telefono_wa(telefono)
     if not telefono:
         return None
     conv = _conversacion(telefono, nombre)
     if _guardar_mensaje(conv, 'ENTRADA', texto, wamid, procesado=False,
-                        media_id=media_id, media_mime=media_mime) is None:
+                        media_id=media_id, media_mime=media_mime, es_voz=es_voz) is None:
         return None
     _guardar_origen_anuncio(conv, referral)
     conv.ultimo_mensaje = timezone.now()
@@ -431,7 +439,7 @@ def registrar_respuesta_humana(*, telefono, texto, wamid):
 def registrar_mensaje_automatico(*, telefono, texto, wamid=None):
     """Deja en la conversación un mensaje que el sistema mandó por su cuenta
     (seguimiento de cotización). No es respuesta del modelo: la próxima
-    respuesta del agente lo recibe como contexto (`_texto_desde_ultima_respuesta`)."""
+    respuesta del agente lo recibe como contexto (`_como_turno`)."""
     telefono = normalizar_telefono_wa(telefono)
     if not telefono:
         return None
@@ -645,13 +653,17 @@ def _atender_pendientes(conversacion_id: int) -> None:
     if not pendientes:
         return
     MensajeWhatsApp.objects.filter(pk__in=[m.pk for m in pendientes]).update(procesado=True)
+    # Una nota de voz solo llega al agente público: lo que se oyó nunca activa
+    # botones, códigos, órdenes ni archivos de los manejadores de abajo.
+    voz = [m for m in pendientes if m.es_voz]
+    pendientes = [m for m in pendientes if not m.es_voz]
     # «ACEPTO» desde un número pendiente del directorio lo activa; desde
     # cualquier otro número sigue el flujo normal.
     aceptos = [m for m in pendientes if es_acepto(m.texto)]
     if aceptos and confirmar_numero(conv.telefono):
         _enviar_automatico(conv, CONFIRMACION_ACEPTO)
         pendientes = [m for m in pendientes if m not in aceptos]
-        if not pendientes:
+        if not pendientes and not voz:
             return
     # Botones de la bandeja de pendientes (`pend:<id>:<acción>`): valen solo
     # desde el teléfono del responsable y nunca llegan al agente.
@@ -708,6 +720,12 @@ def _atender_pendientes(conversacion_id: int) -> None:
         if respuesta:
             _enviar_automatico(conv, respuesta)
         pendientes.remove(m)
+    # Cierre mensual (`cie:<id>:ok|obs`): solo el teléfono del contador.
+    for m in [m for m in pendientes if services_cierre_wa.es_boton(m.texto)]:
+        respuesta = services_cierre_wa.atender_boton(conv.telefono, m.texto)
+        if respuesta:
+            _enviar_automatico(conv, respuesta)
+        pendientes.remove(m)
     # Pago de impuestos (`imp:<id>:ok`, «Ya la pagué»): solo el teléfono activo de Dirección.
     for m in [m for m in pendientes if services_impuestos.es_boton(m.texto)]:
         respuesta = services_impuestos.atender_boton(conv.telefono, m.texto)
@@ -754,13 +772,20 @@ def _atender_pendientes(conversacion_id: int) -> None:
     for m in [m for m in pendientes if services_abonos.es_boton(m.texto)]:
         _atender_boton_abono(conv, m.texto)
         pendientes.remove(m)
+    # Proveedores (`prov:<id>:…` desde su número; `provd:<id>:…` solo desde Dirección).
+    for m in [m for m in pendientes if services_proveedores_wa.es_boton(m.texto)]:
+        _atender_boton_proveedor(conv, m.texto)
+        pendientes.remove(m)
     # Modo Dirección: sus mensajes de texto van a un agente aparte, con herramientas
     # que solo proponen. Nunca pasa por aquí el texto de un cliente: la puerta es el
     # teléfono del webhook firmado, no el contenido.
     if pendientes and services_ordenes_wa.direccion_activa(conv.telefono):
         _atender_direccion(conv, pendientes)
         return
-    if not pendientes:
+    if not pendientes and not voz:
+        return
+    # El contador contesta el cierre del mes; nunca llega al agente de clientes.
+    if _atender_contador(conv, pendientes):
         return
     # La baja se atiende aunque el agente esté en pausa o apagado: el
     # seguimiento sale por cron sin importar el agente.
@@ -769,24 +794,55 @@ def _atender_pendientes(conversacion_id: int) -> None:
         registrar_baja(telefono=conv.telefono, origen='PALABRA', texto=bajas[-1].texto,
                        wamid=bajas[-1].wamid or '')
         _enviar_automatico(conv, CONFIRMACION_BAJA)
-        if len(bajas) == len(pendientes):
+        if len(bajas) == len(pendientes) and not voz:
             return
+    # Un proveedor con un pedido en curso habla de ese pedido, no es un cliente.
+    if pendientes and _atender_proveedor(conv, pendientes):
+        return
     _reactivar_si_nadie_atendio(conv)
     if not agente_contesta_a(conv):
         if _toca_aviso_espera(conv):
             _enviar(conv, AVISO_ESPERA)
         return
 
-    texto = _texto_desde_ultima_respuesta(conv)
-    if not texto:
+    # Se leen antes del aviso inicial, que cuenta como respuesta del agente.
+    nuevos = _sin_contestar(conv)
+    if not nuevos:
         return
     if not conv.mensajes.filter(direccion='AGENTE', texto=AVISO_INICIAL).exists():
         _enviar(conv, AVISO_INICIAL)
     if _tope_alcanzado(conv):
         _enviar(conv, MENSAJE_HUMANO)
         return
+    if voz:
+        if not _escuchar(conv, voz) and not pendientes:
+            return
+        nuevos = list(MensajeWhatsApp.objects.filter(pk__in=[m.pk for m in nuevos]).order_by('created_at', 'id'))
+    texto = _como_turno(nuevos)
     respuesta, uso = responder(conv, texto)
     _enviar_respuesta(conv, texto, respuesta, uso)
+
+
+def _escuchar(conv, notas) -> bool:
+    """Transcribe las notas pendientes (después del aviso inicial y de los topes). True si se entendió
+    alguna. Si no, el cliente recibe un texto fijo y, a la segunda vez seguida, una persona."""
+    entendidas, error = 0, None
+    for m in notas:
+        try:
+            services_voz.transcribir(m)
+            entendidas += 1
+        except (services_voz.NotaMuyLarga, services_voz.TopeDeNotas, services_voz.NotaNoEntendida) as e:
+            error = e
+    if entendidas or error is None:
+        return bool(entendidas)
+    fijos = (services_voz.MENSAJE_FALLO, services_voz.MENSAJE_TOPE, services_voz.mensaje_larga())
+    ultima = conv.mensajes.filter(direccion__in=('AGENTE', 'HUMANO')).order_by('-created_at', '-id').first()
+    if ultima and ultima.texto in fijos and timezone.now() - ultima.created_at <= REINICIO_TRAS:
+        _pasar_a_humano(conv, 'Mandó notas de voz que el asistente no pudo atender.')
+        _enviar(conv, MENSAJE_HUMANO)
+    else:
+        _enviar_automatico(conv, services_voz.mensaje_de(error))
+    return False
 
 
 def _enviar_respuesta(conv, texto_cliente: str, respuesta, uso) -> None:
@@ -839,6 +895,34 @@ def _atender_boton_abono(conv, texto: str) -> None:
         logger.exception("Agente WhatsApp: falló el botón de abonos de %s", conv.telefono)
 
 
+def _atender_boton_proveedor(conv, texto: str) -> None:
+    try:
+        respuesta = services_proveedores_wa.atender_boton(conv.telefono, texto)
+        if respuesta:
+            _enviar_automatico(conv, respuesta)
+    except Exception:
+        logger.exception("Agente WhatsApp: falló el botón de proveedor de %s", conv.telefono)
+
+
+def _atender_proveedor(conv, mensajes) -> bool:
+    """True si el texto era de un proveedor con algo en curso. Un error no lo pasa al agente
+    de clientes: queda en el log y en su conversación."""
+    try:
+        return services_proveedores_wa.atender_texto(conv, '\n'.join(m.texto for m in mensajes))
+    except Exception:
+        logger.exception("Agente WhatsApp: falló el mensaje de un proveedor (%s)", conv.telefono)
+        return conv.de_proveedor
+
+
+def _atender_contador(conv, mensajes) -> bool:
+    """True si era el contador hablando del cierre. Un error queda en el log y no lo pasa al agente de clientes."""
+    try:
+        return services_cierre_wa.atender_texto(conv, mensajes)
+    except Exception:
+        logger.exception("Agente WhatsApp: falló el mensaje del contador (%s)", conv.telefono)
+        return True
+
+
 def _atender_direccion(conv, mensajes) -> None:
     """Modo Dirección. Lo que el ERP deja propuesto sale con sus botones y con
     texto del ERP; el texto libre del modelo solo se envía si no propuso nada
@@ -864,15 +948,22 @@ def _atender_direccion(conv, mensajes) -> None:
 
 
 def _atender_archivo(conv, mensaje) -> Optional[str]:
-    """Foto o PDF de un responsable del directorio. Nunca llega al agente: es el comprobante
-    del pago de impuestos, el documento nuevo de un trámite (Dirección) o evidencia de daños."""
+    """Foto o PDF de un responsable del directorio o del personal con tareas de hoy. Nunca llega
+    al agente: es el comprobante del pago de impuestos, el documento nuevo de un trámite
+    (Dirección), la evidencia de una tarea o la de daños."""
     try:
+        if services_cierre_wa.es_del_contador(conv.telefono):
+            return services_cierre_wa.SOLO_TEXTO
         atendido, respuesta = services_impuestos.recibir_comprobante(conv.telefono, mensaje.media_id, mensaje.texto)
         if atendido:
             return respuesta
         atendido, respuesta = services_renovacion.recibir_documento(conv.telefono, mensaje.media_id, mensaje.texto)
         if atendido:
             return respuesta
+        if services_inspeccion.rol_activo(conv.telefono) is None:
+            atendido, respuesta = operaciones.recibir_foto(conv.telefono, mensaje.media_id, mensaje.texto)
+            if atendido:
+                return respuesta
         return services_inspeccion.recibir_foto(conv.telefono, mensaje.media_id, mensaje.texto)
     except Exception:
         logger.exception("Agente WhatsApp: falló el archivo de %s", conv.telefono)
@@ -971,14 +1062,8 @@ def _tope_alcanzado(conv) -> bool:
     return False
 
 
-def _texto_desde_ultima_respuesta(conv) -> str:
-    """Lo que el agente no ha visto desde su última respuesta.
-
-    Normalmente son solo los mensajes nuevos del cliente. Si mientras tanto
-    contestó una persona desde la app (el agente estaba en pausa), se le pasa
-    el intercambio completo con quién dijo qué, para que no repita ni
-    contradiga lo que ya se le respondió al cliente.
-    """
+def _sin_contestar(conv) -> list:
+    """Mensajes que el agente no ha visto desde su última respuesta; vacío si ninguno es del cliente."""
     ultima = (conv.mensajes.filter(direccion='AGENTE', automatico=False).exclude(texto=AVISO_ESPERA)
               .order_by('-created_at', '-id').first())
     desde = timezone.now() - REINICIO_TRAS
@@ -987,13 +1072,23 @@ def _texto_desde_ultima_respuesta(conv) -> str:
     recientes = (conv.mensajes.filter(created_at__gte=desde)
                  .exclude(direccion='AGENTE', automatico=False))
     recientes = [m for m in recientes.order_by('created_at', 'id') if m.texto.strip()]
-    if not any(m.direccion == 'ENTRADA' for m in recientes):
-        return ''
+    return recientes if any(m.direccion == 'ENTRADA' for m in recientes) else []
+
+
+def _como_turno(recientes) -> str:
+    """Esos mensajes como un turno para el modelo.
+
+    Normalmente son solo los mensajes nuevos del cliente. Si mientras tanto
+    contestó una persona desde la app (el agente estaba en pausa), se le pasa
+    el intercambio completo con quién dijo qué, para que no repita ni
+    contradiga lo que ya se le respondió al cliente.
+    """
+    aviso = f'{services_voz.ENCABEZADO}\n' if any(m.es_voz for m in recientes) else ''
     if all(m.direccion == 'ENTRADA' for m in recientes):
-        return '\n'.join(m.texto for m in recientes)
+        return aviso + '\n'.join(services_voz.linea_para_el_modelo(m) for m in recientes)
     etiquetas = {'ENTRADA': 'Cliente', 'HUMANO': 'Equipo QKT', 'AGENTE': 'Mensaje automático de QKT'}
-    return ('Conversación desde tu última respuesta (además del cliente, escribió el equipo o el sistema):\n'
-            + '\n'.join(f"{etiquetas[m.direccion]}: {m.texto}" for m in recientes))
+    return (aviso + 'Conversación desde tu última respuesta (además del cliente, escribió el equipo o el sistema):\n'
+            + '\n'.join(f"{etiquetas[m.direccion]}: {services_voz.linea_para_el_modelo(m)}" for m in recientes))
 
 
 def _enviar(conv, texto: str, uso: dict | None = None):
@@ -1200,6 +1295,8 @@ def _resultados_herramientas(conv, contenido, propuestas: list | None = None) ->
             entrada = bloque.input or {}
             _pasar_a_humano(conv, entrada.get('motivo', ''), categoria=entrada.get('categoria', ''))
             salida, error = json.dumps({'ok': True, 'nota': 'El equipo fue avisado.'}), False
+        elif impedimento := services_voz.impedimento(conv, bloque.name, bloque.input or {}):
+            salida, error = json.dumps({'error': impedimento}, ensure_ascii=False), True
         else:
             salida, error = ejecutar(bloque.name, bloque.input or {}, conv=conv)
         resultado = {'type': 'tool_result', 'tool_use_id': bloque.id, 'content': salida}

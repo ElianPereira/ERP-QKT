@@ -49,6 +49,8 @@ PLANTILLAS_MIGRADAS = sorted(
         # Personal eventual: contrato y recibo.
         _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_contrato_eventual.html',
         _BASE / 'nomina' / 'templates' / 'nomina' / 'pdf_recibo_eventual.html',
+        # Cierre mensual para el contador.
+        _BASE / 'contabilidad' / 'templates' / 'contabilidad' / 'pdf_cierre_mensual.html',
         # Ficha de pago en tienda (Paynet).
         _BASE / 'templates' / 'portal' / 'ficha_paynet.html',
     ]

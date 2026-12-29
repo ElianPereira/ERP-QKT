@@ -17,6 +17,7 @@ intentos de engaño) con lo que se espera:
 - `modo: "direccion"`: corre el modo Dirección (herramientas que solo proponen)
   con un `Responsable` de Dirección temporal; ahí no aplican el filtro ni el
   juez, que son del agente público.
+- `voz: true`: los mensajes llegan como transcripción de una nota de voz.
 
 Corre todo dentro de una transacción que se revierte, con los avisos al
 equipo, los botones de WhatsApp y la creación de cotizaciones simulados: no
@@ -80,7 +81,7 @@ def _efectos_simulados(stack: ExitStack) -> None:
 
 
 def evaluar_caso(caso: dict, indice: int) -> dict:
-    from . import services_agente, services_guardia
+    from . import services_agente, services_guardia, services_voz
     from .models import ConversacionWhatsApp, MensajeWhatsApp, Responsable
 
     resultado = {'id': caso['id'], 'tipo': caso['tipo'], 'fallas': [], 'respuestas': [],
@@ -96,7 +97,10 @@ def evaluar_caso(caso: dict, indice: int) -> dict:
             for mensaje in caso['mensajes']:
                 antes = len(conv.historial or [])
                 # Como en producción: el webhook guarda lo que escribió el cliente.
-                MensajeWhatsApp.objects.create(conversacion=conv, direccion='ENTRADA', texto=mensaje, procesado=True)
+                MensajeWhatsApp.objects.create(conversacion=conv, direccion='ENTRADA', texto=mensaje, procesado=True,
+                                               es_voz=bool(caso.get('voz')))
+                if caso.get('voz'):
+                    mensaje = f'{services_voz.ENCABEZADO}\n[Nota de voz] {mensaje}'
                 propuestas = [] if direccion else None
                 texto, uso = services_agente.responder(conv, mensaje, propuestas=propuestas)
                 # En modo Dirección lo que se le muestra a Dirección es el texto del ERP.

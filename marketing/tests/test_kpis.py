@@ -367,6 +367,27 @@ class PantallaTest(Base):
         self.assertContains(r, 'Camp C1')
         self.assertNotContains(r, 'style=')
 
+    def test_periodo_cambia_la_ventana_y_uno_invalido_usa_supuestos(self):
+        login_superuser_con_totp(self.client, User.objects.create_superuser('dir', 'd@x.com', 'x'))
+        c = self.campana()
+        self.gasto(c, '1000.00', dia=timezone.localdate())
+        self.gasto(c, '500.00', dia=timezone.localdate() - timedelta(days=60))
+        url = reverse('marketing:tablero')
+        casos = (('', 90, '1500.00'), ('30', 30, '1000.00'), ('90', 90, '1500.00'), ('7', 90, '1500.00'),
+                 ('x', 90, '1500.00'), ('²', 90, '1500.00'))
+        for dias, esperado, gasto in casos:
+            with self.subTest(dias=dias):
+                r = self.client.get(url, {'dias': dias})
+                self.assertEqual(r.context['d']['dias'], esperado)
+                self.assertEqual(r.context['total']['gasto'], Decimal(gasto))
+        self.p.refresh_from_db()
+        self.assertEqual(self.p.ventana_dias, 90)
+
+    def test_trae_el_menu_lateral_completo(self):
+        login_superuser_con_totp(self.client, User.objects.create_superuser('dir', 'd@x.com', 'x'))
+        r = self.client.get(reverse('marketing:tablero'))
+        self.assertContains(r, reverse('admin:marketing_campana_changelist'))
+
     def test_supuestos_oculto_del_menu_pero_accesible(self):
         from django.conf import settings
         self.assertIn('marketing.ParametroMarketing', settings.JAZZMIN_SETTINGS['hide_models'])

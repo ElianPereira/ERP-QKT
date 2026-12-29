@@ -35,8 +35,31 @@ Cada compra dice **cómo se pagó** (campo **Forma de pago**), porque de eso dep
 | Con dinero propio del dueño | Pagado por el dueño | Aportaciones del dueño |
 
 - Si el CFDI dice forma de pago **01 (efectivo)**, la compra entra ya como *Efectivo de caja*.
-- Una compra pagada en efectivo por **más de $2,000** no es deducible ni acredita su IVA, aunque traiga factura (art. 27-III LISR): el sistema la marca así y carga el IVA al gasto. Arriba de ese monto conviene pagar con la tarjeta del negocio.
+- Una compra pagada en efectivo por **más de $2,000** no es deducible ni acredita su IVA, aunque traiga factura (art. 27-III LISR): el sistema la marca así y carga el IVA al gasto. Arriba de ese monto conviene pagar con una tarjeta del negocio.
 - Para corregir cómo se pagó una compra ya guardada, selecciónala en **Eventos → Compras** y usa la acción **Cambiar forma de pago**. La póliza conserva su folio. Se rechaza si ya está conciliada con el estado de cuenta o si ya hay un arqueo de caja aplicado en esa fecha o después.
+
+### Qué tarjeta se usa
+
+El banco da una sola tarjeta por cuenta y son dos personas las que compran, así que cada quien usa la suya:
+
+| Tarjeta | Quién la usa | Para qué |
+|---|---|---|
+| **Egresos** | Ruby | Sus compras y todos los pagos domiciliados (pauta, suscripciones, servicios) |
+| **Ingresos** | Elián | Sus compras |
+
+- Con cualquiera de las dos se pide **factura**.
+- Al registrar una compra a mano, elige en **Cuenta de pago** la cuenta de la tarjeta que se usó. Si no eliges ninguna, el sistema propone Egresos.
+- Si la compra quedó en la cuenta equivocada, normalmente se corrige sola al procesar el estado de cuenta donde aparece el cargo. Si hay dos compras que coinciden con el mismo cargo, el sistema no adivina: se liga a mano.
+- Un pago de impuestos, un reembolso o una devolución por transferencia **no se corrige solo**: elige bien la cuenta al registrarlo.
+
+:::rol DIRECCION
+**Para no gastar los anticipos de los clientes**
+
+1. En la cuenta de Ingresos deja siempre, como mínimo, lo cobrado de eventos que aún no se realizan. Revísalo antes de una compra grande.
+2. No domicilies nada a la tarjeta de Ingresos: si hay que reponerla, no se cae ningún servicio.
+3. Pasa dinero a Egresos cada semana para cubrir los pagos domiciliados y las compras de esa tarjeta.
+4. Para saber cuánto hay disponible, mira la app del banco. En el ERP, el saldo de cada cuenta puede variar hasta que se procesa el estado de cuenta; la suma de las dos no cambia por eso.
+:::
 
 ### Compras que no hay que duplicar
 

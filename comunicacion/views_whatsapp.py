@@ -22,10 +22,11 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from comercial import services_cancelacion, services_ordenes_wa, services_terminal
-from contabilidad import services_abonos
+from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
+from contabilidad import services_abonos, services_cierre_wa
 from core_erp.ratelimit import rate_limit
 from cumplimiento import services_renovacion
+from operaciones import services as operaciones
 
 from . import (
     services_agente,
@@ -38,6 +39,7 @@ from . import (
     services_preguntas,
     services_responsables,
     services_visitas,
+    services_voz,
 )
 
 logger = logging.getLogger(__name__)
@@ -66,7 +68,8 @@ def _es_boton_interno(identificador) -> bool:
             or services_renovacion.es_boton(identificador)
             or services_inspeccion.es_boton(identificador) or services_visitas.es_boton(identificador)
             or services_ordenes_wa.es_boton(identificador)
-            or services_abonos.es_boton(identificador)
+            or services_cierre_wa.es_boton(identificador)
+            or services_abonos.es_boton(identificador) or services_proveedores_wa.es_boton(identificador)
             or consentimiento.es_boton(identificador or '')
             or services_cancelacion.es_boton(identificador) or services_arco.es_boton(identificador)
             or services_direccion.es_boton(identificador) or services_contador.es_boton(identificador))
@@ -101,15 +104,26 @@ def _texto(mensaje: dict) -> str:
 
 def _archivo(mensaje: dict, telefono: str):
     """`(texto, media_id, mime)` de una foto o PDF de un responsable del directorio
-    (pie de foto como texto); `None` si no lo es: a los demás les sigue el aviso de
+    o de un colaborador con tareas de hoy (pie de foto como texto); `None` si no lo es: a los demás les sigue el aviso de
     «solo texto». Los archivos se descargan al atenderlos, nunca llegan al agente."""
     tipo = mensaje.get('type')
-    if tipo not in ('image', 'document') or services_responsables.rol_de_telefono(telefono) is None:
+    if tipo not in ('image', 'document'):
+        return None
+    if services_responsables.rol_de_telefono(telefono) is None and not operaciones.espera_foto_de(telefono):
         return None
     datos = mensaje.get(tipo) or {}
     if not datos.get('id'):
         return None
     return datos.get('caption', ''), datos['id'], datos.get('mime_type', '')
+
+
+def _nota_de_voz(mensaje: dict, telefono: str):
+    """`(media_id, mime)` si es un audio que Kooxi puede escuchar; `None` deja el aviso de «solo texto».
+    Aquí no se descarga nada: Meta espera un 200 rápido."""
+    datos = mensaje.get('audio') or {}
+    if mensaje.get('type') != 'audio' or not datos.get('id') or not services_voz.escucha_a(telefono):
+        return None
+    return datos['id'], datos.get('mime_type', '')
 
 
 def _procesar_cambio(cambio: dict) -> set:
@@ -122,6 +136,9 @@ def _procesar_cambio(cambio: dict) -> set:
                    for c in valor.get('contacts') or []}
         for mensaje in valor.get('messages') or []:
             archivo = _archivo(mensaje, mensaje.get('from', ''))
+            voz = _nota_de_voz(mensaje, mensaje.get('from', ''))
+            if voz:
+                archivo = (services_voz.SIN_TRANSCRIBIR, *voz)
             conv = services_agente.recibir_mensaje(
                 telefono=mensaje.get('from', ''),
                 nombre=nombres.get(mensaje.get('from'), ''),
@@ -129,6 +146,7 @@ def _procesar_cambio(cambio: dict) -> set:
                 wamid=mensaje.get('id'),
                 media_id=archivo[1] if archivo else '',
                 media_mime=archivo[2] if archivo else '',
+                es_voz=bool(voz),
                 referral=mensaje.get('referral'),
             )
             if conv:

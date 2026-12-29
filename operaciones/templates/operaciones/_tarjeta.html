@@ -1,0 +1,29 @@
+{% load qkt_horarios %}
+<li class="qkt-act__tarjeta qkt-act__tarjeta--{{ t.tono }}{% if t.situacion == 'APROBADA' or t.situacion == 'CANCELADA' %} is-cerrada{% endif %}">
+    <a class="qkt-act__cuerpo" href="{% if t.tarea %}{% url 'operaciones:actividad' t.tarea.pk %}{% else %}{% url 'admin:operaciones_plantillachecklist_change' t.plantilla.pk %}{% endif %}">
+        <span class="qkt-act__icono" title="{{ t.area }}"><i class="fas {{ t.icono }}" aria-hidden="true"></i></span>
+        <span class="qkt-act__texto">
+            <strong>{{ t.titulo }}</strong>
+            <span class="qkt-sub">{% if con_fecha %}{{ t.tarea.fecha|date:"D j M" }} · {{ t.responsable.nombre|default:"Sin responsable" }}{% else %}Antes de las {{ t.hora_limite|hora_ampm }}{% endif %}{% if t.puntos %} · {{ t.puntos }} punto{{ t.puntos|pluralize }}{% endif %}</span>
+            {% if t.cotizacion %}<span class="qkt-sub">COT-{{ t.cotizacion.pk|stringformat:"03d" }} · {{ t.cotizacion.get_tipo_servicio_display }}</span>{% endif %}
+        </span>
+        <span class="qkt-badge qkt-badge--{{ t.tono }}">{{ t.etiqueta }}</span>
+    </a>
+    {% if t.no_le_llego or t.falta_foto or t.fotos or t.tarde or t.situacion == 'POR_REVISAR' %}
+    <div class="qkt-act__pie">
+        <span class="qkt-act__senales">
+            {% if t.no_le_llego %}<span class="qkt-num--error"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> No le llegó el mensaje</span>{% endif %}
+            {% if t.tarde %}<span class="qkt-num--alerta"><i class="fas fa-clock" aria-hidden="true"></i> Terminó tarde</span>{% endif %}
+            {% if t.falta_foto %}<span class="qkt-num--alerta"><i class="fas fa-camera" aria-hidden="true"></i> Falta la foto</span>{% endif %}
+            {% if t.fotos %}<span><i class="fas fa-camera" aria-hidden="true"></i> {{ t.fotos }} foto{{ t.fotos|pluralize }}</span>{% endif %}
+        </span>
+        {% if t.situacion == 'POR_REVISAR' and perms.operaciones.change_tareaprogramada %}
+        <form method="post" action="{% url 'operaciones:accion' t.tarea.pk %}">{% csrf_token %}
+            <input type="hidden" name="dia" value="{{ dia|date:'Y-m-d' }}">
+            <a class="qkt-btn qkt-btn--sm qkt-btn--secundario" href="{% url 'operaciones:actividad' t.tarea.pk %}">Revisar</a>
+            <button class="qkt-btn qkt-btn--sm qkt-btn--primario" name="accion" value="aprobar"><i class="fas fa-check" aria-hidden="true"></i> Aprobar</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</li>

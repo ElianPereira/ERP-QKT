@@ -48,7 +48,8 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
 - **Cuentas bancarias**: dos BBVA Maestra PYME → QUINTA. **«Ingresos»** (la de siempre, `BANCO_PRINCIPAL`, cuenta
   contable 102.02.01) recibe cobros: clientes, Openpay y terminal. **«Egresos»** (terminación 7930, cuenta contable
   102.02.04) paga pauta, suscripciones, proveedores y reembolsos; se fondea con transferencias propias desde la
-  primera. `CuentaBancaria.rol` es solo una preferencia (cualquiera puede recibir o pagar) y el estado de cuenta
+  primera. El banco da una tarjeta por cuenta: la de Egresos la usa Ruby (y lleva lo domiciliado) y la de Ingresos, Elián,
+  también para compras. `CuentaBancaria.rol` es solo una preferencia (cualquiera puede recibir o pagar) y el estado de cuenta
   manda (Memoria 2026-11-14). Revolut se probó y se retiró (Memoria 2026-09-29). La BBVA Libretón Básico (antes
   AIRBNB) ya salió del ERP (Issue #311).
 
@@ -105,7 +106,7 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
   Nada de `window.confirm`/`alert` nativos: `QKT.confirmar()` o
   `data-qkt-confirmar`. Los mensajes al cliente (WhatsApp/email) quedan
   fuera de esta regla.
-- Variable de entorno nueva: regla `ORIGEN_SERVICIO_DATO` (`META_`, `ANTHROPIC_`, `OPENPAY_`, `CLOUDFLARE_`, `BREVO_`,
+- Variable de entorno nueva: regla `ORIGEN_SERVICIO_DATO` (`META_`, `ANTHROPIC_`, `OPENAI_`, `OPENPAY_`, `CLOUDFLARE_`, `BREVO_`,
   `JIBBLE_`, `ERP_`, `DJANGO_`), alta en `docs/variables_entorno.md`, lectura solo con `env()` de `core_erp/variables.py`
   (nunca `config()` ni `os.environ`); lo vigila `core_erp/test_variables.py`.
 - Nunca hardcodees secretos ni llaves API: todo vía `config()`/variables de
@@ -138,6 +139,7 @@ pre-commit · CI en GitHub Actions.
   desde `comercial`), conciliación bancaria.
 - `nomina/`, `facturacion/`, `comunicacion/`, `reportes/`, `operaciones/` —
   un dominio cada una; `reportes/services/*.py` centraliza reportes PDF/Excel.
+- `operaciones/` incluye además el tablero de actividades del personal (`services_supervision.py`) y el programador.
 - `indicadores/` — KPIs de dirección (capacidad, equilibrio, plan óptimo anual, metas); solo
   superusuario, solo lectura sobre datos existentes + parámetros del propietario.
 - `marketing/` — prospectos (`Lead`, embudo derivado de mensajes/visitas/cotizaciones), motivos de pérdida y
@@ -300,7 +302,7 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-29 — **Personal eventual por evento, con alta en el IMSS y pago por BBVA** (pedido del propietario; **mueve contabilidad**; sin zonas
-  restringidas; migraciones aditivas `nomina.0010` y `contabilidad.0050`). **Nómina → Eventuales** (`nomina/views_eventuales.py`): siete pasos por
+  restringidas; migraciones aditivas `nomina.0010` y `contabilidad.0051`). **Nómina → Eventuales** (`nomina/views_eventuales.py`): siete pasos por
   persona y evento (datos, alta, contrato, asistencia, pago, baja, CFDI); `services_eventuales.pasos()` es la fuente única de qué sigue y hasta
   cuándo (pantallas y tarea diaria `revisar_eventuales`, 07:50). Cálculo solo en `calculo_eventuales.py`; las cifras que cambian cada año en
   `ValoresEventuales` (renglón nuevo, no editar). **La prima de riesgo (1.13065 %) y el impuesto estatal (3.75 %) sembrados son supuestos por
@@ -311,6 +313,86 @@ salvo que queden obsoletas.
   El costo entra a «Te queda», Rentabilidad y al costo variable de Indicadores. El contrato sale con marca «BORRADOR» hasta que el abogado lo valide y se
   encienda `ERP_NOMINA_CONTRATO_VALIDADO`. **Sin archivo TXT para BBVA**: no se tiene la especificación oficial de su formato, no inventarla; hay
   lista en Excel y botones de copiar. Los recibos semanales de los fijos siguen sin póliza (sin cambio).
+
+- 2026-12-28 — **Kooxi escucha notas de voz** (pedido del propietario, Issue #607, fase 1; sin zonas restringidas; migración `comunicacion.0026`, tres campos
+  con `db_default`). Apagado: `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` escucha a esos números aun con el interruptor apagado; **`ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` lo abre a
+  todos y no se enciende hasta publicar el Aviso v2.9** (el v2.8 dice que no procesamos audios). `comunicacion/services_voz.py` es lo único que habla con OpenAI
+  (`gpt-transcribe`, REST: usa `languages[]` y `keywords[]`, no `language`). El audio no se guarda. Una nota **solo llega al agente público**: nunca a botones,
+  «ACEPTO», terminal, órdenes ni archivos (`_atender_pendientes` las separa al inicio); responsables, proveedores y personal con tareas de hoy siguen con «solo texto». Red dura
+  (`impedimento`, no depende del modelo): con voz en las últimas 24 h no se crea una cotización si Kooxi no repitió esa fecha y esas personas en un mismo mensaje, y
+  correo y códigos van por escrito. `AVISO_INICIAL` cuenta como respuesta del agente: los mensajes por contestar se leen **antes** de mandarlo. Falta: llave, prueba
+  con audios reales y correr los evals `voz_*`.
+
+- 2026-12-28 — **Cierre mensual para el contador** (pedido del propietario: que sus resultados y los del ERP lleguen a ser 1 a 1, sin que él revise
+  nada; solo lee los libros; sin zonas restringidas; migración `contabilidad.0050`, una tabla). **Uno por mes con todas las cuentas**. **Contabilidad →
+  Cierres** (`CierreMensual`, `services_cierre.py`): un PDF con estado de cuenta, pólizas, conciliación, facturas de ingreso, resultado con balanza, ISR/IVA y
+  notas; cada cifra sale del servicio de su reporte. `enviar_cierre_mensual` (diario 09:40) lo manda **solo**, una vez, cuando todas las cuentas tienen su
+  estado procesado (genera la conciliación que falte); lo que no cuadra no lo detiene, sale impreso en Notas. Solo si falla abre un pendiente. Dirección
+  únicamente reenvía una versión corregida. **Kooxi** (`services_cierre_wa.py`): el correo sale siempre (Meta acepta con 200 mensajes que luego no entrega) y
+  por WhatsApp va el PDF con botones `cie:<id>:ok|obs`; sin ventana de 24 h va la plantilla del equipo y el PDF sale en cuanto contesta algo. Sus mensajes se
+  guardan tal cual en Observaciones y las cifras solo si están escritas en el texto; cada observación abre un pendiente a Dirección. Vale desde el
+  teléfono del CONTADOR en Responsables o, si no hay, el de Facturación → Contador. Su conversación lleva cifras: usa `de_proveedor` (solo Dirección) y la
+  bitácora va sin contenido. Al enviar se sellan las cifras (`resumen`); su ISR e IVA salen del acuse.
+
+- 2026-12-28 — **Actividades de la Quinta: quincenal, tablero y revisión** (pedido del propietario por la baja de productividad; sin zonas restringidas;
+  migración `operaciones.0007`, aditiva). **Cadencias** en `operaciones/calendario.py` (única fuente; el cron, el tablero y «Próximas fechas» leen de
+  ahí): quincenal = una semana sí y una no desde `fecha_inicio`; «dos veces al mes» = día fijo y 15 días después; hasta anual; `dias_semana` admite varios días
+  (`dia_semana` queda solo por el traslape del deploy, se puede quitar después). **Preparación**: una tarea por **cada** plantilla activa del servicio (antes solo la
+  primera) y `dias_desplazamiento` (víspera, limpieza de salida); si la venta cambia de fecha u hora se mueve o se cancela y sale otra; una venta cancelada ya no manda nada.
+  **Supervisión** (`services_supervision.py`): Actividades = día por persona; se aprueba o se regresa con los puntos que faltan (WhatsApp solo con eso);
+  «No se hará» no se borra ni se vuelve a generar. La tarea copia sus puntos: cambiar la plantilla no altera lo asignado. El colaborador sigue solo en WhatsApp
+  (LISTO y foto; su foto no pasa por Kooxi). **Desempeño** no cuenta lo que no le llegó a la persona. Ya no se reintentan checklists de días pasados.
+  El grupo Ventas (encargado) recibe `operaciones` sin borrar ni ver Ejecuciones: antes no veía el módulo.
+
+- 2026-12-24 — **Mínimo de personas por producto** (precios tocados con aprobación del propietario; sin zonas restringidas; migraciones `comercial.0151`,
+  un campo, y `0152`, datos: Taquiza = 50). La descripción de la taquiza decía «base de 50 personas» y se cobraban $3,000 para 20. `Producto.minimo_personas`
+  se aplica en `cantidad_para`, así que vale igual en web, Kooxi, admin y en la cantidad que se pide al proveedor (que se pide por el mínimo). El texto sale de
+  `unidad()` y `descripcion_para()`. Las cotizaciones hechas no se mueven; una con menos unidades solo da el aviso de siempre.
+
+- 2026-12-24 — **La descripción larga de un adicional sí le llega al cliente** (hallazgo de la prueba real COT-156; sin migración, sin zonas
+  restringidas). Catálogo, cotizador y `ver_extras` solo leían `descripcion_corta`: Kooxi vendió el Crossback sin decir qué trae. Ahora
+  `Producto.descripcion` sale en «Qué incluye» (`detalle`; en el PDF del catálogo solo si no hay corta, recortada) y en `incluye` para Kooxi: **es texto
+  público**. Al crear la cotización Kooxi dice el primer pago mínimo y, si el correo dado no es el registrado, a cuál salió (enmascarado);
+  el registrado no se cambia desde el chat porque ahí llegan los códigos. El PDF de cotización ya no lleva las cantidades de la receta interna.
+
+- 2026-12-24 — **Entrega un día antes** (pedido del propietario; migración `comercial.0150`, un campo). La hora límite es un máximo: el mismo día puede llegar
+  antes (`entrega_antes`, avisa al encargado). Un día antes solo si `vispera_libre` (sin venta confirmada ni bloqueo) **y** Dirección autoriza
+  (`provd:<id>:antes|noantes:<AAAAMMDD>` o «Puede entregar desde» en el pedido). `PedidoProveedor.entrega_antes` deja de valer si cambia la fecha del
+  evento; si después se ocupa ese día, pendiente `pedentrega:`. Más de un día antes lo ve una persona.
+
+- 2026-12-24 — **La factura del proveedor se pide hasta que llega** (sin zonas restringidas). Confirmar y facturar van separados: «sí, la
+  factura después» acepta el pedido (`factura_despues`); «no doy factura» no se acepta solo y pasa a Dirección (`sin_factura`), porque el IVA ya no se
+  recupera. Se recuerda hasta 3 veces; se detiene si ya hay una Compra ligada o una suya sin ligar. Mientras
+  Kooxi insiste no se abre el pendiente de los 5 días (`pide_la_factura`); sale al día 11.
+  **Datos para facturar** (`services_datos_fiscales`): salen del receptor del último CFDI recibido con régimen 626, que el SAT ya validó; no se capturan
+  ni se inventan (sin CFDI, los da Dirección). Constancia, correo u otro documento: siempre una persona. **Se niega después de confirmar o de cobrar**:
+  Dirección decide con `provd:<id>:pidefac|sinfac:<centavos>`; `PedidoProveedor.sin_factura` vuelve costo ese IVA y apaga los recordatorios. Kooxi
+  nunca ofrece «sin IVA» a cambio de no facturar.
+  **Primero la factura, después el pago, y en el mismo mes** (regla del propietario por el cierre del contador; el mes del pedido no importa).
+  `Proveedor.cuando_se_paga` (DIA/DESPUES): `_fecha_de_pago` da el mes que debe llevar la factura y `_desde_cuando_se_pide`, desde cuándo se pide
+  (DIA: 3 días antes sin salirse del mes del evento; DESPUES: 2 días después; en los últimos 2 días del mes se espera al día 1). Al ligar la factura, pendiente
+  `pedpago:` con límite a fin de mes. Un anticipo o «¿cuándo me pagan?» (`pide_pago`) lo decide Dirección; Kooxi solo dice la regla. Con un anticipo
+  facturado se pide la del resto (`factura_completa`).
+  **Hora límite** (misma fecha; migraciones `comercial.0148`, cuatro campos, y `0149`, datos): al proveedor ya no se le dice el horario del evento sino a más
+  tardar a qué hora debe estar listo = `hora_inicio − Producto.minutos_antes` (debajo del proveedor en Costos; 1 h de inicio, mobiliario 2 h). El
+  horario completo solo se da si pregunta. `PedidoProveedor.hora_pedida` guarda la que se le dijo: si la venta cambia de hora, se le avisa.
+
+- 2026-12-24 — **Kooxi coordina con los proveedores** (idea del propietario, Issue #587, fase 5; **compromete dinero solo hasta lo pactado**; sin zonas
+  restringidas; migraciones `comercial.0147`, tabla y casilla, y `comunicacion.0025`, casilla; ambas con `db_default` por el traslape del deploy). Apagado
+  por omisión: `Proveedor.kooxi_coordina`, uno por uno. `comercial/services_proveedores_wa.py`: `services_pedidos.avisar` llama a `coordinar`, que deja
+  `SolicitudProveedor` por enviar y devuelve qué proveedores atiende Kooxi (a esos no se les abre «Pedir a proveedor»); `coordinar_proveedores` (cada 15
+  min, 9 a 19 h, 10 min de reposo) las manda y pasa a Dirección lo que no se contestó. Botones `prov:<id>:…` (solo desde su número) y `provd:<id>:…:<centavos>`
+  (solo Dirección activa, atado al importe). **El ERP redacta todo; la IA solo clasifica** (`interpretar`, modelo del juez) y un importe cuenta solo si está
+  escrito en el mensaje. Acepta solo entre 70 % y 100 % de lo pactado: menos suele ser precio por persona y se pregunta. La `huella` impide aceptar algo que ya
+  cambió. A menos de 2 días del evento, sin costo o sin forma de escribirle, todo sigue como en la fase 3. **La conversación de un proveedor lleva costos**:
+  `ConversacionWhatsApp.de_proveedor` la oculta a quien no es superusuario, la saca de prospectos, y su bitácora se guarda sin contenido. Falta: que Meta apruebe
+  las dos plantillas (`docs/whatsapp_plantillas_proveedor.md`) y probar el clasificador contra el modelo real.
+
+- 2026-12-24 — **Pantalla «Marketing» compacta** (pedido del propietario; sin migración, sin zonas restringidas; ninguna fórmula cambió).
+  Servicio, plataforma y campaña van en **una sola tabla** con las mismas columnas (`grupos` en `marketing/views.py`), así que se comparan sin
+  desplazarse; las explicaciones pasaron a los «?» y cada decisión a un renglón que se abre. Periodo 30/90/180/365 por `?dias=` (solo lectura: no
+  toca Supuestos ni las decisiones). El menú lateral salía vacío aquí y en otras pantallas propias (Calendario, Indicadores, Reportes, Ventas,
+  Cumplimiento, Manual…): `core_erp.context_processors.menu_lateral` lo aporta ya en todo `/admin/`; lo vigila `core_erp/test_menu_lateral.py`.
 
 - 2026-12-23 — **Generador de reportes compacto** (pedido del propietario; sin migración, sin zonas restringidas). Un solo periodo arriba para
   todos (abre en «Este mes» y recuerda el último periodo rápido en el navegador; antes varios abrían en el año) y un renglón por reporte. La pantalla

@@ -9,7 +9,7 @@ En **Eventos → Costos** están juntos todos los productos que vendes: quién l
 ### Llenar un producto
 
 1. En **Quién lo pone** elige: **Es nuestro** (ya lo tienes), **Lo compramos** (se surte para cada evento) o **Un proveedor** (le pagas por evento).
-2. Si es de un proveedor, elígelo. Si no está en la lista, usa **Nuevo proveedor** y regresa.
+2. Si es de un proveedor, elígelo. Si no está en la lista, usa **Nuevo proveedor** y regresa. Debajo elige cuánto antes del evento lo necesitas: al proveedor se le pide esa hora, no el horario del evento.
 3. En **Te cuesta** escribe lo que pagas en total por **la misma unidad** que dice debajo del nombre. Si dice «por cada 10 personas», escribe lo que pagas por 10 personas.
 4. Marca **Factura** si el proveedor te factura. Ese IVA se recupera, así que no cuenta como costo.
 5. Revisa **Te queda**: cambia mientras escribes. Es lo que cobras sin IVA menos lo que te cuesta.

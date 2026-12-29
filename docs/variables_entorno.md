@@ -8,7 +8,7 @@ Catálogo de todas las variables que lee el ERP (Issue #424). **Solo nombres: ni
 ORIGEN_SERVICIO_DATO[_DISTINTIVO]
 ```
 
-- **ORIGEN**: quién la emite. Proveedor (`META`, `GOOGLE`, `ANTHROPIC`, `OPENPAY`, `CLOUDFLARE`, `BREVO`, `JIBBLE`), configuración propia (`ERP`) o framework (`DJANGO`).
+- **ORIGEN**: quién la emite. Proveedor (`META`, `GOOGLE`, `ANTHROPIC`, `OPENAI`, `OPENPAY`, `CLOUDFLARE`, `BREVO`, `JIBBLE`), configuración propia (`ERP`) o framework (`DJANGO`).
 - **SERVICIO**: producto o módulo (`WA`, `R2`, `KOOXI`, `EMAIL`, `PORTAL`, `FISCAL`…).
 - **DATO**: `API_KEY`, `SECRET`, `TOKEN`, `ID`, `URL`, `EMAIL`, `PLANTILLA`, `MODELO`, `ACTIVO`, `MAX`, `TASA`, `HORAS`, `DIAS`, `SEGUNDOS`, `BUCKET`, `NUMERO`, `MODO`, `VERSION`.
 - **DISTINTIVO**: solo si hay más de una del mismo tipo (`PAGOS`, `PRIVADO`, `JUEZ`…).
@@ -48,6 +48,8 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 | `META_WA_PLANTILLA_SEGUIMIENTO` | Plantilla de seguimiento a cotizaciones sin pago (vacía = el cron no manda nada). | Meta | Meta for Developers / Business Manager (WhatsApp → Configuración de la API; token: Usuarios del sistema) | web, Programador | `WA_TEMPLATE_SEGUIMIENTO` |
 | `META_WA_PLANTILLA_ENCUESTA` | Plantilla de la encuesta de satisfacción (vacía = el comando no manda nada). | Meta | Meta for Developers / Business Manager (WhatsApp → Configuración de la API; token: Usuarios del sistema) | web, Programador | — |
 | `META_WA_PLANTILLA_CONSENTIMIENTO` | Plantilla de la solicitud de autorización del Aviso de Privacidad a quien reservó o pagó sin aceptarlo (vacía = solo se manda dentro de la ventana de 24 h). Texto en `docs/whatsapp_plantilla_consentimiento.md`. | Meta | Meta for Developers / Business Manager (WhatsApp → Plantillas) | web, Programador | — |
+| `META_WA_PLANTILLA_PROVEEDOR_PEDIDO` | Plantilla con que Kooxi le hace o cambia un pedido a un proveedor (vacía = solo a quien escribió en las últimas 24 h). Texto en `docs/whatsapp_plantillas_proveedor.md`. | Meta | Meta for Developers / Business Manager (WhatsApp → Plantillas) | web, Programador | — |
+| `META_WA_PLANTILLA_PROVEEDOR_AVISO` | Plantilla con que Kooxi le avisa a un proveedor una cancelación, le confirma la llegada o le pide su factura (vacía = solo a quien escribió en las últimas 24 h). Texto en `docs/whatsapp_plantillas_proveedor.md`. | Meta | Meta for Developers / Business Manager (WhatsApp → Plantillas) | web, Programador | — |
 | `META_WA_PLANTILLA_REFERIDO` | Plantilla del aviso al cliente que ganó un beneficio por recomendar (vacía = solo texto libre dentro de la ventana de 24 h). Texto en `docs/whatsapp_plantilla_referido.md`. | Meta | Meta for Developers / Business Manager (WhatsApp → Plantillas) | web, Programador | — |
 | `META_WA_PLANTILLA_REACTIVACION` | Plantilla de la reactivación anual por aniversario (vacía = no se manda). | Meta | Meta for Developers / Business Manager (WhatsApp → Configuración de la API; token: Usuarios del sistema) | web, Programador | — |
 | `META_WA_PLANTILLA_SEGUIMIENTO_DIA1` | Plantilla del seguimiento del día 1 a cotizaciones sin pago (vacía = ese paso no se manda). | Meta | Meta for Developers / Business Manager (WhatsApp → Configuración de la API; token: Usuarios del sistema) | web, Programador | — |
@@ -99,6 +101,12 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 | Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
 |---|---|---|---|---|---|
 | `ANTHROPIC_API_KEY_KOOXI` | Llave de la API de Anthropic para el agente, el juez y el resumen de preguntas. | Anthropic | console.anthropic.com → API keys | web, Programador | `ANTHROPIC_API_KEY` |
+
+## OPENAI — transcripción de notas de voz
+
+| Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
+|---|---|---|---|---|---|
+| `OPENAI_API_KEY_KOOXI` | Llave con la que Kooxi transcribe notas de voz; sin ella no escucha. | OpenAI | platform.openai.com → API keys | web | — |
 
 ## OPENPAY — cobros
 
@@ -205,6 +213,11 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 | `ERP_KOOXI_MAX_RESPUESTAS_NUMERO_DIA` | Tope de respuestas del modelo por número al día. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `WA_AGENTE_MAX_RESPUESTAS_NUMERO_DIA` |
 | `ERP_KOOXI_MAX_RESPUESTAS_DIA` | Tope global de respuestas del modelo al día. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `WA_AGENTE_MAX_RESPUESTAS_DIA` |
 | `ERP_KOOXI_MAX_HISTORIAL_CARACTERES` | Historial máximo que se reenvía al modelo (caracteres). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `WA_AGENTE_MAX_HISTORIAL_CARACTERES` |
+| `ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` | Abre las notas de voz a todos los clientes. Encender solo con el Aviso de Privacidad ya actualizado. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` | Números a los que Kooxi sí les escucha notas de voz con el interruptor apagado (coma). No sirve un número del directorio de responsables. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_MODELO` | Modelo de transcripción. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_MAX_SEGUNDOS` | Duración máxima de una nota de voz. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA` | Tope de notas de voz por número al día. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
 | `ERP_KOOXI_SEGUIMIENTO_DIAS` | Días tras crearse una cotización sin pago para el seguimiento. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `WA_SEGUIMIENTO_DIAS` |
 | `ERP_RESENA_GOOGLE_URL` | Enlace de reseña en Google para quien califica 4–5 en la encuesta. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | — |
 | `ERP_DEPOSITO_INSPECCION_HORAS` | Horas sin reporte de daños antes de devolver solo el depósito en garantía. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | — |

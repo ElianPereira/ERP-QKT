@@ -27,7 +27,7 @@ VERBOS_ESTANDAR = ('view', 'add', 'change', 'delete')
 
 # grupo -> apps completas a las que accede (todos los modelos, CRUD estándar)
 GRUPOS_APPS = {
-    'Ventas': ['comercial', 'comunicacion'],
+    'Ventas': ['comercial', 'comunicacion', 'operaciones'],
     'Contabilidad': ['contabilidad', 'facturacion'],
     'Nómina': ['nomina'],
 }
@@ -49,6 +49,16 @@ EXCEPCIONES = {
     ('comercial', 'movimientodeposito'): ('view',),
     # Los pedidos nacen de la venta; pedir, pactar costo y ligar la factura es de Dirección.
     ('comercial', 'pedidoproveedor'): ('view',),
+    # Lleva lo que se le paga a cada proveedor: solo Dirección.
+    ('comercial', 'solicitudproveedor'): (),
+    # Operaciones: el encargado asigna y revisa; nada se borra (una actividad se marca «No se hará»).
+    ('operaciones', 'plantillachecklist'): ('view', 'add', 'change'),
+    ('operaciones', 'tareaprogramada'): ('view', 'add', 'change'),
+    ('operaciones', 'puntotarea'): ('view',),
+    ('operaciones', 'fototarea'): ('view',),
+    # Bitácora del programador y contadores internos: solo Dirección.
+    ('operaciones', 'ejecucioncron'): (),
+    ('operaciones', 'contadorlimite'): (),
 }
 
 

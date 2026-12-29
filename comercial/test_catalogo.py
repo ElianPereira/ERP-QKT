@@ -178,6 +178,20 @@ class PaginaCatalogoTest(TestCase):
         self.assertIn('https://quintakooxtanil.com/catalogo/eventos/', cuerpo)
         self.assertIn('https://quintakooxtanil.com/catalogo/pasadia/', cuerpo)
 
+    def test_la_descripcion_larga_se_ve_en_catalogo_cotizador_y_kooxi(self):
+        from comunicacion.herramientas_agente import ver_extras
+        Producto.objects.filter(nombre='Paquete Tiffany').update(descripcion='10 sillas <b>Tiffany</b>\n1 mesa')
+        html = self.client.get('/catalogo/eventos/', HTTP_HOST=HOST).content.decode()
+        self.assertIn('Qué incluye', html)
+        self.assertIn('10 sillas &lt;b&gt;Tiffany', html)
+        grupos = self.client.get('/api/cotizador/productos/?servicio=EVENTO', HTTP_HOST=HOST).json()['grupos']
+        por_nombre = {p['nombre']: p for g in grupos for p in g['productos']}
+        self.assertIn('1 mesa', por_nombre['Paquete Tiffany']['detalle'])
+        self.assertEqual(por_nombre['Brincolín']['detalle'], '')
+        extras = {p['nombre']: p for c in ver_extras(servicio='EVENTO')['categorias'] for p in c['productos']}
+        self.assertIn('1 mesa', extras['Paquete Tiffany']['incluye'])
+        self.assertNotIn('incluye', extras['Brincolín'])
+
     def test_cotizador_usa_la_misma_descripcion_de_niveles(self):
         html = self._get('/cotizar/').content.decode()
         self.assertIn('id="niveles-pasadia-json"', html)

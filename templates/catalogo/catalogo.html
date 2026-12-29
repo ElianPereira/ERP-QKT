@@ -84,6 +84,7 @@
         <div class="cat-cuerpo">
           <h3>{{ op.nombre }}</h3>
           {% if op.descripcion %}<p>{{ op.descripcion }}</p>{% endif %}
+          {% if op.detalle %}<details><summary>Qué incluye</summary><p>{{ op.detalle }}</p></details>{% endif %}
           <div class="cat-precio">
             <span class="cat-monto">{{ op.precio|moneda }}</span> <span class="cat-unidad">{{ op.unidad }}</span>
             {% for a in op.aparte %}<div class="cat-aparte">Más {{ a.nombre }}: {{ a.precio|moneda }} una vez por evento</div>{% endfor %}

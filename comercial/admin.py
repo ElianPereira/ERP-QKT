@@ -137,13 +137,13 @@ class CostosBarraAdmin(admin.ModelAdmin):
 @admin.register(Proveedor)
 class ProveedorAdmin(admin.ModelAdmin):
     list_display = ('nombre', 'rfc', 'categoria_gasto', 'cuenta_gasto', 'contacto', 'telefono', 'total_insumos', 'activo')
-    list_filter = ('activo', 'categoria_gasto')
+    list_filter = ('activo', 'kooxi_coordina', 'categoria_gasto')
     list_editable = ('categoria_gasto', 'activo')
     search_fields = ('nombre', 'rfc', 'contacto', 'telefono', 'email')
     autocomplete_fields = ['cuenta_gasto']
     list_per_page = 25
     fieldsets = (
-        (None, {'fields': ('nombre', 'rfc', 'contacto', 'telefono', 'email')}),
+        (None, {'fields': ('nombre', 'rfc', 'contacto', 'telefono', 'kooxi_coordina', 'cuando_se_paga', 'email')}),
         ('Clasificación de sus compras', {
             'fields': ('categoria_gasto', 'cuenta_gasto', 'descuenta_de_depositos', 'cobra_de_la_cuenta'),
             'description': 'Sus facturas entran ya clasificadas. Al guardar un cambio aquí se '
@@ -151,6 +151,12 @@ class ProveedorAdmin(admin.ModelAdmin):
         }),
         ('Información Adicional', {'fields': ('notas', 'activo')}),
     )
+
+    def get_readonly_fields(self, request, obj=None):
+        """A quién le escribe Kooxi, y a qué número, solo lo decide Dirección: desde ahí se aceptan costos."""
+        if request.user.is_superuser:
+            return ()
+        return ('kooxi_coordina', 'cuando_se_paga', *(('telefono',) if obj and obj.kooxi_coordina else ()))
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
@@ -371,6 +377,7 @@ class ProductoAdminForm(forms.ModelForm):
             'orden_cotizador': 'Posición',
             'cantidad_por_persona': 'Se cobra según las personas',
             'factor_personas': 'Una unidad por cada… personas',
+            'minimo_personas': 'Se cobra mínimo por… personas',
             'grupo_exclusion': 'No se combina con',
             'rol_cotizador': 'Se cobra solo',
             'margen_ganancia': 'Ganancia sobre el costo',
@@ -379,7 +386,7 @@ class ProductoAdminForm(forms.ModelForm):
         }
         help_texts = {
             'nombre': 'Así lo lee el cliente en la web, la cotización y el contrato.',
-            'descripcion': 'Texto largo: qué incluye. Kooxi lo usa para responder.',
+            'descripcion': 'Qué incluye, con detalle. El cliente lo abre en la web con «Qué incluye» y Kooxi lo usa para responder.',
             'descripcion_corta': 'Una línea debajo del nombre en el catálogo. Di qué incluye y qué no. '
                                  'Ejemplo: «Incluye barman, hielo y vasos».',
             'visible_cotizador': 'Sin marcar, el cliente no lo ve en ningún lado, pero tú sí puedes cotizarlo.',
@@ -391,6 +398,8 @@ class ProductoAdminForm(forms.ModelForm):
                                     'Sin marcar: se cobra una sola vez.',
             'factor_personas': 'Para cuántas personas alcanza una unidad. Con 10, un evento de 80 personas paga 8; '
                                'uno de 85, paga 9. Solo cuenta si se cobra según las personas.',
+            'minimo_personas': 'Con 50, un evento de 20 personas paga lo mismo que uno de 50. El cliente lo ve junto al '
+                               'precio. Vacío: sin mínimo.',
             'grupo_exclusion': 'Escribe la misma palabra en dos productos y el cliente solo podrá elegir uno. '
                                'Ejemplo: DJ.',
             'rol_cotizador': 'Solo para lo que el sistema agrega por su cuenta: la renta, la hora adicional, los '
@@ -432,12 +441,13 @@ class ProductoAdmin(admin.ModelAdmin):
             'fields': ('nombre', 'descripcion_corta', 'descripcion', 'imagen_promocional'),
         }),
         ('Cómo se cobra', {
-            'fields': ('precio_venta_fijo', 'cantidad_por_persona', 'factor_personas', 'ejemplo_cobro',
+            'fields': ('precio_venta_fijo', 'cantidad_por_persona', 'factor_personas', 'minimo_personas',
+                       'ejemplo_cobro',
                        'margen_ganancia', 'precio_con_iva_form'),
             'description': 'Cuánto paga el cliente y por qué se multiplica.',
         }),
         ('Cuánto te cuesta', {
-            'fields': ('origen', 'proveedor', 'costo_unidad', 'costo_con_factura', 'ganancia_form'),
+            'fields': ('origen', 'proveedor', 'costo_unidad', 'costo_con_factura', 'minutos_antes', 'ganancia_form'),
             'description': 'Solo lo ve la Dirección. Para llenar varios productos a la vez usa Eventos → Costos.',
         }),
         ('Dónde se ofrece', {
@@ -531,8 +541,9 @@ class ProductoAdmin(admin.ModelAdmin):
         base = obj.sugerencia_precio()
         texto = f'${impuestos.con_iva(base):,.2f} {unidad_de_cobro(obj)}'
         if obj.cantidad_por_persona:
-            n = obj.cantidad_para(80)
-            texto += f'. Para 80 personas: {n} × = ${impuestos.con_iva(base * n):,.2f}'
+            for personas in ((20, 80) if (obj.minimo_personas or 0) > 20 else (80,)):
+                n = obj.cantidad_para(personas)
+                texto += f'. Para {personas} personas: {n} × = ${impuestos.con_iva(base * n):,.2f}'
         return format_html('<strong>{}</strong>', texto)
 
     def precio_con_iva_form(self, obj):
@@ -1264,7 +1275,7 @@ class CotizacionAdmin(admin.ModelAdmin):
                     instance.cantidad = services_lineas.cantidad_automatica(
                         instance.producto, cot.num_personas, cot.horas_servicio) or 1
                 if not instance.descripcion:
-                    instance.descripcion = services_lineas.descripcion_automatica(instance.producto, cot.num_personas)
+                    instance.descripcion = instance.producto.descripcion_para(cot.num_personas)
             instance.save()
         formset.save_m2m()
         cot = formset.instance

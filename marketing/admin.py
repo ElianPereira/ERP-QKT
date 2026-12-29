@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.humanize.templatetags.humanize import intcomma
+from django.db import models
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
@@ -285,6 +286,8 @@ class ParametroMarketingAdmin(SoloSuperusuarioMixin, admin.ModelAdmin):
         ('Vigencia', {'fields': ('vigente_desde', 'activo')}),
         ('Auditoría', {'fields': ('created_by', 'created_at', 'updated_by', 'updated_at')}),
     )
+    # Los dos campos JSON son cortos: sin esto ocupan diez renglones cada uno.
+    formfield_overrides = {models.JSONField: {'widget': forms.Textarea(attrs={'rows': 3, 'cols': 40})}}
     readonly_fields = ('ciclo_calculado', 'created_by', 'created_at', 'updated_by', 'updated_at')
 
     def has_add_permission(self, request):

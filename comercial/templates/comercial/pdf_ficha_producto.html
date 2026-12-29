@@ -9,7 +9,7 @@
 {% if imagen %}<img class="doc-imagen" src="{{ imagen }}" alt="{{ p.nombre }}">{% endif %}
 
 <div class="doc-banda">
-  <div><small>Precio{% if p.cantidad_por_persona %}{% if p.factor_personas > 1 %} por cada {{ p.factor_personas }} personas{% else %} por persona{% endif %}{% endif %}</small><strong>{{ precio|moneda }}</strong></div>
+  <div><small>Precio{% if p.cantidad_por_persona %}{% if p.factor_personas > 1 %} por cada {{ p.factor_personas }} personas{% else %} por persona{% endif %}{% if p.minimo_personas %} (mínimo {{ p.minimo_personas }}){% endif %}{% endif %}</small><strong>{{ precio|moneda }}</strong></div>
   <div><small>Moneda</small><strong>MXN, IVA incluido</strong></div>
 </div>
 

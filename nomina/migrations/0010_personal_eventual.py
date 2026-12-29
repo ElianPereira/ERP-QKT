@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("comercial", "0146_pedido_proveedor"),
-        ("contabilidad", "0050_personal_eventual"),
+        ("contabilidad", "0051_personal_eventual"),
         ("nomina", "0009_ayuda_nombre_empleado"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

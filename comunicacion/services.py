@@ -177,11 +177,16 @@ MEDIA_TIPOS_PERMITIDOS = {
 MEDIA_MAX_BYTES = 15 * 1024 * 1024
 
 
-def descargar_media_wa(media_id: str):
-    """Baja un archivo que un responsable mandó por WhatsApp: `(bytes, mime, extensión)`.
+class ArchivoMuyPesado(ValueError):
+    pass
+
+
+def descargar_media_wa(media_id: str, *, tipos=MEDIA_TIPOS_PERMITIDOS, max_bytes=MEDIA_MAX_BYTES):
+    """Baja un archivo recibido por WhatsApp: `(bytes, mime, extensión)`.
 
     Lanza ValueError con un mensaje apto para contestarle si el archivo no es
-    una foto o un PDF, rebasa 15 MB o Meta no lo entrega.
+    una foto o un PDF, rebasa 15 MB o Meta no lo entrega. Las notas de voz
+    (`services_voz`) piden otros `tipos` y otro tope, y usan sus propios mensajes.
     """
     _, token = _wa_credenciales()
     if not media_id or not token:
@@ -194,19 +199,19 @@ def descargar_media_wa(media_id: str):
         mime = (datos.get('mime_type') or '').split(';')[0].strip().lower()
         if not datos.get('url'):
             raise ValueError('No pude descargar el archivo en este momento.')
-        if mime not in MEDIA_TIPOS_PERMITIDOS:
+        if mime not in tipos:
             raise ValueError('Solo puedo recibir fotos (JPG, PNG) o PDF.')
-        if int(datos.get('file_size') or 0) > MEDIA_MAX_BYTES:
-            raise ValueError('El archivo pesa más de 15 MB; mándalo más ligero.')
+        if int(datos.get('file_size') or 0) > max_bytes:
+            raise ArchivoMuyPesado('El archivo pesa más de 15 MB; mándalo más ligero.')
         archivo = requests.get(datos['url'], headers=cabeceras, timeout=WA_TIMEOUT * 3)
         if archivo.status_code != 200:
             raise ValueError('No pude descargar el archivo en este momento.')
     except requests.RequestException:
         logger.warning("No se pudo descargar el archivo %s de WhatsApp", media_id, exc_info=True)
         raise ValueError('No pude descargar el archivo en este momento.')
-    if len(archivo.content) > MEDIA_MAX_BYTES:
-        raise ValueError('El archivo pesa más de 15 MB; mándalo más ligero.')
-    return archivo.content, mime, MEDIA_TIPOS_PERMITIDOS[mime]
+    if len(archivo.content) > max_bytes:
+        raise ArchivoMuyPesado('El archivo pesa más de 15 MB; mándalo más ligero.')
+    return archivo.content, mime, tipos[mime]
 
 
 def _describir_error_meta(resp) -> str:
@@ -525,6 +530,50 @@ def enviar_whatsapp_botones(
         ]},
     }}
     return _enviar_wa(comm, payload, destino)
+
+
+def _subir_media_wa(contenido: bytes, nombre: str, mime: str) -> str:
+    """Sube un archivo a Meta y devuelve su media_id. Lanza ValueError si no se pudo."""
+    phone_id, token = _wa_credenciales()
+    if not phone_id or not token:
+        raise ValueError('WhatsApp no configurado (falta META_WA_KOOXI_ID o META_WA_KOOXI_TOKEN)')
+    try:
+        resp = requests.post(
+            f'https://graph.facebook.com/{wa_graph_version()}/{phone_id}/media',
+            headers={'Authorization': f'Bearer {token}'},
+            files={'file': (nombre, contenido, mime), 'messaging_product': (None, 'whatsapp'), 'type': (None, mime)},
+            timeout=WA_TIMEOUT * 3)
+    except requests.RequestException as e:
+        raise ValueError(f'No se pudo subir el archivo: {type(e).__name__}') from e
+    if resp.status_code != 200:
+        raise ValueError(_describir_error_meta(resp))
+    media_id = (resp.json() or {}).get('id')
+    if not media_id:
+        raise ValueError('Meta no devolvió el id del archivo')
+    return media_id
+
+
+def enviar_whatsapp_pdf(*, tipo: str, telefono: str, mensaje: str, botones: list, contenido: bytes, nombre: str,
+                        trigger: str = 'SIGNAL', cuerpo: Optional[str] = None) -> ComunicacionCliente:
+    """Un PDF con texto y hasta 3 botones en el mismo mensaje. Solo llega con la ventana de 24 h abierta.
+    `cuerpo` es lo que queda en la bitácora, si no debe ser el mensaje."""
+    destino = normalizar_telefono_wa(telefono)
+    comm = reservar_comunicacion(
+        canal='WHATSAPP', tipo=tipo, trigger=trigger, destinatario=destino or str(telefono or ''), asunto=nombre,
+        cuerpo=(mensaje if cuerpo is None else cuerpo)[:5000], estado='PENDIENTE')
+    try:
+        media_id = _subir_media_wa(contenido, nombre, 'application/pdf')
+    except ValueError as e:
+        comm.estado, comm.error = 'FALLIDO', str(e)[:1000]
+        comm.save(update_fields=['estado', 'error'])
+        return comm
+    return _enviar_wa(comm, {'type': 'interactive', 'interactive': {
+        'type': 'button',
+        'header': {'type': 'document', 'document': {'id': media_id, 'filename': nombre}},
+        'body': {'text': mensaje[:1024]},
+        'action': {'buttons': [
+            {'type': 'reply', 'reply': {'id': id_, 'title': titulo[:20]}} for id_, titulo in botones[:3]]},
+    }}, destino)
 
 
 def enviar_whatsapp_template(

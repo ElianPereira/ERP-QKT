@@ -164,6 +164,7 @@ TEMPLATES = [
                 'core_erp.context_processors.session_idle',
                 'core_erp.context_processors.version_estaticos',
                 'core_erp.context_processors.salud_programador',
+                'core_erp.context_processors.menu_lateral',
             ],
         },
     },
@@ -465,6 +466,11 @@ META_WA_PLANTILLA_OPERACIONES = env('META_WA_PLANTILLA_OPERACIONES', default='')
 # renglón. Texto a someter en docs/whatsapp_plantilla_aviso_equipo.md.
 META_WA_PLANTILLA_AVISO_EQUIPO = env('META_WA_PLANTILLA_AVISO_EQUIPO', default='')
 
+# Kooxi con proveedores (Issue #587, fase 5): pedido o cambio (3 botones) y aviso (2 botones). Sin la de pedido,
+# solo le escribe a quien tenga abierta la ventana de 24 h. Texto en docs/whatsapp_plantillas_proveedor.md.
+META_WA_PLANTILLA_PROVEEDOR_PEDIDO = env('META_WA_PLANTILLA_PROVEEDOR_PEDIDO', default='')
+META_WA_PLANTILLA_PROVEEDOR_AVISO = env('META_WA_PLANTILLA_PROVEEDOR_AVISO', default='')
+
 # Plantilla de autenticación (código de 6 dígitos con botón «Copiar código») para quien no tiene correo.
 META_WA_PLANTILLA_CODIGO = env('META_WA_PLANTILLA_CODIGO', default='')
 
@@ -503,6 +509,15 @@ ERP_KOOXI_DINERO_MAX = env('ERP_KOOXI_DINERO_MAX', default='5000.00', cast=Decim
 ERP_KOOXI_MAX_HISTORIAL_CARACTERES = env('ERP_KOOXI_MAX_HISTORIAL_CARACTERES', default=40000, cast=int)
 # La llave de Anthropic se pasa explícita a cada cliente (api_key=settings.ANTHROPIC_API_KEY_KOOXI).
 ANTHROPIC_API_KEY_KOOXI = env('ANTHROPIC_API_KEY_KOOXI', default='')
+# Notas de voz (Issue #607, `comunicacion/services_voz.py`). Los números de prueba
+# funcionan con el interruptor apagado; encenderlo las abre a todos los clientes y
+# exige antes publicar un Aviso de Privacidad que lo diga. Sin llave no se escucha nada.
+OPENAI_API_KEY_KOOXI = env('OPENAI_API_KEY_KOOXI', default='')
+ERP_KOOXI_VOZ_ESCUCHA_ACTIVO = env('ERP_KOOXI_VOZ_ESCUCHA_ACTIVO', default=False, cast=bool)
+ERP_KOOXI_VOZ_NUMEROS_PRUEBA = env('ERP_KOOXI_VOZ_NUMEROS_PRUEBA', default='', cast=Csv())
+ERP_KOOXI_VOZ_MODELO = env('ERP_KOOXI_VOZ_MODELO', default='gpt-transcribe')
+ERP_KOOXI_VOZ_MAX_SEGUNDOS = env('ERP_KOOXI_VOZ_MAX_SEGUNDOS', default=120, cast=int)
+ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA = env('ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA', default=15, cast=int)
 
 # --- STORAGES (Cloudflare R2, S3-compatible) ---
 STORAGES = {
@@ -667,6 +682,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.arqueocaja":          "fas fa-cash-register",
         "contabilidad.declaracionimpuesto": "fas fa-percentage",
         "contabilidad.correoimpuesto":      "fas fa-inbox",
+        "contabilidad.cierremensual":       "fas fa-envelope-circle-check",
 
         # LEGAL
         "legal":                            "fas fa-gavel",
@@ -839,6 +855,7 @@ JAZZMIN_SETTINGS = {
         "contabilidad.cuentacontable",
         "contabilidad.movimientocontable",
         "contabilidad.conciliacionbancaria",
+        "contabilidad.cierremensual",
         "contabilidad.declaracionimpuesto",
         "contabilidad.cuentabancaria",
         "contabilidad.arqueocaja",
@@ -888,6 +905,7 @@ JAZZMIN_SETTINGS = {
 
         # === OPERACIONES ===
         "operaciones",
+        "actividades",
         "operaciones.PlantillaChecklist",
         "operaciones.TareaProgramada",
         "operaciones.EjecucionCron",
@@ -945,7 +963,7 @@ JAZZMIN_SETTINGS = {
     # del propio paquete django.contrib.auth, fuera del repo — inviable).
     "hide_apps": ["otp_totp"],
     # Fichas cortas que se llenan de corrido: sin pestañas.
-    "changeform_format_overrides": {"comercial.pedidoproveedor": "single"},
+    "changeform_format_overrides": {"comercial.pedidoproveedor": "single", "operaciones.plantillachecklist": "single"},
     "custom_links": {
         "auth": [{
             "name": "2FA",
@@ -970,6 +988,12 @@ JAZZMIN_SETTINGS = {
             "url": "ventas:tablero",
             "icon": "fas fa-tachometer-alt",
             "permissions": ["ventas.view_cortecomision"],
+        }],
+        "operaciones": [{
+            "name": "Actividades",
+            "url": "operaciones:tablero",
+            "icon": "fas fa-hard-hat",
+            "permissions": ["operaciones.view_tareaprogramada"],
         }],
         "reportes": [{
             "name": "Generador",

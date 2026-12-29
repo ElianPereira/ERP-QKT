@@ -28,7 +28,7 @@ def crear_cuentas(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("contabilidad", "0049_declaraciones_impuestos"),
+        ("contabilidad", "0050_cierre_mensual"),
     ]
 
     operations = [

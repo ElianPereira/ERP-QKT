@@ -50,6 +50,9 @@
 .cat-op .cat-cuerpo{padding:1.3rem 1.3rem 1.1rem;display:flex;flex-direction:column;flex:1;}
 .cat-op h3{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:1.3rem;color:var(--verde-d);line-height:1.15;}
 .cat-op p{font-size:.8rem;font-weight:300;color:var(--texto-s);margin-top:.4rem;line-height:1.5;}
+.cat-op details{margin-top:.3rem;}
+.cat-op summary{cursor:pointer;font-size:.8rem;font-weight:500;color:var(--verde-d);padding:.6rem 0;}
+.cat-op details p{white-space:pre-line;margin-top:0;}
 .cat-op .cat-precio{margin-top:auto;padding-top:1rem;}
 .cat-op .cat-monto{font-size:1.15rem;}
 .cat-op .cat-unidad{display:block;}
