@@ -553,6 +553,22 @@ def _subir_media_wa(contenido: bytes, nombre: str, mime: str) -> str:
     return media_id
 
 
+def enviar_whatsapp_voz(*, tipo: str, telefono: str, mensaje: str, contenido: bytes,
+                        trigger: str = 'SIGNAL') -> ComunicacionCliente:
+    """Una nota de voz (OGG/Opus mono). Solo llega con la ventana de 24 h abierta. `mensaje` es lo que dice."""
+    destino = normalizar_telefono_wa(telefono)
+    comm = reservar_comunicacion(
+        canal='WHATSAPP', tipo=tipo, trigger=trigger, destinatario=destino or str(telefono or ''),
+        asunto='Nota de voz', cuerpo=mensaje[:5000], estado='PENDIENTE')
+    try:
+        media_id = _subir_media_wa(contenido, 'nota.ogg', 'audio/ogg')
+    except ValueError as e:
+        comm.estado, comm.error = 'FALLIDO', str(e)[:1000]
+        comm.save(update_fields=['estado', 'error'])
+        return comm
+    return _enviar_wa(comm, {'type': 'audio', 'audio': {'id': media_id, 'voice': True}}, destino)
+
+
 def enviar_whatsapp_pdf(*, tipo: str, telefono: str, mensaje: str, botones: list, contenido: bytes, nombre: str,
                         trigger: str = 'SIGNAL', cuerpo: Optional[str] = None) -> ComunicacionCliente:
     """Un PDF con texto y hasta 3 botones en el mismo mensaje. Solo llega con la ventana de 24 h abierta.

@@ -102,11 +102,11 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 |---|---|---|---|---|---|
 | `ANTHROPIC_API_KEY_KOOXI` | Llave de la API de Anthropic para el agente, el juez y el resumen de preguntas. | Anthropic | console.anthropic.com → API keys | web, Programador | `ANTHROPIC_API_KEY` |
 
-## OPENAI — transcripción de notas de voz
+## OPENAI — notas de voz
 
 | Variable | Para qué sirve | Emite | Dónde se rota | Servicios de Railway | Nombre anterior |
 |---|---|---|---|---|---|
-| `OPENAI_API_KEY_KOOXI` | Llave con la que Kooxi transcribe notas de voz; sin ella no escucha. | OpenAI | platform.openai.com → API keys | web | — |
+| `OPENAI_API_KEY_KOOXI` | Llave con la que Kooxi transcribe y genera notas de voz; sin ella no escucha ni habla. | OpenAI | platform.openai.com → API keys | web | — |
 
 ## OPENPAY — cobros
 
@@ -213,10 +213,13 @@ Los nombres anteriores (última columna) **ya no se leen**: el respaldo `legado=
 | `ERP_KOOXI_MAX_RESPUESTAS_DIA` | Tope global de respuestas del modelo al día. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `WA_AGENTE_MAX_RESPUESTAS_DIA` |
 | `ERP_KOOXI_MAX_HISTORIAL_CARACTERES` | Historial máximo que se reenvía al modelo (caracteres). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | `WA_AGENTE_MAX_HISTORIAL_CARACTERES` |
 | `ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` | Abre las notas de voz a todos los clientes. Encender solo con el Aviso de Privacidad ya actualizado. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
-| `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` | Números a los que Kooxi sí les escucha notas de voz con el interruptor apagado (coma). No sirve un número del directorio de responsables. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` | Números a los que Kooxi sí les escucha y contesta con notas de voz con los interruptores apagados (coma). No sirve un número del directorio de responsables. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
 | `ERP_KOOXI_VOZ_MODELO` | Modelo de transcripción. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
 | `ERP_KOOXI_VOZ_MAX_SEGUNDOS` | Duración máxima de una nota de voz. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
 | `ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA` | Tope de notas de voz por número al día. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO` | Kooxi contesta con nota de voz a todo cliente que le mande una. Encender solo con el Aviso de Privacidad ya actualizado. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_RESPUESTA_MODELO` | Modelo que genera la voz de Kooxi. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
+| `ERP_KOOXI_VOZ_RESPUESTA_VOZ` | Voz de Kooxi (nombre que le da OpenAI). | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web | — |
 | `ERP_KOOXI_SEGUIMIENTO_DIAS` | Días tras crearse una cotización sin pago para el seguimiento. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | `WA_SEGUIMIENTO_DIAS` |
 | `ERP_RESENA_GOOGLE_URL` | Enlace de reseña en Google para quien califica 4–5 en la encuesta. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | — |
 | `ERP_DEPOSITO_INSPECCION_HORAS` | Horas sin reporte de daños antes de devolver solo el depósito en garantía. | ERP (configuración propia) | Railway → Shared Variables (valor propio; sin panel externo) | web, Programador | — |

@@ -24,6 +24,7 @@ from django.views.decorators.http import require_http_methods
 
 from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
 from contabilidad import services_abonos, services_cierre_wa
+from core_erp import segundo_plano
 from core_erp.ratelimit import rate_limit
 from cumplimiento import services_renovacion
 from operaciones import services as operaciones
@@ -155,6 +156,10 @@ def _procesar_cambio(cambio: dict) -> set:
                     services_agente.registrar_consentimiento(
                         telefono=conv.telefono, boton_id=boton, wamid=mensaje.get('id'))
                 por_contestar.add(conv.pk)
+
+        for estado in valor.get('statuses') or []:
+            if estado.get('status') == 'failed':
+                segundo_plano.enviar('agente', services_agente.voz_no_entregada, estado.get('id', ''))
 
     elif cambio.get('field') == 'smb_message_echoes':
         for eco in valor.get('message_echoes') or []:
