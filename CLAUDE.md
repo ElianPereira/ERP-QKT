@@ -301,6 +301,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-29 — **Aviso de Privacidad v2.9 y voz de Kooxi para todos** (Issue #607; `legal/` tocado con aprobación explícita; sin migración). El Aviso dice que las
+  notas de voz se convierten a texto, que no se guarda el audio ni se usa la voz para identificar a nadie, y que la respuesta hablada es generada por
+  computadora. Publicado por decisión del propietario; las 6 preguntas al abogado del Issue siguen sin respuesta registrada (entre ellas, que el apartado
+  3.3 aún dice que para reservar se remite al cotizador, y Kooxi ya cotiza en el chat). El Simplificado (v2.2) no cambió. Tras el deploy se encienden en
+  `web` `ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` y `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO`; apagarlos regresa todo a texto. OpenAI no entrena con lo que llega por la API (su
+  guía «Your data»).
+
 - 2026-12-29 — **Kooxi contesta con nota de voz** (Issue #607, fase 2; sin migración, sin zonas restringidas). Solo si lo último del cliente fue un audio y no ha
   pedido que le escriban. Apagado: `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO`; los `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` la reciben desde ya. **Qué se dice lo decide
   `services_voz.guion`, no el modelo**: con cifras, fechas, dinero o enlaces la respuesta va escrita completa y la voz solo dice lo que va antes del primer
