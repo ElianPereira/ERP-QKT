@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="qkt-pagina qkt-pagina--angosta qkt-act">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-plus" aria-hidden="true"></i> Nueva actividad</h1>
+        <p class="qkt-pagina__intro">Para algo de una sola vez. Lo que se repite va mejor en una plantilla.</p>
+    </div>
+    <form method="post" class="qkt-panel">{% csrf_token %}
+        <div class="qkt-panel__cuerpo">
+            {{ form.non_field_errors }}
+            <div class="qkt-rejilla">
+            {% for campo in form %}
+                <div class="qkt-campo{% if campo.name == 'plantilla' or campo.name == 'titulo' or campo.name == 'textos' or campo.name == 'pide_foto' %} qkt-rejilla__completo{% endif %}">
+                    {% if campo.name == 'pide_foto' %}<label class="qkt-check">{{ campo }} {{ campo.label }}</label>
+                    {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+                    {% if campo.help_text %}<span class="qkt-campo__ayuda">{{ campo.help_text }}</span>{% endif %}
+                    {{ campo.errors }}
+                </div>
+            {% endfor %}
+            </div>
+            <div class="qkt-botonera">
+                <button class="qkt-btn qkt-btn--primario">Asignar</button>
+                <a class="qkt-btn qkt-btn--secundario" href="{% url 'operaciones:tablero' %}">Cancelar</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -25,26 +25,28 @@ El ingreso del resultado no es igual a la base del ISR. Un cobro anticipado se v
 :::
 
 :::rol DIRECCION
-### Enviarlo
+### Se envía solo
 
-1. Cuando ya están procesados los estados de cuenta de **todas** las cuentas, el sistema abre el cierre y te deja un pendiente. No envía nada solo.
-2. Abre **Contabilidad → Cierres** y el mes. Arriba aparece lo que falta; lo marcado *Falta para poder enviar* se resuelve primero (casi siempre, generar la conciliación).
-3. Toca **Ver PDF** y revísalo.
-4. Escribe tus **notas**: dudas, movimientos raros, qué quieres que revise.
-5. Toca **Enviar al contador**. Guarda las notas y manda el PDF a su correo.
+No tienes que revisarlo ni enviarlo. A las 9:40 de la mañana, en cuanto están procesados los estados de cuenta de **todas** las cuentas, el sistema genera la conciliación que falte, arma el PDF y lo manda al contador por correo. Kooxi se lo manda también por WhatsApp. Es **uno por mes con todas las cuentas**, no uno por cuenta.
 
-Si después corriges algo, usa **Volver a enviar**: le llega como *actualizado*. Con **El que se envió** descargas la última versión que recibió.
+Lo que no cuadre no detiene el envío: sale escrito en las notas para que el contador lo vea. Si no se pudo enviar, te llega un pendiente con el motivo y se intenta otra vez al día siguiente.
 
-### Cuando conteste
+### Lo que contesta el contador
 
-En el mismo cierre, pestaña **Respuesta del contador**, captura sus ingresos, sus costos y gastos y sus observaciones. El sistema muestra la diferencia contra lo que se le envió, y el siguiente cierre la lleva impresa. Su ISR y su IVA no se capturan: salen del acuse que manda.
+Kooxi anota sus observaciones y sus cifras en **Contabilidad → Cierres**, en la pestaña **Respuesta del contador**, y te deja un pendiente por cada observación. Lo que llegue por correo se captura ahí a mano. El siguiente cierre lleva impresa la comparación. Su ISR y su IVA salen del acuse que manda.
+
+Si corriges algo en los libros, abre el cierre y toca **Volver a enviar**: le llega como *actualizado*.
+
+### De qué número se aceptan respuestas
+
+Del contador capturado en **Comunicación → Responsables**. Si no hay, del WhatsApp de **Facturación → Contador**.
 :::
 
 :::rol CONTADOR
 ### Qué se espera de ti
 
-1. Revisa el PDF y anota tus cifras en la tabla del final.
-2. Responde al correo con ellas y con lo que haya que corregir o clasificar distinto.
+1. Revisa el PDF. Te llega al correo y Kooxi te lo manda por WhatsApp; si solo ves un aviso, contéstalo y te llega el archivo.
+2. Toca **Todo correcto**, o escríbele a Kooxi qué corregir y tus totales de ingresos y de costos y gastos. Kooxi solo lee texto: un archivo va por correo.
 3. Manda el acuse de la declaración como siempre, a **impuestos@quintakooxtanil.com**. Con él, el sistema compara solo el ISR y el IVA.
 :::
 

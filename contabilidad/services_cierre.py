@@ -2,7 +2,7 @@
 Cierre mensual para el contador
 ===============================
 Arma un solo PDF con el estado de cuenta, los movimientos contables, la conciliación, las facturas de
-ingreso, la propuesta de resultado, el ISR e IVA y las notas, y se lo manda al contador. Solo lee los
+ingreso, la propuesta de resultado, el ISR e IVA y las notas, y se lo manda al contador por correo y WhatsApp. Solo lee los
 libros: no asienta ni corrige nada. Cada cifra sale del mismo servicio que alimenta su reporte.
 
 El contador lleva su contabilidad aparte; la meta es que los dos resultados sean iguales. Por eso el PDF
@@ -18,6 +18,7 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 
+from . import services_cierre_wa
 from .models import (
     CfdiSAT,
     CierreMensual,
@@ -36,7 +37,6 @@ logger = logging.getLogger(__name__)
 CERO = Decimal('0.00')
 PLANTILLA = 'contabilidad/pdf_cierre_mensual.html'
 ESTADOS_LISTOS = ('PROCESADO', 'CONCILIADO')
-DIAS_PARA_ENVIAR = 3
 
 
 class CierreRechazado(Exception):
@@ -319,7 +319,7 @@ def enviar(cierre, usuario, *, version_vista) -> str:
         raise CierreRechazado("Este cierre ya se envió desde otra ventana. Revisa la fecha de envío.")
     version = version_vista + 1
     asunto = f"Cierre mensual de {cierre.periodo_texto}" + (" (actualizado)" if cierre.estado == 'ENVIADO' else '')
-    comm = reservar_comunicacion(canal='EMAIL', tipo='OTRO', trigger='MANUAL', destinatario=contador.email,
+    comm = reservar_comunicacion(canal='EMAIL', tipo='OTRO', trigger='MANUAL' if usuario else 'CRON', destinatario=contador.email,
                                  asunto=asunto, estado='PENDIENTE',
                                  clave_idempotencia=f'cierre:{cierre.pk}:v{version}')
     if comm is None:
@@ -334,7 +334,7 @@ def enviar(cierre, usuario, *, version_vista) -> str:
         f"Resultado propuesto: ${res['utilidad']:,.2f}\n"
         f"ISR RESICO a pagar: ${imp['isr']['a_pagar']:,.2f}\n{iva}\n\n"
         "Es una propuesta para que la revises, no una declaración. En la última hoja hay una tabla para anotar tus "
-        "cifras: responde a este correo con ellas y con lo que debamos corregir o clasificar distinto.\n\n"
+        "cifras. Contéstale a Kooxi por WhatsApp, o a este correo, con ellas y con lo que debamos corregir.\n\n"
         "Quinta Ko'ox Tanil"), settings.ERP_EMAIL_REMITENTE_NOTIFICACIONES, [contador.email], reply_to=[EMAIL])
     correo.attach(nombre, pdf, 'application/pdf')
     try:
@@ -351,35 +351,47 @@ def enviar(cierre, usuario, *, version_vista) -> str:
         cierre.estado, cierre.enviado_en, cierre.enviado_a = 'ENVIADO', comm.fecha_envio, contador.email
         cierre.enviado_por = cierre.updated_by = usuario
         cierre.resumen = _resumen(datos)
+        cierre.whatsapp = cierre.respuesta = ''
         try:
             cierre.archivo.save(nombre, ContentFile(pdf), save=False)
         except Exception:  # el correo ya salió: sin la copia, el cierre igual queda como enviado
             logger.exception("Cierre %s: enviado, pero no se guardó la copia del PDF", cierre.pk)
         cierre.save()
     resolver_de_objeto(cierre, usuario)
+    services_cierre_wa.mandar(cierre)
     return contador.email
 
 
-# ─── Preparación automática ────────────────────────────────────────────────
+# ─── Envío automático ──────────────────────────────────────────────────────
 
-def preparar(hoy=None):
-    """A diario: en cuanto están procesados los estados de cuenta del mes anterior, abre su cierre y le deja a
-    Dirección el pendiente de revisarlo y enviarlo. No envía nada. Una vez por mes."""
+def procesar(hoy=None):
+    """A diario: en cuanto están procesados los estados de cuenta del mes anterior, arma el cierre y lo manda al
+    contador. Una vez por mes; si no pudo, lo intenta al día siguiente y le deja a Dirección un pendiente con el
+    motivo. Lo que no cuadra no lo detiene: va en las notas del PDF. Devuelve el cierre si salió."""
     from comunicacion.services_pendientes import registrar_pendiente
+
+    from .services_estados_cuenta import generar_conciliacion_preliminar
 
     anio, mes = mes_anterior(hoy)
     cuentas = cuentas_del_mes(anio, mes)
     if not cuentas or any(e is None or e.estado not in ESTADOS_LISTOS for _, e in cuentas):
+        return None  # la falta de un estado de cuenta ya la avisa `reprocesar_estados_correo`
+    cierre, _ = CierreMensual.objects.get_or_create(anio=anio, mes=mes)
+    if cierre.estado == 'ENVIADO':
         return None
-    cierre, nuevo = CierreMensual.objects.get_or_create(anio=anio, mes=mes)
-    if not nuevo:
+    try:
+        for cuenta, estado in cuentas:
+            if estado.conciliacion_id is None:
+                try:
+                    generar_conciliacion_preliminar(estado)
+                except ValueError as e:
+                    raise CierreRechazado(f"{cuenta.nombre}: no se pudo generar la conciliación. {e}") from e
+        enviar(cierre, None, version_vista=cierre.version)
+    except CierreRechazado as e:
+        logger.warning("Cierre %s: no se envió: %s", cierre.pk, e)
+        registrar_pendiente(titulo=f"No se pudo enviar al contador el cierre de {cierre.periodo_texto}",
+                            rol='DIRECCION', tipo='OTRO', detalle=f"{e}\nSe intenta de nuevo mañana.", objeto=cierre,
+                            clave_idempotencia=f'cierre_mensual:{anio}-{mes:02d}')
         return None
-    sin_conciliar = [c.nombre for c, e in cuentas if e.conciliacion_id is None]
-    detalle = "Ya están los estados de cuenta. Revisa el PDF, escribe tus notas y envíalo al contador."
-    if sin_conciliar:
-        detalle += f"\nAntes genera la conciliación de: {', '.join(sin_conciliar)}."
-    registrar_pendiente(titulo=f"Enviar al contador el cierre de {cierre.periodo_texto}", rol='DIRECCION',
-                        tipo='OTRO', detalle=detalle, objeto=cierre,
-                        vence_en=timezone.now() + timedelta(days=DIAS_PARA_ENVIAR),
-                        clave_idempotencia=f'cierre_mensual:{anio}-{mes:02d}')
+    cierre.refresh_from_db()
     return cierre

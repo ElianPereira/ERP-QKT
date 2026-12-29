@@ -207,25 +207,131 @@ class SeguimientoTest(BaseCierre):
         self.assertEqual(previo['observaciones'], 'La compra lleva activo')
 
 
-class PreparacionTest(BaseCierre):
+class AutomaticoTest(BaseCierre):
 
-    def test_se_prepara_una_vez_y_el_envio_cierra_el_pendiente(self):
-        cierre = servicio.preparar(HOY)
-        self.assertEqual((cierre.anio, cierre.mes, mail.outbox), (2026, 2, []))
-        pendiente = Pendiente.objects.get(clave_idempotencia='cierre_mensual:2026-02')
-        self.assertIn('genera la conciliación de: Ingresos', pendiente.detalle)
-        self.assertIsNone(servicio.preparar(HOY))
-        self.conciliar()
-        servicio.enviar(cierre, self.usuario, version_vista=0)
+    def test_concilia_y_envia_solo_una_vez(self):
+        cierre = servicio.procesar(HOY)
+        self.assertEqual((cierre.anio, cierre.mes, cierre.estado, len(mail.outbox)), (2026, 2, 'ENVIADO', 1))
+        self.estado.refresh_from_db()
+        self.assertIsNotNone(self.estado.conciliacion_id)
+        self.assertEqual(ComunicacionCliente.objects.get(canal='EMAIL').trigger, 'CRON')
+        self.assertIsNone(servicio.procesar(HOY))
+        self.assertEqual((len(mail.outbox), Pendiente.objects.count()), (1, 0))
+
+    def test_un_solo_cierre_con_todas_las_cuentas_y_espera_a_que_esten(self):
+        egresos = CuentaBancaria.objects.create(
+            nombre='Egresos', banco='BBVA', clabe='012910001234567892', unidad_negocio=self.unidad,
+            cuenta_contable=CuentaContable.objects.get(codigo_sat='102.02.04'), fecha_saldo_inicial=date(2026, 1, 1))
+        self.assertIsNone(servicio.procesar(HOY))
+        self.assertEqual((mail.outbox, CierreMensual.objects.count()), ([], 0))
+        EstadoCuentaBancario.objects.create(
+            cuenta_bancaria=egresos, periodo_mes=2, periodo_anio=2026, formato='PDF', estado='PROCESADO',
+            archivo=SimpleUploadedFile('g.pdf', b'%PDF-'), saldo_inicial_estado=D('0'), saldo_final_estado=D('0'),
+            fecha_corte_real=date(2026, 2, 28))
+        cierre = servicio.procesar(HOY)
+        self.assertEqual([b['cuenta'].nombre for b in servicio.armar(cierre)['cuentas']], ['Egresos', 'Ingresos'])
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_si_falla_deja_un_pendiente_y_al_dia_siguiente_sale(self):
+        with patch('django.core.mail.EmailMessage.send', side_effect=OSError('caído')):
+            self.assertIsNone(servicio.procesar(HOY))
+        pendiente = Pendiente.objects.get()
+        self.assertIn('No se pudo enviar', pendiente.titulo)
+        self.assertIsNotNone(servicio.procesar(HOY))
         pendiente.refresh_from_db()
-        self.assertEqual(pendiente.estado, 'RESUELTO')
+        self.assertEqual((pendiente.estado, len(mail.outbox)), ('RESUELTO', 1))
 
-    def test_espera_a_que_esten_todas_las_cuentas(self):
-        CuentaBancaria.objects.create(nombre='Egresos', banco='BBVA', clabe='012910001234567892',
-                                      unidad_negocio=self.unidad,
-                                      fecha_saldo_inicial=date(2026, 1, 1))
-        self.assertIsNone(servicio.preparar(HOY))
-        self.assertFalse(CierreMensual.objects.exists())
+
+CONTADOR = '529991112233'
+
+
+@override_settings(META_WA_KOOXI_ID='1', META_WA_KOOXI_TOKEN='t', META_WA_PLANTILLA_AVISO_EQUIPO='aviso_equipo',  # noqa: S106
+                   ERP_KOOXI_ACTIVO=True, ERP_KOOXI_NUMEROS_PRUEBA=[], ERP_WA_NEGOCIO_NUMERO='')
+class KooxiTest(BaseCierre):
+
+    def setUp(self):
+        super().setUp()
+        type(self.contador).objects.update(telefono_whatsapp=CONTADOR)
+        self.posts = []
+        for objetivo, valor in (('comunicacion.services.requests.post', self._post),
+                                ('comunicacion.services.numero_emisor_wa', lambda: '')):
+            p = patch(objetivo, valor)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _post(self, url, **kw):
+        self.posts.append((url.rsplit('/', 1)[-1], kw.get('json') or kw.get('files')))
+        cuerpo = {'id': 'M1'} if url.endswith('/media') else {'messages': [{'id': f'w{len(self.posts)}'}]}
+        return type('R', (), {'status_code': 200, 'text': '', 'json': lambda s: cuerpo})()
+
+    def escribe(self, texto, telefono=CONTADOR, ia=None):
+        from comunicacion import services_agente as agente
+        conv = agente.recibir_mensaje(telefono=telefono, nombre='', texto=texto, wamid=secrets.token_hex(6))
+        with patch('contabilidad.services_cierre_wa.interpretar', return_value=ia), \
+                patch.object(agente, 'responder', return_value=('', {})) as responder:
+            agente._atender_pendientes(conv.pk)
+        conv.refresh_from_db()
+        return conv, responder.called
+
+    def enviados(self):
+        return [p for ruta, p in self.posts if ruta == 'messages']
+
+    def test_sin_ventana_avisa_y_el_pdf_sale_cuando_contesta(self):
+        cierre = servicio.procesar(HOY)
+        aviso, = self.enviados()
+        self.assertEqual((aviso['type'], cierre.whatsapp), ('template', 'AVISADO'))
+        self.escribe('ok', ia={'intencion': 'conforme', 'ingresos': '', 'egresos': ''})
+        pdf = self.enviados()[-1]['interactive']
+        self.assertEqual(pdf['header']['document'], {'id': 'M1', 'filename': 'QKT_CierreMensual_2026-02.pdf'})
+        cierre.refresh_from_db()
+        self.assertEqual((cierre.whatsapp, cierre.respuesta, len(self.enviados())), ('ENVIADO', '', 2))
+
+    def entregado(self):
+        self.escribe('hola')  # abre la ventana de 24 h; aún no hay cierre
+        cierre = servicio.procesar(HOY)
+        self.assertEqual(self.enviados()[-1]['type'], 'interactive')
+        return cierre
+
+    def test_observaciones_y_cifras_escritas(self):
+        cierre = self.entregado()
+        conv, agente = self.escribe('Mis ingresos son 6,000 y los gastos 1,900. La E-12 va a activo', ia={
+            'intencion': 'observacion', 'ingresos': '6000', 'egresos': '1900'})
+        cierre.refresh_from_db()
+        self.assertFalse(agente)
+        self.assertEqual((cierre.respuesta, cierre.contador_ingresos, cierre.contador_egresos),
+                         ('OBSERVACIONES', D('6000'), D('1900')))
+        self.assertIn('La E-12 va a activo', cierre.observaciones_contador)
+        self.assertIn('diferencia $100.00', self.enviados()[-1]['text']['body'])
+        self.assertIn('E-12', Pendiente.objects.get().detalle)
+        self.assertTrue(conv.de_proveedor)
+        self.assertFalse(ComunicacionCliente.objects.filter(cuerpo__contains='diferencia').exists())
+
+    def test_la_ia_no_inventa_cifras_y_sin_ia_no_se_pierde_el_mensaje(self):
+        cierre = self.entregado()
+        self.escribe('Falta una factura', ia={'intencion': 'observacion', 'ingresos': '7777', 'egresos': ''})
+        self.escribe('Y otra de luz', ia=None)
+        cierre.refresh_from_db()
+        self.assertIsNone(cierre.contador_ingresos)
+        self.assertIn('Falta una factura', cierre.observaciones_contador)
+        self.assertIn('Y otra de luz', cierre.observaciones_contador)
+
+    def test_boton_vale_solo_desde_su_telefono(self):
+        cierre = self.entregado()
+        self.escribe(f'cie:{cierre.pk}:ok', telefono='529998887766')
+        cierre.refresh_from_db()
+        self.assertEqual(cierre.respuesta, '')
+        self.escribe(f'cie:{cierre.pk}:ok')
+        cierre.refresh_from_db()
+        self.assertEqual((cierre.respuesta, Pendiente.objects.count()), ('CONFORME', 0))
+
+    def test_otro_numero_sigue_con_el_agente(self):
+        self.entregado()
+        self.assertTrue(self.escribe('Mis ingresos son 1', telefono='529998887766')[1])
+
+    def test_whatsapp_caido_no_detiene_el_correo(self):
+        with patch('comunicacion.services.requests.post', side_effect=OSError('caído')):
+            cierre = servicio.procesar(HOY)
+        self.assertEqual((cierre.estado, cierre.whatsapp, len(mail.outbox)), ('ENVIADO', '', 1))
 
 
 class AdminTest(BaseCierre):

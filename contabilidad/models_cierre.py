@@ -18,6 +18,9 @@ from .models_impuestos import MESES
 
 class CierreMensual(models.Model):
     ESTADO_CHOICES = [('BORRADOR', 'Por enviar'), ('ENVIADO', 'Enviado')]
+    WHATSAPP_CHOICES = [('', 'No enviado'), ('AVISADO', 'Avisado: el PDF sale cuando conteste'),
+                        ('ENVIADO', 'PDF enviado')]
+    RESPUESTA_CHOICES = [('', 'Sin respuesta'), ('CONFORME', 'Todo correcto'), ('OBSERVACIONES', 'Con observaciones')]
 
     anio = models.PositiveSmallIntegerField(verbose_name="Año")
     mes = models.PositiveSmallIntegerField(verbose_name="Mes", choices=[(i, m.capitalize()) for i, m in
@@ -36,14 +39,19 @@ class CierreMensual(models.Model):
     enviado_a = models.EmailField(blank=True, verbose_name="Enviado a")
     enviado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
                                     verbose_name="Enviado por")
+    whatsapp = models.CharField(max_length=10, choices=WHATSAPP_CHOICES, blank=True, default='',
+                                verbose_name="WhatsApp al contador")
 
+    respuesta = models.CharField(max_length=15, choices=RESPUESTA_CHOICES, blank=True, default='',
+                                 verbose_name="Respuesta del contador")
+    respondido_en = models.DateTimeField(null=True, blank=True, verbose_name="Contestó el")
     contador_ingresos = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
                                             verbose_name="Ingresos según el contador")
     contador_egresos = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
                                            verbose_name="Costos y gastos según el contador")
     observaciones_contador = models.TextField(
         blank=True, verbose_name="Observaciones del contador",
-        help_text="Lo que contestó: qué corregir o clasificar distinto. Sale en el cierre del mes siguiente.")
+        help_text="Kooxi anota aquí lo que contesta por WhatsApp. Sale en el cierre del mes siguiente.")
 
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
                                    verbose_name="Creado por")

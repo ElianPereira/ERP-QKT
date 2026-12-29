@@ -139,6 +139,7 @@ pre-commit · CI en GitHub Actions.
   desde `comercial`), conciliación bancaria.
 - `nomina/`, `facturacion/`, `comunicacion/`, `reportes/`, `operaciones/` —
   un dominio cada una; `reportes/services/*.py` centraliza reportes PDF/Excel.
+- `operaciones/` incluye además el tablero de actividades del personal (`services_supervision.py`) y el programador.
 - `indicadores/` — KPIs de dirección (capacidad, equilibrio, plan óptimo anual, metas); solo
   superusuario, solo lectura sobre datos existentes + parámetros del propietario.
 - `marketing/` — prospectos (`Lead`, embudo derivado de mensajes/visitas/cotizaciones), motivos de pérdida y
@@ -300,13 +301,26 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
-- 2026-12-28 — **Cierre mensual para el contador** (pedido del propietario: que sus resultados y los del ERP lleguen a ser 1 a 1; solo lee los
-  libros; sin zonas restringidas; migración `contabilidad.0050`, una tabla). **Contabilidad → Cierres** (`CierreMensual`, `services_cierre.py`): un PDF
-  con estado de cuenta, pólizas, conciliación, facturas de ingreso, resultado con balanza, ISR/IVA y notas. Cada cifra sale del servicio de su
-  reporte. `preparar_cierre_mensual` (diario 09:40) abre el cierre del mes anterior cuando **todas** las cuentas tienen su estado procesado y deja un
-  pendiente; **enviar es siempre un clic de Dirección**. Bloquean el envío: mes sin terminar, estado o conciliación faltante; lo demás sale impreso
-  en Notas. Al enviar se sellan las cifras (`resumen`) y contra ellas se compara lo que conteste el contador; su ISR e IVA salen del acuse (se suma lo
-  pagado entre normal y complementarias). La conciliación se recalcula al armar el PDF.
+- 2026-12-28 — **Cierre mensual para el contador** (pedido del propietario: que sus resultados y los del ERP lleguen a ser 1 a 1, sin que él revise
+  nada; solo lee los libros; sin zonas restringidas; migración `contabilidad.0050`, una tabla). **Uno por mes con todas las cuentas**. **Contabilidad →
+  Cierres** (`CierreMensual`, `services_cierre.py`): un PDF con estado de cuenta, pólizas, conciliación, facturas de ingreso, resultado con balanza, ISR/IVA y
+  notas; cada cifra sale del servicio de su reporte. `enviar_cierre_mensual` (diario 09:40) lo manda **solo**, una vez, cuando todas las cuentas tienen su
+  estado procesado (genera la conciliación que falte); lo que no cuadra no lo detiene, sale impreso en Notas. Solo si falla abre un pendiente. Dirección
+  únicamente reenvía una versión corregida. **Kooxi** (`services_cierre_wa.py`): el correo sale siempre (Meta acepta con 200 mensajes que luego no entrega) y
+  por WhatsApp va el PDF con botones `cie:<id>:ok|obs`; sin ventana de 24 h va la plantilla del equipo y el PDF sale en cuanto contesta algo. Sus mensajes se
+  guardan tal cual en Observaciones y las cifras solo si están escritas en el texto; cada observación abre un pendiente a Dirección. Vale desde el
+  teléfono del CONTADOR en Responsables o, si no hay, el de Facturación → Contador. Su conversación lleva cifras: usa `de_proveedor` (solo Dirección) y la
+  bitácora va sin contenido. Al enviar se sellan las cifras (`resumen`); su ISR e IVA salen del acuse.
+
+- 2026-12-28 — **Actividades de la Quinta: quincenal, tablero y revisión** (pedido del propietario por la baja de productividad; sin zonas restringidas;
+  migración `operaciones.0007`, aditiva). **Cadencias** en `operaciones/calendario.py` (única fuente; el cron, el tablero y «Próximas fechas» leen de
+  ahí): quincenal = una semana sí y una no desde `fecha_inicio`; «dos veces al mes» = día fijo y 15 días después; hasta anual; `dias_semana` admite varios días
+  (`dia_semana` queda solo por el traslape del deploy, se puede quitar después). **Preparación**: una tarea por **cada** plantilla activa del servicio (antes solo la
+  primera) y `dias_desplazamiento` (víspera, limpieza de salida); si la venta cambia de fecha u hora se mueve o se cancela y sale otra; una venta cancelada ya no manda nada.
+  **Supervisión** (`services_supervision.py`): Actividades = día por persona; se aprueba o se regresa con los puntos que faltan (WhatsApp solo con eso);
+  «No se hará» no se borra ni se vuelve a generar. La tarea copia sus puntos: cambiar la plantilla no altera lo asignado. El colaborador sigue solo en WhatsApp
+  (LISTO y foto; su foto no pasa por Kooxi). **Desempeño** no cuenta lo que no le llegó a la persona. Ya no se reintentan checklists de días pasados.
+  El grupo Ventas (encargado) recibe `operaciones` sin borrar ni ver Ejecuciones: antes no veía el módulo.
 
 - 2026-12-24 — **Mínimo de personas por producto** (precios tocados con aprobación del propietario; sin zonas restringidas; migraciones `comercial.0151`,
   un campo, y `0152`, datos: Taquiza = 50). La descripción de la taquiza decía «base de 50 personas» y se cobraban $3,000 para 20. `Producto.minimo_personas`

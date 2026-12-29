@@ -1,4 +1,4 @@
-"""Cierre mensual para el contador: revisar, ver el PDF, enviarlo y anotar lo que contestó."""
+"""Cierre mensual para el contador: consultar lo enviado y lo que contestó, y reenviar si hubo correcciones."""
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
@@ -19,18 +19,20 @@ class CierreMensualAdmin(admin.ModelAdmin):
     change_form_template = 'admin/contabilidad/cierremensual/change_form.html'
     list_display = ['periodo_display', 'estado_display', 'enviado_display', 'comparacion_display', 'pdf_display']
     list_filter = [('estado', con_titulo('Estado')), ('anio', con_titulo('Año'))]
-    CONTROL = ['estado', 'version', 'enviado_en', 'enviado_a', 'enviado_por', 'created_by', 'created_at', 'updated_by',
-               'updated_at']
+    CONTROL = ['estado', 'version', 'enviado_en', 'enviado_a', 'enviado_por', 'whatsapp', 'created_by', 'created_at',
+               'updated_by', 'updated_at']
+    RESPUESTA = ['respuesta', 'respondido_en']
     fieldsets = [
         ('Cierre', {'fields': ['anio', 'mes', 'notas']}),
-        ('Respuesta del contador', {'fields': ['contador_ingresos', 'contador_egresos', 'observaciones_contador'],
-                                    'description': "Sus cifras del mes, sin IVA. El ISR y el IVA no se capturan: "
+        ('Respuesta del contador', {'fields': [*RESPUESTA, 'contador_ingresos', 'contador_egresos', 'observaciones_contador'],
+                                    'description': "Kooxi lo llena con lo que contesta por WhatsApp; captura aquí "
+                                                   "lo que llegue por correo. Cifras sin IVA. El ISR y el IVA no se capturan: "
                                                    "salen de su acuse del SAT."}),
         ('Control', {'fields': CONTROL}),
     ]
 
     def get_readonly_fields(self, request, obj=None):
-        return self.CONTROL + (['anio', 'mes'] if obj else [])
+        return self.CONTROL + self.RESPUESTA + (['anio', 'mes'] if obj else [])
 
     def get_fieldsets(self, request, obj=None):
         return self.fieldsets if obj else self.fieldsets[:1]
@@ -48,7 +50,11 @@ class CierreMensualAdmin(admin.ModelAdmin):
             obj.created_by = request.user
             return super().save_model(request, obj, form, change)
         # Solo lo capturado: guardar el formulario no debe pisar un envío hecho mientras estaba abierto.
-        obj.save(update_fields=[*form.changed_data, 'updated_by', 'updated_at'])
+        campos = [*form.changed_data, 'updated_by', 'updated_at']
+        if 'observaciones_contador' in form.changed_data and obj.observaciones_contador and not obj.respuesta:
+            obj.respuesta, obj.respondido_en = 'OBSERVACIONES', timezone.now()
+            campos += self.RESPUESTA
+        obj.save(update_fields=campos)
 
     def response_add(self, request, obj, post_url_continue=None):
         messages.success(request, f"{obj}: revisa los puntos y envíalo.")
@@ -115,7 +121,9 @@ class CierreMensualAdmin(admin.ModelAdmin):
     def comparacion_display(self, obj):
         filas = obj.comparacion_resultado()
         if not filas:
-            return ui.badge('Sin respuesta', ui.NEUTRO) if obj.estado == 'ENVIADO' else ui.vacio()
+            tonos = {'CONFORME': ui.EXITO, 'OBSERVACIONES': ui.ALERTA}
+            return (ui.badge(obj.get_respuesta_display(), tonos.get(obj.respuesta, ui.NEUTRO))
+                    if obj.estado == 'ENVIADO' else ui.vacio())
         diferencia = max((abs(f[3]) for f in filas))
         return ui.badge('Igual', ui.EXITO) if not diferencia else ui.badge(f"Difiere ${diferencia:,.2f}", ui.ALERTA)
 

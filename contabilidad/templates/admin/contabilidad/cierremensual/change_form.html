@@ -7,7 +7,7 @@
 <div class="qkt-botonera qkt-botonera--arriba">
     <a class="qkt-btn qkt-btn--secundario" href="{{ url_pdf }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> Ver PDF</a>
     {% if puede_enviar %}
-    <button type="submit" name="_enviar" value="1" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se guardan tus notas y el PDF sale al correo del contador. ¿Continuar?"><i class="fas fa-paper-plane" aria-hidden="true"></i> {% if original.estado == 'ENVIADO' %}Volver a enviar{% else %}Enviar al contador{% endif %}</button>
+    <button type="submit" name="_enviar" value="1" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se guardan tus notas y el PDF sale al correo y al WhatsApp del contador. ¿Continuar?"><i class="fas fa-paper-plane" aria-hidden="true"></i> {% if original.estado == 'ENVIADO' %}Volver a enviar{% else %}Enviar al contador{% endif %}</button>
     {% endif %}
     {% if url_enviado %}<a class="qkt-btn qkt-btn--secundario" href="{{ url_enviado }}" target="_blank" rel="noopener"><i class="fas fa-download" aria-hidden="true"></i> El que se envió</a>{% endif %}
 </div>

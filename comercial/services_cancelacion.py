@@ -518,11 +518,10 @@ def _ejecutar_cambio(s: SolicitudCancelacion) -> Resultado:
         Cotizacion.objects.filter(pk=cot.pk).update(**campos)
         s.estado, s.detalle_ejecucion = 'EJECUTADA', f'Fecha movida de {cot.fecha_evento} a {s.fecha_nueva}.'
         s.save(update_fields=['estado', 'detalle_ejecucion', 'updated_at'])
-        fecha_anterior = cot.fecha_evento
         cot.refresh_from_db()
         # `update()` no dispara signals: la preparación hay que moverla a mano.
-        from operaciones.services import reubicar_tareas_turnover
-        reubicar_tareas_turnover(cot, fecha_anterior)
+        from operaciones.services import generar_tareas_turnover
+        generar_tareas_turnover(cot)
         from .services_pedidos import programar
         programar(cot.pk)
     _avisar_cliente(s, 'cambio', TEXTOS['cambio'].format(folio=_folio(cot), fecha=s.fecha_nueva.strftime('%d/%m/%Y')),

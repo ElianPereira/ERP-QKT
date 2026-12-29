@@ -1,0 +1,92 @@
+{% extends "admin/base_site.html" %}
+{% load qkt_horarios %}
+{% block content %}
+<div class="qkt-pagina qkt-act">
+    <div class="qkt-pagina__cabecera">
+        <a class="qkt-btn qkt-btn--sm qkt-btn--enlace qkt-act__volver" href="{{ volver }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ tarea.fecha|date:"l j \d\e F"|lower }}</a>
+        <h1 class="qkt-pagina__titulo"><i class="fas {{ t.icono }}" aria-hidden="true"></i> {{ t.titulo }}</h1>
+        <span class="qkt-badge qkt-badge--{{ t.tono }}">{{ t.etiqueta }}</span>
+        {% if tarea.correcciones %}<span class="qkt-badge qkt-badge--alerta">Se regresó {{ tarea.correcciones }} ve{{ tarea.correcciones|pluralize:"z,ces" }}</span>{% endif %}
+    </div>
+
+    <div class="qkt-datos">
+        <div class="qkt-dato"><span class="qkt-dato__label">Responsable</span><span class="qkt-dato__valor">{{ tarea.responsable.nombre|default:"Sin responsable" }}</span></div>
+        <div class="qkt-dato"><span class="qkt-dato__label">Terminar antes de</span><span class="qkt-dato__valor">{{ tarea.hora_limite|hora_ampm }}</span></div>
+        <div class="qkt-dato"><span class="qkt-dato__label">Lista por WhatsApp</span><span class="qkt-dato__valor">{% if tarea.estado_operativo == 'ENVIADO' %}Enviada{% elif tarea.estado_operativo == 'FALLIDO' %}No le llegó{% else %}Sale 2 horas antes de su entrada{% endif %}</span></div>
+        {% if tarea.completada_en %}<div class="qkt-dato"><span class="qkt-dato__label">Terminó</span><span class="qkt-dato__valor">{{ tarea.completada_en|date:"d/m" }}, {{ tarea.completada_en|hora_ampm }}{% if t.tarde %} · tarde{% endif %}</span></div>{% endif %}
+        {% if t.cotizacion %}<div class="qkt-dato"><span class="qkt-dato__label">Servicio</span><span class="qkt-dato__valor">COT-{{ t.cotizacion.pk|stringformat:"03d" }} · {{ t.cotizacion.get_tipo_servicio_display }}</span></div>{% endif %}
+        {% if tarea.revisada_en %}<div class="qkt-dato"><span class="qkt-dato__label">Revisó</span><span class="qkt-dato__valor">{{ tarea.revisada_por.get_full_name|default:tarea.revisada_por.username }}</span></div>{% endif %}
+    </div>
+
+    {% if t.no_le_llego %}<div class="qkt-aviso qkt-aviso--error">El mensaje no le llegó al responsable. Revisa que tenga teléfono en Nómina → Empleados; el sistema lo vuelve a intentar durante el día.</div>{% endif %}
+    {% if tarea.cancelada_en %}<div class="qkt-aviso qkt-aviso--info">No se hará: {{ tarea.motivo_cancelacion }}</div>{% endif %}
+    {% if tarea.nota_revision %}<div class="qkt-aviso qkt-aviso--{% if tarea.revision == 'CORREGIR' %}alerta{% else %}info{% endif %}"><span class="qkt-aviso__titulo">Nota de la revisión</span>{{ tarea.nota_revision }}</div>{% endif %}
+
+    {% if fotos or t.falta_foto %}
+    <section class="qkt-panel">
+        <header class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Fotos</h2></header>
+        <div class="qkt-panel__cuerpo">
+            {% if t.falta_foto %}<p class="qkt-num--alerta qkt-act__sin-foto"><i class="fas fa-camera" aria-hidden="true"></i> Se le pidió foto y todavía no la manda.</p>{% endif %}
+            <div class="qkt-act__fotos">
+            {% for f in fotos %}<a href="{{ f.url }}" target="_blank" rel="noopener">{% if f.pdf %}<i class="fas fa-file-pdf" aria-hidden="true"></i> PDF{% else %}<img src="{{ f.url }}" alt="Foto de las {{ f.en|hora_ampm }}" loading="lazy">{% endif %}</a>{% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <form method="post" action="{% url 'operaciones:accion' tarea.pk %}" class="qkt-panel">{% csrf_token %}
+        <header class="qkt-panel__cab"><h2 class="qkt-panel__titulo">{% if t.situacion == 'POR_REVISAR' %}Revisión{% else %}Qué hay que hacer{% endif %}</h2>
+            {% if t.situacion == 'POR_REVISAR' and puntos %}<span class="qkt-sub">Marca solo lo que falta</span>{% endif %}</header>
+        <ul class="qkt-act__puntos">
+        {% for p in puntos %}
+            <li>
+            {% if t.situacion == 'POR_REVISAR' and p.pk and perms.operaciones.change_tareaprogramada %}
+                <label><input type="checkbox" name="mal" value="{{ p.pk }}"><span class="qkt-act__marca" aria-hidden="true"></span><span>{{ p.texto }}</span></label>
+            {% else %}
+                <i class="fas {% if p.resultado == 'BIEN' %}fa-circle-check qkt-num--exito{% elif p.resultado == 'MAL' %}fa-circle-xmark qkt-num--error{% else %}fa-circle qkt-vacio{% endif %}" aria-hidden="true"></i><span>{{ p.texto }}{% if p.resultado == 'MAL' %} <span class="qkt-badge qkt-badge--error">Falta</span>{% endif %}</span>
+            {% endif %}
+            </li>
+        {% empty %}<li class="qkt-vacio">Sin lista de puntos.</li>{% endfor %}
+        </ul>
+        {% if t.situacion == 'POR_REVISAR' and perms.operaciones.change_tareaprogramada %}
+        <div class="qkt-panel__cuerpo">
+            <input type="hidden" name="dia" value="{% now 'Y-m-d' %}">
+            <div class="qkt-campo"><label for="nota">Qué hay que corregir</label>
+                <input class="form-control" id="nota" name="nota" maxlength="300" placeholder="Opcional: el responsable lo recibe por WhatsApp"></div>
+            <div class="qkt-act__decidir">
+                <button class="qkt-btn qkt-btn--primario" name="accion" value="aprobar"><i class="fas fa-check" aria-hidden="true"></i> Aprobar</button>
+                <button class="qkt-btn qkt-btn--peligro" name="accion" value="corregir"><i class="fas fa-rotate-left" aria-hidden="true"></i> Regresar para corregir</button>
+            </div>
+        </div>
+        {% endif %}
+    </form>
+
+    {% if abierta and perms.operaciones.change_tareaprogramada %}
+    <section class="qkt-panel">
+        <header class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Cambios</h2></header>
+        <div class="qkt-act__cambios">
+            <form method="post" action="{% url 'operaciones:accion' tarea.pk %}">{% csrf_token %}
+                <div class="qkt-campo"><label for="responsable">Le toca a</label>
+                    <select class="form-control" id="responsable" name="responsable" required>
+                        <option value="">Elige a la persona</option>
+                        {% for e in empleados %}<option value="{{ e.pk }}"{% if e.pk == tarea.responsable_id %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+                    </select></div>
+                <button class="qkt-btn qkt-btn--secundario" name="accion" value="reasignar">Cambiar responsable</button>
+            </form>
+            {% if ya_llego %}
+            <form method="post" action="{% url 'operaciones:accion' tarea.pk %}">{% csrf_token %}
+                <div class="qkt-campo"><label for="hora">La terminó a las</label>
+                    <input class="form-control" type="time" id="hora" name="hora"><span class="qkt-campo__ayuda">Vacío = ahora.</span></div>
+                <button class="qkt-btn qkt-btn--secundario" name="accion" value="terminada">Marcar como terminada</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'operaciones:accion' tarea.pk %}">{% csrf_token %}
+                <div class="qkt-campo"><label for="motivo">No se hará porque</label>
+                    <input class="form-control" id="motivo" name="motivo" maxlength="200" required placeholder="Llovió, falta material…"></div>
+                <button class="qkt-btn qkt-btn--peligro" name="accion" value="cancelar">No se hará</button>
+            </form>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

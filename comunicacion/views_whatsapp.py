@@ -23,9 +23,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from comercial import services_cancelacion, services_ordenes_wa, services_proveedores_wa, services_terminal
-from contabilidad import services_abonos
+from contabilidad import services_abonos, services_cierre_wa
 from core_erp.ratelimit import rate_limit
 from cumplimiento import services_renovacion
+from operaciones import services as operaciones
 
 from . import (
     services_agente,
@@ -66,6 +67,7 @@ def _es_boton_interno(identificador) -> bool:
             or services_renovacion.es_boton(identificador)
             or services_inspeccion.es_boton(identificador) or services_visitas.es_boton(identificador)
             or services_ordenes_wa.es_boton(identificador)
+            or services_cierre_wa.es_boton(identificador)
             or services_abonos.es_boton(identificador) or services_proveedores_wa.es_boton(identificador)
             or consentimiento.es_boton(identificador or '')
             or services_cancelacion.es_boton(identificador) or services_arco.es_boton(identificador)
@@ -101,10 +103,12 @@ def _texto(mensaje: dict) -> str:
 
 def _archivo(mensaje: dict, telefono: str):
     """`(texto, media_id, mime)` de una foto o PDF de un responsable del directorio
-    (pie de foto como texto); `None` si no lo es: a los demás les sigue el aviso de
+    o de un colaborador con tareas de hoy (pie de foto como texto); `None` si no lo es: a los demás les sigue el aviso de
     «solo texto». Los archivos se descargan al atenderlos, nunca llegan al agente."""
     tipo = mensaje.get('type')
-    if tipo not in ('image', 'document') or services_responsables.rol_de_telefono(telefono) is None:
+    if tipo not in ('image', 'document'):
+        return None
+    if services_responsables.rol_de_telefono(telefono) is None and not operaciones.espera_foto_de(telefono):
         return None
     datos = mensaje.get(tipo) or {}
     if not datos.get('id'):

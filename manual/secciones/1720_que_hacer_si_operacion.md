@@ -19,3 +19,11 @@ Contesta **LISTO** al mismo mensaje. Si no contestas, una hora después de tu ho
 :::quehacer No puedo completar una tarea (falta material, algo está dañado)
 Avisa al encargado en el momento y contesta **LISTO** solo cuando todo lo demás esté hecho. No marques como terminada una tarea que no hiciste.
 :::
+
+:::quehacer Me regresaron una actividad
+Lee lo que falta en el mensaje, corrígelo y vuelve a contestar **LISTO**.
+:::
+
+:::quehacer Me pidieron foto y no la mandé
+Mándala por el mismo chat de WhatsApp; se guarda sola en la actividad que terminaste.
+:::
