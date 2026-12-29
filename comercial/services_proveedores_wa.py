@@ -1026,6 +1026,10 @@ def _solicitudes_de(telefono):
         fecha_evento__gte=hoy - timedelta(days=60)).select_related('cotizacion', 'proveedor').order_by('-pk')[:10])
 
 
+def tiene_algo_en_curso(telefono) -> bool:
+    return bool(_solicitudes_de(_telefono(telefono)))
+
+
 def atender_texto(conv, texto):
     """Mensaje escrito por un proveedor con algo en curso. False si no lo es (sigue el flujo de clientes)."""
     solicitudes = _solicitudes_de(_telefono(conv.telefono))

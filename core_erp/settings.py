@@ -506,6 +506,15 @@ ERP_KOOXI_DINERO_MAX = env('ERP_KOOXI_DINERO_MAX', default='5000.00', cast=Decim
 ERP_KOOXI_MAX_HISTORIAL_CARACTERES = env('ERP_KOOXI_MAX_HISTORIAL_CARACTERES', default=40000, cast=int)
 # La llave de Anthropic se pasa explícita a cada cliente (api_key=settings.ANTHROPIC_API_KEY_KOOXI).
 ANTHROPIC_API_KEY_KOOXI = env('ANTHROPIC_API_KEY_KOOXI', default='')
+# Notas de voz (Issue #607, `comunicacion/services_voz.py`). Los números de prueba
+# funcionan con el interruptor apagado; encenderlo las abre a todos los clientes y
+# exige antes publicar un Aviso de Privacidad que lo diga. Sin llave no se escucha nada.
+OPENAI_API_KEY_KOOXI = env('OPENAI_API_KEY_KOOXI', default='')
+ERP_KOOXI_VOZ_ESCUCHA_ACTIVO = env('ERP_KOOXI_VOZ_ESCUCHA_ACTIVO', default=False, cast=bool)
+ERP_KOOXI_VOZ_NUMEROS_PRUEBA = env('ERP_KOOXI_VOZ_NUMEROS_PRUEBA', default='', cast=Csv())
+ERP_KOOXI_VOZ_MODELO = env('ERP_KOOXI_VOZ_MODELO', default='gpt-transcribe')
+ERP_KOOXI_VOZ_MAX_SEGUNDOS = env('ERP_KOOXI_VOZ_MAX_SEGUNDOS', default=120, cast=int)
+ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA = env('ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA', default=15, cast=int)
 
 # --- STORAGES (Cloudflare R2, S3-compatible) ---
 STORAGES = {
