@@ -1,6 +1,8 @@
-"""Notas de voz (Issue #607, fase 1). El proveedor y Meta siempre simulados."""
+"""Notas de voz (Issue #607). El proveedor y Meta siempre simulados."""
+import base64
 from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -8,7 +10,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from comunicacion import services_agente, services_voz
+from comunicacion import services_agente, services_guardia, services_voz
 from comunicacion.models import ConversacionWhatsApp, MensajeWhatsApp, Responsable
 from comunicacion.services_tablero import metricas_agente
 from comunicacion.views_whatsapp import _procesar_cambio
@@ -19,7 +21,15 @@ from .utils import TEL_CLIENTE, RespuestaFalsa, wa_settings
 
 VOZ = dict(AGENTE, OPENAI_API_KEY_KOOXI='llave-de-prueba', ERP_KOOXI_VOZ_ESCUCHA_ACTIVO=True,
            ERP_KOOXI_VOZ_NUMEROS_PRUEBA=[], ERP_KOOXI_VOZ_MODELO='gpt-transcribe',
-           ERP_KOOXI_VOZ_MAX_SEGUNDOS=120, ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA=15)
+           ERP_KOOXI_VOZ_MAX_SEGUNDOS=120, ERP_KOOXI_VOZ_MAX_AUDIOS_NUMERO_DIA=15,
+           ERP_KOOXI_VOZ_RESPUESTA_ACTIVO=False, ERP_KOOXI_VOZ_RESPUESTA_MODELO='gpt-audio-1.5',
+           ERP_KOOXI_VOZ_RESPUESTA_VOZ='marin')
+
+
+def _con_consumo(texto):
+    respuesta = _respuesta(_texto(texto))
+    respuesta.usage, respuesta.model = SimpleNamespace(input_tokens=10, output_tokens=5), 'claude-opus-5-5'
+    return respuesta
 
 
 def ogg(segundos, omitidas=312):
@@ -298,7 +308,7 @@ class ImpedimentoTest(VozBase):
 class PantallasTest(VozBase):
     def test_tablero_y_chat(self):
         self.recibir()
-        self.assertEqual(metricas_agente(7)['voz'], {'notas': 1, 'sin_transcribir': 0, 'costo_usd': Decimal('0.00')})
+        self.assertEqual(metricas_agente(7)['voz'], {'notas': 1, 'habladas': 0, 'sin_transcribir': 0, 'costo_usd': Decimal('0.00')})
         MensajeWhatsApp.objects.filter(es_voz=True).update(voz_segundos=600)
         self.assertEqual(metricas_agente(7)['voz']['costo_usd'], Decimal('0.05'))
         login_superuser_con_totp(self.client, get_user_model().objects.create_superuser('dir', 'd@qkt.test', 'x'))
@@ -310,3 +320,163 @@ class PantallasTest(VozBase):
         self.recibir()
         MensajeWhatsApp.objects.filter(es_voz=True).update(voz_modelo='otro')
         self.assertIsNone(metricas_agente(7)['voz']['costo_usd'])
+
+
+class GuionTest(SimpleTestCase):
+    def test_sin_datos_basta_con_decirlo(self):
+        self.assertEqual(services_voz.guion('*¡Claro!* 😊\n\n¿Qué tipo de evento es?'),
+                         ('¡Claro! ¿Qué tipo de evento es?', True))
+
+    def test_con_datos_dice_el_inicio_y_la_pregunta(self):
+        texto = ('¡Qué gusto! Te paso los precios:\n- Básica: $2,000.00\n- Premium: $3,000.00\n\n'
+                 'Las dos incluyen alberca.\n\n¿Cuál te gusta más?')
+        self.assertEqual(services_voz.guion(texto), (
+            f'¡Qué gusto! {services_voz.POR_ESCRITO} ¿Cuál te gusta más?', False))
+
+    def test_ningun_dato_se_dice(self):
+        for dato in ('Sale en $2,000.00.', 'Es el sábado.', 'Es el catorce de febrero.', 'Son dos mil pesos.',
+                     'Cuesta quinientos.', 'Paga el cincuenta por ciento.', 'Tu folio es COT-145.',
+                     'Entra a quintakooxtanil.com para verlo.', 'Escribe a hola@qkt.test ya.', 'Para veinte personas.'):
+            dicho, basta = services_voz.guion(f'Con gusto. {dato} ¿Te late?')
+            self.assertFalse(basta, dato)
+            self.assertEqual(dicho, f'Con gusto. {services_voz.POR_ESCRITO} ¿Te late?')
+
+    def test_sin_nada_que_decir_solo_texto(self):
+        self.assertEqual(services_voz.guion('Son $2,000.00.'), ('', False))
+        self.assertEqual(services_voz.guion('👍'), ('', False))
+
+    def test_larga_se_corta_y_va_escrita(self):
+        dicho, basta = services_voz.guion('Esta frase no trae ningún dato concreto. ' * 20 + '¿Seguimos?')
+        self.assertFalse(basta)
+        self.assertLessEqual(len(dicho), services_voz.MAX_GUION)
+        self.assertTrue(dicho.endswith(f'{services_voz.POR_ESCRITO} ¿Seguimos?'))
+
+    def test_mil_gracias_no_es_una_cifra(self):
+        self.assertTrue(services_voz.guion('¡Mil gracias!')[1])
+
+
+class HablarTest(VozBase):
+    """Contestar con nota de voz."""
+
+    def setUp(self):
+        super().setUp()
+        self.voz, self.notas, self.dichos, self.leido = 200, [], [], None
+        self.enterContext(self.settings(ERP_KOOXI_VOZ_RESPUESTA_ACTIVO=True))
+
+    def _post(self, url, **kw):
+        if url == services_voz.URL_VOZ:
+            texto = kw['json']['messages'][1]['content'].removeprefix('<leer>').removesuffix('</leer>')
+            self.dichos.append(texto)
+            return RespuestaFalsa(self.voz, {'choices': [{'message': {'audio': {
+                'data': base64.b64encode(ogg(8)).decode(), 'transcript': self.leido or texto}}}]})
+        if url.endswith('/media'):
+            return RespuestaFalsa(200, {'id': 'SUBIDA1'})
+        if (kw.get('json') or {}).get('type') == 'audio':
+            self.notas.append(kw['json']['audio'])
+            return RespuestaFalsa(200, {'messages': [{'id': 'wamid.nota'}]})
+        return super()._post(url, **kw)
+
+    def _texto_cliente(self, cuerpo, wamid='wamid.t1'):
+        cambio = _audio(wamid=wamid)
+        cambio['value']['messages'][0].update(type='text', text={'body': cuerpo})
+        return cambio
+
+    def _solo_texto(self, texto):
+        self.assertEqual((self.enviados[-1], self.enviados.count(texto), self.notas), (texto, 1, []))
+
+    def test_sin_datos_sale_solo_la_nota(self):
+        cliente = self.recibir(texto="¡Hola! Soy Kooxi, de Quinta Ko'ox Tanil. ¿Qué celebran?")
+        self.assertEqual(self.notas, [{'id': 'SUBIDA1', 'voice': True}])
+        self.assertEqual(self.enviados, [services_agente.AVISO_INICIAL])
+        self.assertEqual(self.dichos, ['¡Hola! Soy Cóoshi, de Quinta Co-ósh Taníl. ¿Qué celebran?'])
+        nota = MensajeWhatsApp.objects.get(direccion='AGENTE', es_voz=True)
+        self.assertEqual((nota.texto, nota.voz_segundos, nota.voz_modelo, nota.wamid),
+                         ("¡Hola! Soy Kooxi, de Quinta Ko'ox Tanil. ¿Qué celebran?", 8, 'gpt-audio-1.5', 'wamid.nota'))
+        self.assertIn(services_voz.ENCABEZADO_HABLADO, cliente.enviados[0][-1]['content'][0]['text'])
+
+    def test_con_datos_sale_escrita_completa_y_hablada_sin_ellos(self):
+        texto = 'Con gusto. Para 20 personas sale en $2,000.00. ¿Te la cotizo?'
+        self.recibir(_con_consumo(texto))
+        self.assertEqual(self.enviados[-1], texto)
+        self.assertEqual(self.dichos, [f'Con gusto. {services_voz.POR_ESCRITO} ¿Te la cotizo?'])
+        self.assertEqual(len(self.notas), 1)
+        self.assertEqual(services_agente._respuestas_de_hoy().count(), 1)
+
+    def test_un_texto_nunca_recibe_voz(self):
+        self.recibir()
+        self.notas.clear()
+        self.recibir(cambio=self._texto_cliente('Gracias'), texto='¡A ti!')
+        self._solo_texto('¡A ti!')
+
+    def test_si_pide_que_le_escriban_ya_no_habla(self):
+        self.transcripcion = RespuestaFalsa(200, {'text': 'mejor escríbeme, estoy en el trabajo'})
+        self.recibir(texto='Claro')
+        self._solo_texto('Claro')
+        self.transcripcion = RespuestaFalsa(200, {'text': '¿y tienen alberca?'})
+        self.recibir(cambio=_audio('wamid.voz2'), texto='Sí tenemos')
+        self._solo_texto('Sí tenemos')
+        self.transcripcion = RespuestaFalsa(200, {'text': 'ya puedes, mándame audio'})
+        self.recibir(cambio=_audio('wamid.voz3'), texto='Va')
+        self.assertEqual(len(self.notas), 1)
+
+    def test_apagado_contesta_por_texto_salvo_numeros_de_prueba(self):
+        with self.settings(ERP_KOOXI_VOZ_RESPUESTA_ACTIVO=False):
+            self.recibir(texto='Claro')
+            self._solo_texto('Claro')
+        with self.settings(ERP_KOOXI_VOZ_RESPUESTA_ACTIVO=False, ERP_KOOXI_VOZ_NUMEROS_PRUEBA=[TEL_CLIENTE]):
+            self.recibir(cambio=_audio('wamid.voz2'))
+        self.assertEqual(len(self.notas), 1)
+
+    def test_si_falla_la_voz_llega_el_texto_una_vez(self):
+        self.voz = 500
+        with self.assertLogs('comunicacion.services_voz', 'ERROR'):
+            self.recibir(texto='Claro')
+        self._solo_texto('Claro')
+
+    def test_si_no_leyo_el_guion_se_descarta(self):
+        self.leido = 'Claro que sí, te hago un descuento'
+        self.recibir(texto='Claro')
+        self._solo_texto('Claro')
+
+    def test_si_meta_no_la_acepta_llega_el_texto(self):
+        with patch.object(services_agente, 'enviar_whatsapp_voz') as enviar:
+            enviar.return_value.estado = 'FALLIDO'
+            self.recibir(texto='Claro')
+        self._solo_texto('Claro')
+
+    def test_lo_que_detiene_el_filtro_no_se_dice(self):
+        self.recibir(texto='Lo consulto en el ERP')
+        self.assertEqual((self.enviados[-1], self.dichos), (services_guardia.RESPUESTA_SEGURA, []))
+
+    def test_meta_la_rechaza_despues_y_llega_escrita_una_vez(self):
+        self.recibir(_con_consumo('Claro'))
+        fallo = {'field': 'messages', 'value': {'statuses': [{'id': 'wamid.nota', 'status': 'failed'}]}}
+        for _ in range(2):
+            with self.captureOnCommitCallbacks(execute=True):
+                _procesar_cambio(fallo)
+        self.assertEqual(self.enviados[1:], ['Claro'])
+        entregado = {'field': 'messages', 'value': {'statuses': [{'id': 'wamid.nota', 'status': 'delivered'}]}}
+        with self.captureOnCommitCallbacks() as pendientes:
+            _procesar_cambio(entregado)
+        self.assertEqual(pendientes, [])
+
+    def test_tablero(self):
+        self.recibir(texto='Claro')
+        MensajeWhatsApp.objects.filter(direccion='AGENTE', es_voz=True).update(voz_segundos=60)
+        voz = metricas_agente(7)['voz']
+        self.assertEqual((voz['notas'], voz['habladas'], voz['costo_usd']), (1, 1, Decimal('0.08')))
+
+
+class LlegaMientrasContestaTest(VozBase):
+    def test_un_mensaje_que_llega_durante_la_respuesta_tambien_se_contesta(self):
+        segundo = _audio('wamid.t2')
+        segundo['value']['messages'][0].update(type='text', text={'body': '¿Y tienen alberca?'})
+        original = services_agente.responder
+
+        def _responder(conv, texto, **kw):
+            if 'alberca' not in texto:
+                _procesar_cambio(segundo)
+            return original(conv, texto, **kw)
+        with patch.object(services_agente, 'responder', _responder):
+            self.recibir(_respuesta(_texto('Uno')), _respuesta(_texto('Dos')))
+        self.assertEqual(self.enviados[1:], ['Uno', 'Dos'])
