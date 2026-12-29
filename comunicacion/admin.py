@@ -700,9 +700,10 @@ class PendienteAdmin(admin.ModelAdmin):
         return request.user.is_superuser
 
     def get_queryset(self, request):
-        # Los pedidos a proveedor llevan el costo pactado: solo Dirección.
+        # Los pedidos a proveedor llevan el costo pactado y el cierre mensual, las cifras del negocio: solo Dirección.
         qs = super().get_queryset(request)
-        return qs if request.user.is_superuser else qs.exclude(tipo='PROVEEDOR')
+        return qs if request.user.is_superuser else qs.exclude(tipo='PROVEEDOR').exclude(
+            content_type__app_label='contabilidad', content_type__model='cierremensual')
 
 
 @admin.register(HorarioVisita)

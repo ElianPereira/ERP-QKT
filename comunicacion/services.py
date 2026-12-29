@@ -527,6 +527,50 @@ def enviar_whatsapp_botones(
     return _enviar_wa(comm, payload, destino)
 
 
+def _subir_media_wa(contenido: bytes, nombre: str, mime: str) -> str:
+    """Sube un archivo a Meta y devuelve su media_id. Lanza ValueError si no se pudo."""
+    phone_id, token = _wa_credenciales()
+    if not phone_id or not token:
+        raise ValueError('WhatsApp no configurado (falta META_WA_KOOXI_ID o META_WA_KOOXI_TOKEN)')
+    try:
+        resp = requests.post(
+            f'https://graph.facebook.com/{wa_graph_version()}/{phone_id}/media',
+            headers={'Authorization': f'Bearer {token}'},
+            files={'file': (nombre, contenido, mime), 'messaging_product': (None, 'whatsapp'), 'type': (None, mime)},
+            timeout=WA_TIMEOUT * 3)
+    except requests.RequestException as e:
+        raise ValueError(f'No se pudo subir el archivo: {type(e).__name__}') from e
+    if resp.status_code != 200:
+        raise ValueError(_describir_error_meta(resp))
+    media_id = (resp.json() or {}).get('id')
+    if not media_id:
+        raise ValueError('Meta no devolvió el id del archivo')
+    return media_id
+
+
+def enviar_whatsapp_pdf(*, tipo: str, telefono: str, mensaje: str, botones: list, contenido: bytes, nombre: str,
+                        trigger: str = 'SIGNAL', cuerpo: Optional[str] = None) -> ComunicacionCliente:
+    """Un PDF con texto y hasta 3 botones en el mismo mensaje. Solo llega con la ventana de 24 h abierta.
+    `cuerpo` es lo que queda en la bitácora, si no debe ser el mensaje."""
+    destino = normalizar_telefono_wa(telefono)
+    comm = reservar_comunicacion(
+        canal='WHATSAPP', tipo=tipo, trigger=trigger, destinatario=destino or str(telefono or ''), asunto=nombre,
+        cuerpo=(mensaje if cuerpo is None else cuerpo)[:5000], estado='PENDIENTE')
+    try:
+        media_id = _subir_media_wa(contenido, nombre, 'application/pdf')
+    except ValueError as e:
+        comm.estado, comm.error = 'FALLIDO', str(e)[:1000]
+        comm.save(update_fields=['estado', 'error'])
+        return comm
+    return _enviar_wa(comm, {'type': 'interactive', 'interactive': {
+        'type': 'button',
+        'header': {'type': 'document', 'document': {'id': media_id, 'filename': nombre}},
+        'body': {'text': mensaje[:1024]},
+        'action': {'buttons': [
+            {'type': 'reply', 'reply': {'id': id_, 'title': titulo[:20]}} for id_, titulo in botones[:3]]},
+    }}, destino)
+
+
 def enviar_whatsapp_template(
     *,
     cotizacion=None,

@@ -48,7 +48,8 @@ repo por tu cuenta — la mayoría de las preguntas de "¿cómo corro X?" o
 - **Cuentas bancarias**: dos BBVA Maestra PYME → QUINTA. **«Ingresos»** (la de siempre, `BANCO_PRINCIPAL`, cuenta
   contable 102.02.01) recibe cobros: clientes, Openpay y terminal. **«Egresos»** (terminación 7930, cuenta contable
   102.02.04) paga pauta, suscripciones, proveedores y reembolsos; se fondea con transferencias propias desde la
-  primera. `CuentaBancaria.rol` es solo una preferencia (cualquiera puede recibir o pagar) y el estado de cuenta
+  primera. El banco da una tarjeta por cuenta: la de Egresos la usa Ruby (y lleva lo domiciliado) y la de Ingresos, Elián,
+  también para compras. `CuentaBancaria.rol` es solo una preferencia (cualquiera puede recibir o pagar) y el estado de cuenta
   manda (Memoria 2026-11-14). Revolut se probó y se retiró (Memoria 2026-09-29). La BBVA Libretón Básico (antes
   AIRBNB) ya salió del ERP (Issue #311).
 
@@ -299,6 +300,17 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 `FECHA — decisión/error → resolución o estado`. Agrega una línea nueva
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
+
+- 2026-12-28 — **Cierre mensual para el contador** (pedido del propietario: que sus resultados y los del ERP lleguen a ser 1 a 1, sin que él revise
+  nada; solo lee los libros; sin zonas restringidas; migración `contabilidad.0050`, una tabla). **Uno por mes con todas las cuentas**. **Contabilidad →
+  Cierres** (`CierreMensual`, `services_cierre.py`): un PDF con estado de cuenta, pólizas, conciliación, facturas de ingreso, resultado con balanza, ISR/IVA y
+  notas; cada cifra sale del servicio de su reporte. `enviar_cierre_mensual` (diario 09:40) lo manda **solo**, una vez, cuando todas las cuentas tienen su
+  estado procesado (genera la conciliación que falte); lo que no cuadra no lo detiene, sale impreso en Notas. Solo si falla abre un pendiente. Dirección
+  únicamente reenvía una versión corregida. **Kooxi** (`services_cierre_wa.py`): el correo sale siempre (Meta acepta con 200 mensajes que luego no entrega) y
+  por WhatsApp va el PDF con botones `cie:<id>:ok|obs`; sin ventana de 24 h va la plantilla del equipo y el PDF sale en cuanto contesta algo. Sus mensajes se
+  guardan tal cual en Observaciones y las cifras solo si están escritas en el texto; cada observación abre un pendiente a Dirección. Vale desde el
+  teléfono del CONTADOR en Responsables o, si no hay, el de Facturación → Contador. Su conversación lleva cifras: usa `de_proveedor` (solo Dirección) y la
+  bitácora va sin contenido. Al enviar se sellan las cifras (`resumen`); su ISR e IVA salen del acuse.
 
 - 2026-12-28 — **Actividades de la Quinta: quincenal, tablero y revisión** (pedido del propietario por la baja de productividad; sin zonas restringidas;
   migración `operaciones.0007`, aditiva). **Cadencias** en `operaciones/calendario.py` (única fuente; el cron, el tablero y «Próximas fechas» leen de

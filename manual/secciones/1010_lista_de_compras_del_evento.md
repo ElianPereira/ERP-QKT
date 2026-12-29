@@ -31,7 +31,7 @@ Dar por surtida una lista sin comprar: el evento se queda sin el insumo y el cli
 ### Quién compra y cómo se paga
 
 - La persona de compras descarga la lista y hace las compras ella misma.
-- Todo se paga con la **tarjeta empresarial**. No se usa efectivo ni dinero propio.
+- Todo se paga con la **tarjeta del negocio** que te asignó la Dirección. No se usa efectivo ni dinero propio.
 - En cada compra, pide **factura** con los datos fiscales que te dio la Dirección. Si el comercio no factura en caja, pídela en su portal ese mismo día; muchos solo la dan dentro del mismo mes.
 - Guarda el ticket hasta que la factura esté emitida. El sistema descarga las facturas del SAT por su cuenta.
 
