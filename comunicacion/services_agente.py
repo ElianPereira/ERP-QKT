@@ -28,6 +28,8 @@ Reglas que no son obvias:
 """
 import json
 import logging
+import re
+import time as reloj
 from datetime import datetime, time, timedelta
 from typing import Optional
 
@@ -96,6 +98,8 @@ REINICIO_TRAS = timedelta(hours=24)
 MAX_ITERACIONES = 6
 LIMITE_WHATSAPP = 4000
 CANDADO_SEGUNDOS = 300
+# Botones, internos (`vis:12:ok`) o de autorización: se atienden sin esperar más mensajes.
+_RE_BOTON = re.compile(r'[a-z]+:\S+|\[Tocó el botón .*', re.S)
 
 MENSAJE_TOPE_DIRECCION = 'Llegaste al tope diario de respuestas del asistente. Haz lo que necesites desde el admin.'
 MENSAJE_FALLO_DIRECCION = 'No pude procesarlo ahora. Inténtalo en un momento o hazlo desde el admin.'
@@ -645,6 +649,7 @@ def procesar_conversacion(conversacion_id: int) -> None:
         if not contadores.tomar_candado(clave, CANDADO_SEGUNDOS):
             return
         try:
+            _esperar_a_que_termine(conversacion_id)
             _atender_pendientes(conversacion_id)
         finally:
             contadores.soltar_candado(clave)
@@ -652,6 +657,30 @@ def procesar_conversacion(conversacion_id: int) -> None:
             conversacion_id=conversacion_id, direccion='ENTRADA', procesado=False,
         ).exists():
             return
+
+
+def _esperar_a_que_termine(conversacion_id: int) -> None:
+    """Espera a que el cliente deje de escribir, para contestar una sola vez lo que mandó en partes.
+
+    Sale tras `ERP_KOOXI_ESPERA_SEGUNDOS` sin mensajes nuevos o a los `ERP_KOOXI_ESPERA_MAXIMA_SEGUNDOS`
+    del primero. Se cuenta desde que llegó cada mensaje: lo que llegó mientras se redactaba la
+    respuesta anterior ya esperó. No aplica a botones ni a quien Kooxi no le contesta (equipo,
+    Dirección, conversaciones en pausa)."""
+    silencio = settings.ERP_KOOXI_ESPERA_SEGUNDOS
+    if silencio <= 0 or not agente_contesta_a(ConversacionWhatsApp.objects.get(pk=conversacion_id)):
+        return
+    while True:
+        pendientes = list(MensajeWhatsApp.objects.filter(
+            conversacion_id=conversacion_id, direccion='ENTRADA', procesado=False,
+        ).order_by('created_at', 'id').values_list('created_at', 'texto'))
+        if not pendientes or any(_RE_BOTON.fullmatch(texto.strip()) for _, texto in pendientes):
+            return
+        limite = min(pendientes[-1][0] + timedelta(seconds=silencio),
+                     pendientes[0][0] + timedelta(seconds=settings.ERP_KOOXI_ESPERA_MAXIMA_SEGUNDOS))
+        falta = (limite - timezone.now()).total_seconds()
+        if falta <= 0:
+            return
+        reloj.sleep(falta)
 
 
 def _atender_pendientes(conversacion_id: int) -> None:
