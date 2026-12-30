@@ -213,7 +213,8 @@ HERRAMIENTAS = [
                 'tipo_evento': {'type': 'string', 'enum': [v for v, _ in TIPO_EVENTO_CHOICES]},
                 'nivel_pasadia': {'type': 'string', 'enum': ['BASICO', 'PREMIUM']},
                 'extras_ids': _EXTRAS_IDS,
-                'notas': {'type': 'string', 'description': 'Lo que el cliente pidió anotar (máx. 300).'},
+                'notas': {'type': 'string', 'description': 'Lo que el cliente pidió anotar (máx. 300). '
+                          'Nunca datos de salud ni otros datos sensibles.'},
                 'quien_recomendo': {'type': 'string', 'description': 'Solo si el cliente lo dijo por sí mismo: nombre o '
                                     'celular de quien lo recomendó, tal como lo escribió. No lo preguntes, no confirmes '
                                     'si esa persona existe ni digas nada de ella.'},
