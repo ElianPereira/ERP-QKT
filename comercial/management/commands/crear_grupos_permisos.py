@@ -50,12 +50,14 @@ CONSULTA_ADICIONAL = {
 # Excepciones dentro de un área: (app_label, modelo) -> verbos permitidos,
 # en vez de los 4 estándar.
 EXCEPCIONES = {
-    # Costos y gastos del negocio: el Encargado ve el precio, lo pagado y el saldo de cada venta, nada más.
+    # De las ventas, el Encargado ve el precio, lo pagado y el saldo; no los costos.
     ('comercial', 'costosbarra'): (),
-    ('comercial', 'compra'): (),
+    # Sube y clasifica facturas; la forma de pago reescribe la póliza y es de Dirección (CompraAdmin).
+    ('comercial', 'compra'): ('view', 'add', 'change'),
+    # Abre el reporte «Gastos por categoría»: Dirección y el contador.
     ('comercial', 'gasto'): (),
-    # Un insumo nuevo exige capturar su costo: lo da de alta Dirección.
-    ('comercial', 'insumo'): ('view', 'change'),
+    # Da de alta insumos con su costo; después ya no lo ve (InsumoAdmin).
+    ('comercial', 'insumo'): ('view', 'add', 'change'),
     # Avisos a Dirección (márgenes, metas) y preguntas al contador.
     ('comunicacion', 'hallazgo'): (),
     ('comunicacion', 'consultacfdi'): (),

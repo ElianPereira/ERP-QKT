@@ -519,7 +519,7 @@ def reporte_comisiones(request):
 
 
 @staff_member_required
-@permission_required('comercial.view_compra', raise_exception=True)
+@permission_required('comercial.view_gasto', raise_exception=True)
 def reporte_gastos(request):
     """Gastos (compras) por categoría, con y sin factura."""
     from .services.finanzas import GastosCategoriaService
