@@ -145,7 +145,7 @@ pre-commit · CI en GitHub Actions.
 - `marketing/` — prospectos (`Lead`, embudo derivado de mensajes/visitas/cotizaciones), motivos de pérdida y
   retención, pauta de Meta y Google Ads, KPIs, decisiones, conversiones, referidos; solo superusuario (Issue #468).
 - `ventas/` — personal de ventas (Issue #505): atribución de cotizaciones al vendedor (`services_atribucion`), grupo
-  `Vendedor` y sus candados (`permisos.py`), motor de comisiones (`services_comisiones`), cortes y pago
+  `Ventas` y sus candados (`permisos.py`), motor de comisiones (`services_comisiones`), cortes y pago
   (`services_cortes`), control del efectivo (`services_efectivo`) y lecturas (`services_tablero`: tablero «Ventas» para
   Dirección, «Mis comisiones» para la vendedora, seguimiento de la venta, costo de ventas para Indicadores y Marketing).
 - `manual/` — manual de procedimientos por rol (Issue #507): secciones Markdown en `manual/secciones/`, vista
@@ -300,6 +300,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 `FECHA — decisión/error → resolución o estado`. Agrega una línea nueva
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
+
+- 2026-12-30 — **Grupos con el nombre del puesto** (pedido del propietario; sin zonas restringidas; migración `comercial.0153`, solo renombra). `Ventas` →
+  **`Encargado`**, `Vendedor` → **`Ventas`** (la vendedora; `ventas.permisos.es_vendedor`), `Nómina` → **`Staff`**; `Contabilidad` = el contador. **Las entradas
+  anteriores usan los nombres viejos.** Regresar a una versión anterior exige revertir antes la 0153: su `crear_grupos_permisos` le daría a la vendedora los permisos
+  del encargado. El contador consulta (solo `view`) Compras y Recibos de nómina, con sus reportes (`CONSULTA_ADICIONAL`). Una acción del admin sin
+  `permissions=` la ve también quien solo tiene `view`: ponerlo siempre en las que escriben. Inventarios se abría a cualquier usuario por un `return True` en
+  `has_change_permission`.
 
 - 2026-12-30 — **«Cierre mensual» en el Generador de reportes** (pedido del propietario; migración `reportes.0009`, solo choices). El cierre solo se veía en
   Contabilidad → Cierres. `reporte_cierre` usa el mismo `services_cierre.armar` y es solo consulta: si el mes no tiene cierre lo arma en memoria, porque crear la fila

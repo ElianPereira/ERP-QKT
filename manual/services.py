@@ -48,7 +48,7 @@ ETIQUETAS_ROL = {
     'CONTADOR': 'Contador', 'OPERACION': 'Operación', 'TODOS': 'Todos',
 }
 # Grupo de Django -> rol del manual (los demás staff solo reciben TODOS).
-GRUPO_A_ROL = {'Vendedor': 'VENTAS', 'Ventas': 'ENCARGADO', 'Contabilidad': 'CONTADOR'}
+GRUPO_A_ROL = {'Ventas': 'VENTAS', 'Encargado': 'ENCARGADO', 'Contabilidad': 'CONTADOR'}
 # Manuales que el superusuario puede descargar para quien no tiene usuario.
 SELECTOR_PDF = ('COMPLETO', 'ENCARGADO', 'VENTAS', 'CONTADOR', 'OPERACION')
 

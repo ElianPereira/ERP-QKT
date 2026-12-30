@@ -405,7 +405,7 @@ class VistaHojaTest(TestCase):
 
     def test_vendedor_recibe_403(self):
         usuario = self._staff_con_permiso('vende')
-        usuario.groups.add(Group.objects.create(name='Vendedor'))
+        usuario.groups.add(Group.objects.create(name='Ventas'))
         self.assertEqual(self.client.get(self.url).status_code, 403)
 
     def test_cancelada_o_inexistente_da_404(self):
@@ -493,7 +493,7 @@ class AccionHojaTest(TestCase):
 
     def test_la_accion_no_aparece_para_vendedor(self):
         usuario = User.objects.create_user('vende', 'v@example.com', 'x-segura-123', is_staff=True)
-        usuario.groups.add(Group.objects.create(name='Vendedor'))
+        usuario.groups.add(Group.objects.create(name='Ventas'))
         usuario.user_permissions.add(Permission.objects.get(codename='view_cotizacion'))
         self.client.force_login(usuario)
         cot = crear_cotizacion()

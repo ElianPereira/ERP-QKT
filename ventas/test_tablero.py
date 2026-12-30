@@ -25,9 +25,9 @@ URL_MIS = 'ventas:mis_comisiones'
 
 
 def con_usuario(empleado, username):
-    """Liga un usuario del grupo Vendedor al Empleado (el candado del acuerdo se cubre en nomina)."""
+    """Liga un usuario del grupo Ventas al Empleado (el candado del acuerdo se cubre en nomina)."""
     usuario = User.objects.create_user(username, password=CLAVE, is_staff=True)
-    grupo, _ = Group.objects.get_or_create(name='Vendedor')
+    grupo, _ = Group.objects.get_or_create(name='Ventas')
     usuario.groups.add(grupo)
     Empleado.objects.filter(pk=empleado.pk).update(usuario=usuario)
     empleado.refresh_from_db()
@@ -270,7 +270,7 @@ class PantallasTest(TestCase):
 
     def test_grupo_vendedor_recibe_el_permiso_del_menu(self):
         call_command('crear_grupos_permisos')
-        grupo = Group.objects.get(name='Vendedor')
+        grupo = Group.objects.get(name='Ventas')
         self.assertTrue(grupo.permissions.filter(codename='ver_mis_comisiones').exists())
         self.assertFalse(grupo.permissions.filter(content_type__app_label='ventas').exclude(
             codename='ver_mis_comisiones').exists())
