@@ -34,6 +34,7 @@ urlpatterns = [
     path('comisiones/', views.reporte_comisiones, name='comisiones'),
     path('gastos/', views.reporte_gastos, name='gastos'),
     path('impuestos/', views.reporte_impuestos, name='impuestos'),
+    path('cierre/', views.reporte_cierre, name='cierre'),
     path('flujo/', views.reporte_flujo, name='flujo'),
     path('ocupacion/', views.reporte_ocupacion, name='ocupacion'),
     path('depositos/', views.reporte_depositos, name='depositos'),

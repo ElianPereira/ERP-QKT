@@ -18,6 +18,8 @@ Cada mes el sistema arma **un solo PDF** con todo lo que el contador necesita pa
 | 6. ISR e IVA | Lo mismo que el reporte *Impuestos del mes* |
 | 7. Notas | Lo que escribió la Dirección y lo que el sistema detectó pendiente |
 
+Para consultarlo cuando quieras, entra al **Generador de reportes**, elige el mes en *Cierre mensual* y oprime **PDF**. Sale con los libros como están en ese momento y no se le envía a nadie.
+
 Al final viene la **Revisión del contador**, para que anote sus cifras, y el seguimiento del mes anterior.
 
 :::nota

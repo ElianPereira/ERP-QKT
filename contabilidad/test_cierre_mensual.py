@@ -13,6 +13,7 @@ import pdfplumber
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import HttpResponse
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -89,6 +90,25 @@ class BaseCierre(TestCase):
     def conciliar(self):
         generar_conciliacion_preliminar(self.estado)
         self.estado.refresh_from_db()
+
+
+class GeneradorTest(BaseCierre):
+
+    def test_se_consulta_sin_crear_ni_enviar_el_cierre(self):
+        login_superuser_con_totp(self.client, self.usuario)
+        for mes in ('2026-02', '2026-03'):
+            r = self.client.get(reverse('reportes:cierre'), {'mes': mes})
+            self.assertEqual((r.status_code, r['Content-Type']), (200, 'application/pdf'))
+            self.assertIn(f'QKT_CierreMensual_{mes}.pdf', r['Content-Disposition'])
+        self.assertFalse(CierreMensual.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_lleva_las_notas_del_cierre_existente(self):
+        cierre = self.cierre(notas='Revisar la renta')
+        login_superuser_con_totp(self.client, self.usuario)
+        with patch('reportes.views._render_pdf', return_value=HttpResponse()) as pdf:
+            self.client.get(reverse('reportes:cierre'), {'mes': '2026-02'})
+        self.assertEqual(pdf.call_args.args[2]['cierre'], cierre)
 
 
 class DatosTest(BaseCierre):

@@ -24,6 +24,7 @@ class ReporteGenerado(models.Model):
         ('CONCILIACION', 'Conciliación Bancaria'),
         ('GASTOS', 'Gastos por Categoría'),
         ('IMPUESTOS', 'Impuestos del Mes'),
+        ('CIERRE', 'Cierre Mensual'),
         # Comercial
         ('CXC_CARTERA', 'CxC / Antigüedad de Saldos'),
         ('COT_PERIODO', 'Cotizaciones por Período'),
