@@ -58,6 +58,8 @@ GRUPOS = (
         Reporte('auxiliar', 'Auxiliar de cuentas', 'fa-sitemap', _CONTABLE,
                 opcion='cuenta_padre', unidad=True, excel=False),
         Reporte('impuestos', 'Impuestos del mes', 'fa-percentage', _CONTABLE, desde='', hasta='', opcion='mes'),
+        Reporte('cierre', 'Cierre mensual', 'fa-envelope-circle-check', 'contabilidad.view_cierremensual',
+                desde='', hasta='', opcion='mes', excel=False),
         Reporte('flujo', 'Flujo de efectivo', 'fa-water', _CONTABLE, 'Entradas y salidas'),
         Reporte('conciliacion', 'Conciliación bancaria', 'fa-check-double',
                 'contabilidad.view_conciliacionbancaria', 'Banco contra libros'),

@@ -301,6 +301,10 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-30 — **«Cierre mensual» en el Generador de reportes** (pedido del propietario; migración `reportes.0009`, solo choices). El cierre solo se veía en
+  Contabilidad → Cierres. `reporte_cierre` usa el mismo `services_cierre.armar` y es solo consulta: si el mes no tiene cierre lo arma en memoria, porque crear la fila
+  desde un GET no debe interferir con el envío automático.
+
 - 2026-12-30 — **Kooxi espera a que el cliente termine de escribir** (pedido del propietario; sin migración, sin zonas restringidas). Un cliente escribió «9 de enero»
   y 5 s después «70 personas»: Kooxi contestó solo la fecha y volvió a preguntar cuántas personas (la pérdida del segundo mensaje ya estaba corregida desde el PR #610).
   `_esperar_a_que_termine` aguarda 6 s de silencio, máx. 15 s desde el primer mensaje (`ERP_KOOXI_ESPERA_SEGUNDOS`, 0 = de inmediato, y

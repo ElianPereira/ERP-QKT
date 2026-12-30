@@ -595,6 +595,20 @@ def reporte_impuestos(request):
 
 
 @staff_member_required
+@permission_required('contabilidad.view_cierremensual', raise_exception=True)
+def reporte_cierre(request):
+    """Cierre mensual con los libros de hoy. Solo consulta: no crea el cierre ni lo envía al contador."""
+    from contabilidad import services_cierre
+    from contabilidad.models import CierreMensual
+
+    anio, mes = _mes_pedido(request)
+    cierre = CierreMensual.objects.filter(anio=anio, mes=mes).first() or CierreMensual(anio=anio, mes=mes)
+    datos = services_cierre.armar(cierre)
+    _registrar_reporte(request, 'CIERRE', datos['fecha_inicio'], datos['fecha_fin'])
+    return _render_pdf(request, services_cierre.PLANTILLA, datos, services_cierre.nombre_pdf(cierre))
+
+
+@staff_member_required
 @permission_required('contabilidad.view_movimientocontable', raise_exception=True)
 def reporte_flujo(request):
     """Flujo de efectivo de las cuentas bancarias según pólizas aplicadas."""
