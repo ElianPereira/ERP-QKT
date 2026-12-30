@@ -26,7 +26,7 @@
                     <label for="id_cuenta">Cuenta de la que sale</label>
                     <select name="cuenta" id="id_cuenta" required><option value="">Elige…</option>{% for c in cuentas %}<option value="{{ c.pk }}"{% if c.pk == sugerida %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
                 </div>
-                <button type="submit" class="qkt-btn qkt-btn--primario">Preparar pago</button>
+                <button type="submit" class="qkt-btn qkt-btn--primario">Preparar pago</button> {% include "admin/nomina/eventuales/_ayuda.html" with de="Preparar pago" texto="No mueve dinero: solo arma la lista para BBVA. Si te equivocas, puedes cancelarlo en la siguiente pantalla." only %}
             </form>
             {% else %}<p>No hay nadie por pagar. Primero confirma su asistencia.</p>{% endif %}
         </div>

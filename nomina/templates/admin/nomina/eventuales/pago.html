@@ -37,7 +37,7 @@
             <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="qkt-rejilla">{% for campo in form %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div>
-                <button type="submit" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se registrará el pago por ${{ d.total|floatformat:'2g' }} y su póliza. ¿Ya salió en BBVA?">Ya pagué: registrar</button>
+                <button type="submit" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se registrará el pago por ${{ d.total|floatformat:'2g' }} y su póliza. ¿Ya salió en BBVA?">Ya pagué: registrar</button> {% include "admin/nomina/eventuales/_ayuda.html" with de="Ya pagué: registrar" texto="El ERP no hace la transferencia: aquí solo anotas que ya salió en BBVA, y se genera la póliza en contabilidad. Si estás probando, no lo toques." only %}
             </form>
         </div>
     </div>

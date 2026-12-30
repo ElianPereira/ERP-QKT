@@ -4,7 +4,7 @@ capitulo: Nómina y pagos
 orden: 1315
 roles: [DIRECCION]
 ---
-Para quien trabaja **solo el día de un evento o una pasadía** (limpieza, seguridad, montaje). **Es opcional**: si ese día no contratas a nadie, no hay nada que hacer aquí. Todo se hace en **Nómina → Eventuales**. Cada persona tiene siete pasos y la pantalla siempre te marca cuál sigue y hasta cuándo.
+Para quien trabaja **solo el día de un evento o una pasadía** (limpieza, seguridad, montaje). **Es opcional**: si ese día no contratas a nadie, no hay nada que hacer aquí. Todo se hace en **Nómina → Eventuales**. Cada persona tiene siete pasos y la pantalla siempre te marca cuál sigue y hasta cuándo. Junto a los botones delicados hay un **?**: tócalo para ver qué hace y qué cuidar.
 
 Lo que cuesta cada persona (pago, IMSS e impuestos) se liga solo a su venta: lo ves en «Te queda» de la cotización, en Rentabilidad y en Indicadores.
 
