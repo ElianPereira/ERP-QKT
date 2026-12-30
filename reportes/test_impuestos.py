@@ -8,6 +8,7 @@ Fuera del cálculo a propósito: una póliza de apertura, el reconocimiento de a
 de marzo y un borrador de febrero.
 """
 import io
+import os
 from datetime import date
 from decimal import Decimal
 
@@ -119,6 +120,69 @@ class ImpuestosMesTest(TestCase):
         self.assertIn('1 póliza del mes en borrador', textos)
         self.assertIn('retenciones', textos)
         self.assertIn('$50.00 de otros ingresos', textos)
+
+    def test_gastos_pagados_desde_el_banco(self):
+        from contabilidad.models import (
+            ConfiguracionContable,
+            CuentaBancaria,
+            CuentaContable,
+            EstadoCuentaBancario,
+            MovimientoContable,
+            MovimientoEstadoCuenta,
+            Poliza,
+            UnidadNegocio,
+        )
+
+        CuentaBancaria.objects.all().delete()
+        unidad = UnidadNegocio.objects.get(clave='QUINTA')
+        banco = CuentaContable.objects.get(codigo_sat='102.02.01')
+        gasto = ConfiguracionContable.obtener_cuenta('GASTO_NO_DEDUCIBLE')
+        comision = ConfiguracionContable.obtener_cuenta('GASTO_BANCARIOS')
+        ingresos = CuentaBancaria.objects.create(
+            nombre='Ingresos', numero_cuenta='0000000001', clabe='000000000000000001', cuenta_contable=banco, unidad_negocio=unidad,
+            fecha_saldo_inicial=date(2026, 1, 1))
+        CuentaBancaria.objects.create(
+            nombre='Egresos', numero_cuenta='0000000002', clabe='000000000000000002', cuenta_contable=CuentaContable.objects.get(codigo_sat='102.02.04'),
+            unidad_negocio=unidad, fecha_saldo_inicial=date(2026, 1, 1))
+        estado = EstadoCuentaBancario.objects.create(cuenta_bancaria=ingresos, periodo_anio=2026, periodo_mes=2,
+                                                     estado='PROCESADO')
+        MovimientoEstadoCuenta.objects.create(estado_cuenta=estado, fecha=date(2026, 2, 22), descripcion='SIN REGLA',
+                                              cargo=D('99.00'))
+
+        def egreso(origen, concepto, cuenta, monto, contra=banco, estado='APLICADA', fecha=date(2026, 2, 10)):
+            p = Poliza.objects.create(tipo='E', folio=Poliza.siguiente_folio('E', fecha), fecha=fecha, concepto=concepto,
+                                      unidad_negocio=unidad, estado=estado, origen=origen, created_by=self.usuario)
+            MovimientoContable.objects.create(poliza=p, cuenta=cuenta, concepto=concepto, debe=D(monto), haber=D('0'))
+            MovimientoContable.objects.create(poliza=p, cuenta=contra, concepto=concepto, debe=D('0'), haber=D(monto))
+
+        antes = self._datos()
+        egreso('BANCO', 'RAILWAY', gasto, '350.10')
+        egreso('MANUAL', 'CLAUDE', gasto, '400.20')
+        egreso('BANCO', 'COMISION', comision, '10')
+        egreso('COMPRA', 'CON FACTURA', gasto, '11')
+        egreso('MANUAL', 'EN EFECTIVO', gasto, '12', contra=ConfiguracionContable.obtener_cuenta('CAJA'))
+        egreso('BANCO', 'BORRADOR', gasto, '13', estado='BORRADOR')
+        egreso('BANCO', 'MARZO', gasto, '14', fecha=date(2026, 3, 1))
+
+        datos = self._datos()
+        g = datos['gastos_banco']
+        self.assertEqual([m.poliza.concepto for m in g['lista']], ['RAILWAY', 'CLAUDE'])
+        self.assertEqual((g['cantidad'], g['total']), (2, D('750.30')))
+        self.assertEqual((len(g['sin_poliza']), g['total_sin_poliza']), (1, D('99.00')))
+        self.assertEqual(g['cuentas_sin_estado'], ['Egresos'])
+        self.assertEqual((datos['iva'], datos['isr'], datos['total_federal']),
+                         (antes['iva'], antes['isr'], antes['total_federal']))
+
+        r = self.client.get(reverse('reportes:impuestos'), {'mes': '2026-02'})
+        with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+            texto = '\n'.join(p.extract_text() or '' for p in pdf.pages)
+        for esperado in ('$750.30', '$99.00', 'Egresos'):
+            self.assertIn(esperado, texto)
+        r = self.client.get(reverse('reportes:impuestos'), {'mes': '2026-02', 'formato': 'excel'})
+        hoja = openpyxl.load_workbook(io.BytesIO(r.content))['Gastos del banco']
+        self.assertEqual([f[1].value for f in hoja.iter_rows(min_row=2)], ['En libros', 'En libros', 'Sin póliza'])
+        if ruta := os.environ.get('PDF_PRUEBA'):
+            open(ruta, 'wb').write(self.client.get(reverse('reportes:impuestos'), {'mes': '2026-02'}).content)
 
     def test_sin_cuenta_de_isr_retenido_avisa(self):
         from contabilidad.models import ConfiguracionContable
