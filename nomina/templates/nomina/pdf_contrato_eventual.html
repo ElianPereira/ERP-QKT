@@ -1,0 +1,46 @@
+{% extends "documentos/_base.html" %}
+{% load qkt_documentos qkt_horarios %}
+{% block variante %}contractual{% endblock %}
+{% block pie %}"Contrato de trabajo por tiempo determinado"{% endblock %}
+
+{% block encabezado %}
+<div class="barra">
+  <img src="{{ doc_logo }}" alt=""><span class="marca">Quinta Ko'ox Tanil</span>
+</div>
+
+<div class="portada">
+  <h1>Contrato individual de trabajo<br>por tiempo determinado</h1>
+  <div class="servicio">{{ turno.cotizacion.get_tipo_servicio_display }} {{ folio }}, {{ turno.inicio|date:"j \d\e F \d\e Y" }}</div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<p>Contrato que celebran, por una parte, <strong>{{ titular }}</strong>, titular del negocio conocido como <strong>Quinta Ko'ox Tanil</strong> (en adelante, «la Quinta»), con domicilio en {{ lugar }}, y por la otra, <strong>{{ e.nombre_para_documentos }}</strong> (en adelante, «la persona trabajadora»), conforme a lo siguiente.</p>
+
+<h2>Datos de la persona trabajadora</h2>
+<ul>
+<li>CURP: {{ e.curp }}. RFC: {{ e.rfc }}. Número de Seguridad Social: {{ e.nss }}.</li>
+<li>Identificación: {{ e.identificacion_texto }}.</li>
+<li>Domicilio: {{ e.domicilio_completo }}.</li>
+<li>Nacionalidad: <span class="en-blanco en-blanco--corto">&nbsp;</span> Estado civil: <span class="en-blanco en-blanco--corto">&nbsp;</span> Edad: <span class="en-blanco en-blanco--minimo">&nbsp;</span> Sexo: <span class="en-blanco en-blanco--minimo">&nbsp;</span></li>
+</ul>
+
+<h2>Cláusulas</h2>
+<p><strong>Primera. Por qué es temporal.</strong> La Quinta requiere personal adicional únicamente para {% if turno.cotizacion.tipo_servicio == "PASADIA" %}la pasadía{% else %}el evento{% endif %} {{ folio }}. Por la naturaleza de ese trabajo, este contrato se celebra por tiempo determinado, con fundamento en los artículos 35 y 37, fracción I, de la Ley Federal del Trabajo, y termina al concluir la jornada indicada en la cláusula Tercera.</p>
+<p><strong>Segunda. Trabajo.</strong> La persona trabajadora realizará labores de <strong>{{ turno.get_actividad_display|lower }}</strong> en las instalaciones de la Quinta, en {{ lugar }}, bajo la dirección de la Quinta.{% if turno.actividad == 'SEGURIDAD' %} Son labores de vigilancia del inmueble y control de acceso, sin armas.{% endif %}</p>
+<p><strong>Tercera. Jornada.</strong> Trabajará el {{ turno.inicio|date:"j \d\e F \d\e Y" }}, de {{ turno.inicio|hora_ampm }} a {{ turno.fin|hora_ampm }}{% if dos_dias %} del día siguiente{% endif %}, en jornada {{ jornada }}, con al menos media hora de descanso. El tiempo que exceda la jornada legal se paga como tiempo extraordinario, al doble.</p>
+<p><strong>Cuarta. Pago.</strong> El salario por la jornada es de <strong>{{ turno.salario_diario|moneda }}</strong>. Además recibirá la parte proporcional del día de descanso, la prima dominical y las horas extra cuando correspondan, y la parte proporcional de aguinaldo, vacaciones y prima vacacional. Por el horario pactado, el total es de <strong>{{ turno.neto|moneda }}</strong>, que se ajusta si trabaja más horas. Se paga por transferencia a la cuenta que ella misma señaló, a más tardar el día hábil siguiente a la jornada.</p>
+<p><strong>Quinta. Seguridad social.</strong> La Quinta la inscribirá en el Instituto Mexicano del Seguro Social antes de iniciar labores y pagará las cuotas correspondientes, sin descontárselas. Presentará su baja al terminar este contrato.</p>
+<p><strong>Sexta. Seguridad y capacitación.</strong> La Quinta le explicará sus tareas y las medidas de seguridad antes de empezar y le dará el equipo necesario. La persona trabajadora seguirá esas medidas y avisará de inmediato cualquier accidente.</p>
+<p><strong>Séptima. Beneficiarios.</strong> Para el pago de salarios y prestaciones no cobrados en caso de fallecimiento o desaparición derivada de un delito, designa a: <span class="en-blanco">&nbsp;</span>, parentesco: <span class="en-blanco en-blanco--corto">&nbsp;</span>.</p>
+<p><strong>Octava. Datos personales.</strong> La Quinta usará los datos de este contrato para cumplir sus obligaciones laborales, fiscales y de seguridad social, y los compartirá solo con las autoridades, su contador y el banco que hace el pago.</p>
+<p><strong>Novena. Lo no previsto</strong> se rige por la Ley Federal del Trabajo. Nada de lo aquí escrito reduce los derechos que esa ley concede.</p>
+
+<div class="cierre">
+<p>Leído por ambas partes, lo firman por duplicado en Umán, Yucatán, el <span class="en-blanco en-blanco--minimo">&nbsp;</span> de <span class="en-blanco en-blanco--corto">&nbsp;</span> de 20<span class="en-blanco en-blanco--minimo">&nbsp;</span>. Cada una conserva un ejemplar.</p>
+<div class="firmas">
+  <div class="firma"><div class="espacio"></div><div class="linea"></div><div class="nombre">Por la Quinta</div><div class="rol">Nombre y firma</div></div>
+  <div class="firma"><div class="espacio"></div><div class="linea"></div><div class="nombre">{{ e.nombre_para_documentos }}</div><div class="rol">Persona trabajadora</div></div>
+</div>
+</div>
+{% endblock %}

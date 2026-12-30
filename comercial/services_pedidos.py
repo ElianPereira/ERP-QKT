@@ -421,6 +421,7 @@ def utilidad_venta(cotizacion):
     Lo ya comprobado sale de los gastos ligados; lo que un proveedor todavía no
     factura cuenta con el costo pactado."""
     from indicadores.services.unitarios import costo_ligado
+    from nomina.services_eventuales import costo_personal
     from reportes.services.comercial import _prorratear_iva
 
     venta = cotizacion.subtotal - cotizacion.descuento
@@ -445,8 +446,11 @@ def utilidad_venta(cotizacion):
             por_facturar += max(CERO, sum((p.costo_neto for p in juntos), CERO) - neto)
     comision = getattr(cotizacion, 'comision_contratacion', None)
     comision = comision.total if comision else CERO
-    queda = venta - comprobado - por_facturar - comision
+    personal = costo_personal(cotizacion)
+    comprobado -= personal  # `costo_ligado` ya lo incluye; aquí se muestra en su propio renglón
+    queda = venta - comprobado - por_facturar - comision - personal
     return {'venta': venta, 'comprobado': comprobado, 'por_facturar': por_facturar, 'comision': comision,
+            'personal': personal,
             'queda': queda, 'porcentaje': round(queda / venta * 100) if venta > 0 else None, 'sin_costo': sin_costo}
 
 

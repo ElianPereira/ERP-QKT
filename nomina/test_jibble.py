@@ -94,6 +94,12 @@ class GenerarSemanaTest(TestCase):
         self.assertFalse(ReciboNomina.objects.exists())
         self.assertIn('Luis Uno', Pendiente.objects.get().detalle)
 
+    def test_personal_eventual_no_recibe_recibo_semanal(self):
+        Empleado.objects.update(contratacion='EVENTUAL')
+        r = self.correr(self.DOS_DIAS)
+        self.assertEqual((r['generados'], r['revisar']), (0, []))
+        self.assertFalse(ReciboNomina.objects.exists())
+
     def test_checada_sin_salida_se_reporta(self):
         r = self.correr({'2026-12-14': [hoja('p1', '2026-12-14', 'PT0S', salida=None)]})
         self.assertIn('14/12', r['revisar'][0])

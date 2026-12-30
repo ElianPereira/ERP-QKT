@@ -310,6 +310,9 @@ def panel_utilidad(cotizacion):
     renglones = [('Venta sin IVA', u['venta'], ''),
                  ('Facturas y gastos ligados', -u['comprobado'], 'Compras que ya marcaste para esta venta.'),
                  ('Falta que te facturen', -u['por_facturar'], 'Lo pactado con proveedores que aún no tiene factura.'),
+                 ('Personal eventual', -u['personal'], format_html(
+                     'Pago, IMSS e impuestos. <a href="{}">Ver personal</a>',
+                     reverse('eventuales:evento', args=[cotizacion.pk]))),
                  ('Comisión de ventas', -u['comision'], '')]
     filas = format_html_join('', '<tr><td>{}{}</td><td class="qkt-der">{}</td></tr>', (
         (titulo, format_html('<div class="qkt-sub">{}</div>', nota) if nota else '', ui.monto(valor))

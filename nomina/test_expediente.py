@@ -367,7 +367,7 @@ class PermisosExpedienteTest(TestCase):
 
     def test_post_directo_no_toca_el_expediente(self):
         self.client.force_login(self.nomina)
-        r = self.client.post(self.url, {'nombre': 'Ana', 'puesto': 'VENTAS', 'telefono': '', 'tarifa_base': '50',
+        r = self.client.post(self.url, {'nombre': 'Ana', 'puesto': 'VENTAS', 'telefono': '', 'contratacion': 'FIJO', 'tarifa_base': '50',
                                         'activo': 'on', 'curp': 'XXXX', 'clabe': '1'})
         self.assertEqual(r.status_code, 302)
         self.e.refresh_from_db()

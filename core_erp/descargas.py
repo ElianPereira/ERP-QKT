@@ -60,12 +60,21 @@ ARCHIVOS_PROTEGIDOS = {
     ('cumplimiento', 'vigencia', 'documento'),
     ('cumplimiento', 'documentoexpediente', 'archivo'),
     ('nomina', 'documentoempleado', 'archivo'),
+    ('nomina', 'turnoevento', 'contrato_archivo'),
+    ('nomina', 'turnoevento', 'alta_acuse'),
+    ('nomina', 'turnoevento', 'baja_acuse'),
+    ('nomina', 'turnoevento', 'cfdi_archivo'),
+    ('nomina', 'dispersioneventual', 'comprobante'),
+    ('nomina', 'cuotaeventual', 'comprobante'),
     ('ventas', 'cortecomision', 'archivo_pdf'),
 }
 
 # Archivos que, además del permiso `view` del modelo, exigen un permiso propio.
 PERMISOS_EXTRA = {
     ('nomina', 'documentoempleado'): 'nomina.ver_expediente_empleado',
+    ('nomina', 'turnoevento'): 'nomina.ver_expediente_empleado',
+    ('nomina', 'dispersioneventual'): 'nomina.ver_expediente_empleado',
+    ('nomina', 'cuotaeventual'): 'nomina.ver_expediente_empleado',
 }
 
 

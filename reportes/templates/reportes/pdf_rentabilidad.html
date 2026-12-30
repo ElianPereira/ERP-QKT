@@ -25,12 +25,13 @@
       <th class="centro col-fecha">Fecha</th>
       <th>Cliente / evento</th>
       <th class="num col-monto">Venta total</th>
-      <th class="num col-monto">IVA trasladado</th>
-      <th class="num col-monto">Ingreso sin IVA</th>
-      <th class="num col-monto">Gasto facturado</th>
+      <th class="num col-monto">IVA cobrado</th>
+      <th class="num col-monto">Sin IVA</th>
+      <th class="num col-monto">Con factura</th>
       <th class="num col-monto">IVA acreditable</th>
-      <th class="num col-monto">Gasto sin factura</th>
-      <th class="num col-monto">Comisión de ventas</th>
+      <th class="num col-monto">Sin factura</th>
+      <th class="num col-monto">Personal</th>
+      <th class="num col-monto">Comisión</th>
       <th class="num col-monto">Utilidad bruta</th>
     </tr>
   </thead>
@@ -46,11 +47,12 @@
       <td class="num">{{ e.gasto_fiscal|moneda }}</td>
       <td class="num">{{ e.iva_acreditable|moneda }}</td>
       <td class="num">{{ e.gasto_nofiscal|moneda }}</td>
+      <td class="num">{{ e.personal|moneda }}</td>
       <td class="num">{{ e.comision|moneda }}</td>
       <td class="num negrita texto-{{ e.utilidad|tono_signo }}">{{ e.utilidad|moneda }}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="11" class="vacio">Sin eventos en el periodo.</td></tr>
+    <tr><td colspan="12" class="vacio">Sin eventos en el periodo.</td></tr>
     {% endfor %}
     {% if eventos %}
     <tr class="total">
@@ -61,6 +63,7 @@
       <td class="num">{{ totales.gasto_fiscal|moneda }}</td>
       <td class="num">{{ totales.iva_acreditable|moneda }}</td>
       <td class="num">{{ totales.gasto_nofiscal|moneda }}</td>
+      <td class="num">{{ totales.personal|moneda }}</td>
       <td class="num">{{ totales.comision|moneda }}</td>
       <td class="num">{{ totales.utilidad|moneda }}</td>
     </tr>
@@ -105,7 +108,7 @@
       <tbody>
         <tr><td>Ingreso sin IVA</td><td class="num">{{ totales.base|moneda }}</td></tr>
         <tr><td>(−) Costos con factura</td><td class="num">{{ costos_deducibles|moneda }}</td></tr>
-        <tr><td>(−) Costos sin factura</td><td class="num">{{ costos_no_deducibles|moneda }}</td></tr>
+        <tr><td>(−) Costos sin factura y personal eventual</td><td class="num">{{ costos_no_deducibles|moneda }}</td></tr>
         <tr class="total"><td>Utilidad neta</td><td class="num">{{ utilidad_neta|moneda }}</td></tr>
         {% if totales.comision %}
         <tr><td>(−) Comisiones de ventas devengadas</td><td class="num">{{ totales.comision|moneda }}</td></tr>

@@ -37,6 +37,11 @@ GRUPOS_APPS = {
 # los costos de la barra, pero cambiarlos queda reservado a superusuario.
 EXCEPCIONES = {
     ('comercial', 'costosbarra'): ('view',),
+    # Personal eventual: nada se borra, se cancela.
+    ('nomina', 'turnoevento'): ('view', 'add', 'change'),
+    ('nomina', 'dispersioneventual'): ('view',),
+    ('nomina', 'cuotaeventual'): ('view',),
+    ('nomina', 'valoreseventuales'): ('view',),
     # La firma de un contrato es evidencia: nadie la edita ni la borra.
     ('comercial', 'firmacontrato'): ('view',),
     # Los movimientos del depósito son evidencia contable: se crean desde

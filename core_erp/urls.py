@@ -124,6 +124,7 @@ urlpatterns = [
     path('apple-touch-icon.png', apple_touch_icon, name='apple_touch_icon'),
     path('apple-touch-icon-precomposed.png', apple_touch_icon),
     path('admin/2fa/activar/', totp_activar_view, name='totp_activar'),
+    path('admin/nomina/eventuales/', include('nomina.urls_eventuales')),
     path('admin/comercial/costos/', costos_productos, name='costos_productos'),
     path('admin/comercial/catalogo/', catalogo_vista_previa, name='catalogo_vista_previa'),
     path('admin/2fa/verificar/', totp_verificar_view, name='totp_verificar'),

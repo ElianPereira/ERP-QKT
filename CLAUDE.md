@@ -309,6 +309,19 @@ salvo que queden obsoletas.
   `web` `ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` y `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO`; apagarlos regresa todo a texto. OpenAI no entrena con lo que llega por la API (su
   guía «Your data»).
 
+- 2026-12-29 — **Personal eventual por evento, con alta en el IMSS y pago por BBVA** (pedido del propietario; **mueve contabilidad**; sin zonas
+  restringidas; migraciones aditivas `nomina.0010` y `contabilidad.0051`). **Nómina → Eventuales** (`nomina/views_eventuales.py`), para Evento y Pasadía y siempre opcional: siete pasos por
+  persona y evento (datos, alta, contrato, asistencia, pago, baja, CFDI); `services_eventuales.pasos()` es la fuente única de qué sigue y hasta
+  cuándo (pantallas y tarea diaria `revisar_eventuales`, 07:50). Cálculo solo en `calculo_eventuales.py`; las cifras que cambian cada año en
+  `ValoresEventuales` (renglón nuevo, no editar). **La prima de riesgo (1.13065 %) y el impuesto estatal (3.75 %) sembrados son supuestos por
+  confirmar con el contador.** El IMSS es un estimado (un turno que pasa de medianoche = 2 días); se asienta lo que de verdad se pagó. `Empleado.contratacion`:
+  un EVENTUAL no recibe recibo semanal de Jibble y un FIJO no puede contratarse por evento. **Pólizas** (señales, origen NOMINA): el pago va a
+  **501.07** y las cuotas a **501.08**, nunca a 601.01.01 (Indicadores lo contaría como costo fijo y dejaría de sumar los recibos semanales); el
+  ISR retenido, a 208.02. Sin póliza no hay pago. BBVA puede cobrar un cargo por el total o uno por persona: se elige al registrar y así concilia solo.
+  El costo entra a «Te queda», Rentabilidad y al costo variable de Indicadores. El contrato sale con marca «BORRADOR» hasta que el abogado lo valide y se
+  encienda `ERP_NOMINA_CONTRATO_VALIDADO`. **Sin archivo TXT para BBVA**: no se tiene la especificación oficial de su formato, no inventarla; hay
+  lista en Excel y botones de copiar. Los recibos semanales de los fijos siguen sin póliza (sin cambio).
+
 - 2026-12-29 — **Kooxi contesta con nota de voz** (Issue #607, fase 2; sin migración, sin zonas restringidas). Solo si lo último del cliente fue un audio y no ha
   pedido que le escriban. Apagado: `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO`; los `ERP_KOOXI_VOZ_NUMEROS_PRUEBA` la reciben desde ya. **Qué se dice lo decide
   `services_voz.guion`, no el modelo**: con cifras, fechas, dinero o enlaces la respuesta va escrita completa y la voz solo dice lo que va antes del primer
