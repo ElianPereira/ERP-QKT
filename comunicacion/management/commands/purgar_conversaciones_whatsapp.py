@@ -16,5 +16,6 @@ class Command(BaseCommand):
         accion = 'Borradas' if aplicar else 'Por borrar (simulación)'
         self.stdout.write(
             f"{accion}: {r['CONSULTA']} de consulta (1 año), {r['ATENCION']} de atención (2 años), "
-            f"{r['CONTRATACION']} de contratación (5 años); {r['copias_bitacora']} copias en la bitácora."
+            f"{r['CONTRATACION']} de contratación (5 años); {r['copias_bitacora']} copias en la bitácora; "
+            f"{r['comentarios']} comentarios de redes (1 año)."
         )

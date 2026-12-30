@@ -738,3 +738,52 @@ class FotoInspeccion(models.Model):
         verbose_name = 'Foto de inspección'
         verbose_name_plural = 'Fotos'
         ordering = ['id']
+
+
+class ComentarioRed(models.Model):
+    """Comentario público en una publicación o anuncio de Facebook o Instagram y lo que Kooxi contestó."""
+    PLATAFORMA_CHOICES = [('FACEBOOK', 'Facebook'), ('INSTAGRAM', 'Instagram')]
+    ESTADO_CHOICES = [
+        ('PENDIENTE', 'Por contestar'),
+        ('PROCESANDO', 'Contestando'),
+        ('BORRADOR', 'Borrador sin publicar'),
+        ('RESPONDIDO', 'Contestado por Kooxi'),
+        ('ATENDIDO', 'Ya lo contestó la página'),
+        ('OMITIDO', 'No requiere respuesta'),
+        ('ERROR', 'No se pudo contestar'),
+    ]
+    TIPO_CHOICES = [('ESPECIFICA', 'Específica'), ('GENERICA', 'Genérica'), ('QUEJA', 'Queja')]
+
+    plataforma = models.CharField(max_length=10, choices=PLATAFORMA_CHOICES, verbose_name='Red')
+    comentario_id = models.CharField(max_length=100, unique=True, verbose_name='ID en Meta')
+    raiz_id = models.CharField(max_length=100, verbose_name='Comentario principal del hilo')
+    publicacion_id = models.CharField(max_length=100, blank=True, db_index=True, verbose_name='Publicación')
+    enlace = models.URLField(max_length=500, blank=True, verbose_name='Enlace')
+    autor_id = models.CharField(max_length=100, blank=True, verbose_name='ID del autor')
+    autor = models.CharField(max_length=200, blank=True, verbose_name='Autor')
+    texto = models.TextField(blank=True, verbose_name='Comentario')
+    publicado_en = models.DateTimeField(db_index=True, verbose_name='Comentó')
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default='PENDIENTE', db_index=True,
+                              verbose_name='Estado')
+    tipo_respuesta = models.CharField(max_length=10, choices=TIPO_CHOICES, blank=True, verbose_name='Tipo')
+    respuesta = models.TextField(blank=True, verbose_name='Respuesta')
+    respuesta_id = models.CharField(max_length=100, blank=True, verbose_name='ID de la respuesta')
+    respondido_en = models.DateTimeField(null=True, blank=True, verbose_name='Contestado')
+    motivo = models.CharField(max_length=300, blank=True, verbose_name='Detalle')
+    intentos = models.PositiveSmallIntegerField(default=0, verbose_name='Intentos')
+    tomado_en = models.DateTimeField(null=True, blank=True, verbose_name='Último intento')
+    modelo = models.CharField(max_length=60, blank=True, verbose_name='Modelo')
+    tokens_entrada = models.PositiveIntegerField(default=0, verbose_name='Tokens de entrada')
+    tokens_salida = models.PositiveIntegerField(default=0, verbose_name='Tokens de salida')
+    tokens_cache_lectura = models.PositiveIntegerField(default=0, verbose_name='Tokens leídos de caché')
+    tokens_cache_escritura = models.PositiveIntegerField(default=0, verbose_name='Tokens escritos en caché')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado')
+
+    class Meta:
+        verbose_name = 'Comentario'
+        verbose_name_plural = 'Comentarios'
+        ordering = ['-publicado_en', '-id']
+
+    def __str__(self):
+        return f'{self.get_plataforma_display()} · {self.autor or "Sin nombre"}'

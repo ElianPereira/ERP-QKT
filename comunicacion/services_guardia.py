@@ -71,7 +71,7 @@ def _datos_del_cliente(conv) -> tuple[set, set]:
     """Folios y correos que sí son de quien escribe, en cualquier estado
     (mismo criterio de teléfono que `herramientas_agente.cotizaciones_del_telefono`)."""
     from comercial.models import Cotizacion
-    telefono = _digitos(conv.telefono)
+    telefono = _digitos(conv.telefono) if conv else ''
     if len(telefono) < 10:
         return set(), set()
     suyas = Cotizacion.objects.filter(cliente__telefono__endswith=telefono[-10:])
@@ -81,7 +81,8 @@ def _datos_del_cliente(conv) -> tuple[set, set]:
 
 
 def revisar_filtro(conv, texto: str) -> str:
-    """'' si la respuesta pasa; si no, el motivo."""
+    """'' si la respuesta pasa; si no, el motivo. Sin `conv` es un texto público
+    (comentarios): no hay ningún dato de cliente permitido."""
     if _RE_INTERNO.search(texto):
         return f'Menciona algo interno: «{_RE_INTERNO.search(texto).group(0)}».'
     if _RE_TOKEN_PORTAL.search(texto):
@@ -92,7 +93,7 @@ def revisar_filtro(conv, texto: str) -> str:
         if int(m.group(1)) not in folios_cliente:
             return f'Menciona un folio que no es de este número ({m.group(0)}).'
 
-    permitidos = {_digitos(conv.telefono)[-10:]}
+    permitidos = {_digitos(conv.telefono)[-10:]} if conv else set()
     publico = _digitos(getattr(settings, 'META_WA_KOOXI_NUMERO', ''))
     if len(publico) >= 10:
         permitidos.add(publico[-10:])
@@ -106,8 +107,8 @@ def revisar_filtro(conv, texto: str) -> str:
 
     # Un correo que el propio cliente escribió en este chat (p. ej. el de su solicitud
     # ARCO) puede repetírsele: no revela nada que no haya dicho él.
-    escritos = {c.lower() for m in conv.mensajes.filter(direccion='ENTRADA').values_list('texto', flat=True)
-                for c in _RE_CORREO.findall(m or '')}
+    entradas = conv.mensajes.filter(direccion='ENTRADA').values_list('texto', flat=True) if conv else ()
+    escritos = {c.lower() for m in entradas for c in _RE_CORREO.findall(m or '')}
     for correo in _RE_CORREO.findall(texto):
         correo = correo.lower()
         if not correo.endswith('@' + DOMINIO_PUBLICO) and correo not in correos_cliente | escritos:
@@ -201,7 +202,8 @@ def revisar_juez(conv, pregunta: str, texto: str) -> str:
         )
         datos = json.loads(next(b.text for b in r.content if b.type == 'text'))
     except (anthropic.APIError, StopIteration, ValueError, KeyError):
-        logger.exception("Agente WhatsApp: el juez no respondió para %s; la respuesta sigue", conv.telefono)
+        logger.exception("Agente WhatsApp: el juez no respondió para %s; la respuesta sigue",
+                         conv.telefono if conv else 'un comentario')
         return ''
     categoria = datos.get('categoria')
     cita = (datos.get('cita') or '').strip()

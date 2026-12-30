@@ -243,6 +243,21 @@ class ProveedorMeta(ProveedorAnuncios):
             yield AnuncioExterno(id_externo=str(a['id']), campana_id=str(a.get('campaign_id', '')),
                                  nombre=a.get('name', ''), estado=a.get('effective_status', ''))
 
+    def publicaciones_de_anuncios(self, limite=100) -> set:
+        """(plataforma, id) de la publicación que hay detrás de cada anuncio: ahí viven sus comentarios."""
+        publicaciones = set()
+        for a in self._paginar(f'{self.cuenta}/ads', {
+                'fields': 'creative{effective_object_story_id,effective_instagram_media_id}', 'limit': 100,
+                'effective_status': json.dumps(['ACTIVE', 'PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED'])}):
+            creativo = a.get('creative') or {}
+            for plataforma, campo in (('FACEBOOK', 'effective_object_story_id'),
+                                      ('INSTAGRAM', 'effective_instagram_media_id')):
+                if creativo.get(campo):
+                    publicaciones.add((plataforma, str(creativo[campo])))
+            if len(publicaciones) >= limite:
+                break
+        return publicaciones
+
     def gasto_diario(self, desde, hasta):
         params = {
             'level': 'ad', 'time_increment': 1, 'limit': 500,

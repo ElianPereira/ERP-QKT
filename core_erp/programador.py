@@ -122,6 +122,7 @@ TAREAS = (
           ('--aplicar',)),
     Tarea('purgar_conversaciones_whatsapp', 'purgar_conversaciones_whatsapp', diario('03:00'), 12 * HORA,
           ('--aplicar',)),
+    Tarea('atender_comentarios', 'atender_comentarios', cada(10), 45 * MIN),
     Tarea('enviar_seguimientos', 'enviar_seguimientos', diario('10:52'), 6 * HORA),
     Tarea('resumir_preguntas_agente', 'resumir_preguntas_agente', semanal(LUNES, '08:52'), 24 * HORA,
           ('--aplicar',)),

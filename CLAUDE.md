@@ -301,6 +301,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-30 — **Kooxi contesta los comentarios de Facebook e Instagram** (Issue #618, sin ManyChat; sin zonas restringidas; migración `comunicacion.0027`, una
+  tabla). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` = `APAGADO`/`BORRADOR`/`PUBLICAR`; **no se enciende hasta publicar un Aviso que incluya los comentarios** (el v2.10 solo
+  habla de WhatsApp). `comunicacion/services_comentarios.py`: entra por webhook y por `atender_comentarios` (cada 10 min), que recorre las publicaciones de los anuncios, así uno
+  nuevo queda cubierto solo. Todo comentario recibe respuesta: sin dato, con falla de la IA, sobre el tope o detenida por la guardia sale la genérica. Es texto público: solo
+  herramientas `PUBLICAS` y la guardia corre con `conv=None`. Antes de publicar se mira si la página ya contestó; por eso las respuestas automáticas de Meta se apagan al
+  encender esto. Sin Messenger ni Direct. Sin probar contra Meta ni el modelo real; pasos en `docs/kooxi_comentarios.md`.
+
 - 2026-12-30 — **«Cierre mensual» en el Generador de reportes** (pedido del propietario; migración `reportes.0009`, solo choices). El cierre solo se veía en
   Contabilidad → Cierres. `reporte_cierre` usa el mismo `services_cierre.armar` y es solo consulta: si el mes no tiene cierre lo arma en memoria, porque crear la fila
   desde un GET no debe interferir con el envío automático.

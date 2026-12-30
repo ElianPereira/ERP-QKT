@@ -362,6 +362,7 @@ RUTAS_PRIVADAS = (
     '/cotizar/gracias/',
     '/api/cotizador/csrf/',
     '/api/whatsapp/',
+    '/api/comentarios/',
     '/api/nomina/',
     '/api/contabilidad/',
     '/pagos/',
