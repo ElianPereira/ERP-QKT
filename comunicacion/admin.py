@@ -391,7 +391,7 @@ class ComentarioRedAdmin(admin.ModelAdmin):
         return format_html('<a href="{}" target="_blank" rel="noopener noreferrer">Abrir en {}</a>', obj.enlace,
                            obj.get_plataforma_display())
 
-    @admin.action(description='Publicar los borradores')
+    @admin.action(permissions=['change'], description='Publicar los borradores')
     @confirmar_accion_destructiva('La respuesta se publica en la red y cualquiera puede leerla.')
     def publicar_borradores(self, request, queryset):
         pagina = services_comentarios.PaginaMeta()
@@ -400,7 +400,7 @@ class ComentarioRedAdmin(admin.ModelAdmin):
         self.message_user(request, f'{hechos} de {len(ids)} respuesta(s) publicada(s).',
                           messages.SUCCESS if hechos else messages.WARNING)
 
-    @admin.action(description='Volver a intentar')
+    @admin.action(permissions=['change'], description='Volver a intentar')
     def reintentar(self, request, queryset):
         hechos = queryset.filter(estado='ERROR').update(estado='PENDIENTE', intentos=0)
         self.message_user(request, f'{hechos} comentario(s) en cola; Kooxi los contesta en unos minutos.',
