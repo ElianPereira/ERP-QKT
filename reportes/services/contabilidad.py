@@ -41,6 +41,14 @@ class EstadoResultadosService:
         if unidad_negocio:
             filtros &= Q(poliza__unidad_negocio=unidad_negocio)
 
+        # Una sola consulta agrupada: este reporte también alimenta el panel de inicio.
+        sumas = {
+            fila['cuenta']: (fila['total_debe'] or Decimal('0.00'), fila['total_haber'] or Decimal('0.00'))
+            for fila in MovimientoContable.objects.filter(filtros).order_by().values('cuenta').annotate(
+                total_debe=Sum('debe'), total_haber=Sum('haber'))
+        }
+        sin_movimiento = (Decimal('0.00'), Decimal('0.00'))
+
         def _sumar_tipo(tipo: str) -> List[Dict]:
             """Suma movimientos de cuentas de un tipo, devuelve detalle por cuenta.
 
@@ -53,12 +61,7 @@ class EstadoResultadosService:
 
             lineas = []
             for cuenta in cuentas:
-                datos = MovimientoContable.objects.filter(
-                    filtros, cuenta=cuenta
-                ).aggregate(debe=Sum('debe'), haber=Sum('haber'))
-
-                debe = datos['debe'] or Decimal('0.00')
-                haber = datos['haber'] or Decimal('0.00')
+                debe, haber = sumas.get(cuenta.pk, sin_movimiento)
 
                 # Ingresos: naturaleza acreedora → saldo = haber - debe
                 # Costos/Gastos: naturaleza deudora → saldo = debe - haber
@@ -94,11 +97,7 @@ class EstadoResultadosService:
         otros_lineas = []
         total_otros = Decimal('0.00')
         for cuenta in otros:
-            datos = MovimientoContable.objects.filter(
-                filtros, cuenta=cuenta
-            ).aggregate(debe=Sum('debe'), haber=Sum('haber'))
-            debe = datos['debe'] or Decimal('0.00')
-            haber = datos['haber'] or Decimal('0.00')
+            debe, haber = sumas.get(cuenta.pk, sin_movimiento)
             saldo = haber - debe if cuenta.naturaleza == 'A' else debe - haber
             if saldo != 0:
                 otros_lineas.append({

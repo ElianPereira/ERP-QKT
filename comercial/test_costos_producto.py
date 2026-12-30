@@ -7,7 +7,9 @@ from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from comercial.models import (
@@ -147,6 +149,31 @@ class PantallaCostosTest(TestCase):
         ficha = self.client.get(reverse('admin:comercial_producto_change', args=[self.taquiza.pk])).content.decode()
         self.assertIn('$1,000.00 por unidad (50 % de lo que cobras)', ficha)
         self.assertIn('Te queda', self.client.get(reverse('admin:comercial_productoeventos_changelist')).content.decode())
+
+    def _producto_con_receta(self, n):
+        insumo = Insumo.objects.create(nombre=f'Insumo {n}', unidad_medida='kg', costo_unitario=D('10.00'))
+        sub = SubProducto.objects.create(nombre=f'Sub {n}')
+        RecetaSubProducto.objects.create(subproducto=sub, insumo=insumo, cantidad=D('3'))
+        producto = Producto.objects.create(nombre=f'Con receta {n}', precio_venta_fijo=D('100.00'),
+                                           visible_cotizador=True, cotizador_evento=True)
+        ComponenteProducto.objects.create(producto=producto, subproducto=sub, cantidad=D('2'))
+
+    def test_las_listas_no_consultan_la_receta_producto_por_producto(self):
+        self._entrar()
+        urls = [reverse('admin:comercial_productoeventos_changelist'), reverse('admin:comercial_producto_changelist'),
+                reverse('costos_productos')]
+
+        def consultas(url):
+            self.client.get(url)
+            with CaptureQueriesContext(connection) as capturadas:
+                self.assertContains(self.client.get(url), 'Con receta 0')
+            return len(capturadas)
+
+        self._producto_con_receta(0)
+        antes = [consultas(url) for url in urls]
+        for n in range(1, 11):
+            self._producto_con_receta(n)
+        self.assertEqual([consultas(url) for url in urls], antes)
 
 
 class DatosCostoTest(TestCase):
