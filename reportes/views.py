@@ -587,6 +587,12 @@ def reporte_impuestos(request):
          [(c.fecha_emision, c.proveedor_nombre, c.rfc_emisor, c.uuid or '', c.get_forma_pago_display(),
            'Sí' if c.es_deducible else 'No', c.subtotal - c.descuento, c.iva, c.acreditable, c.ret_isr,
            c.ret_iva, c.total) for c in datos['compras']['lista']]),
+        ('Gastos sin factura', ['Fecha', 'Póliza', 'Concepto', 'Cuenta', 'Monto'],
+         [(m.poliza.fecha, f"{m.poliza.tipo}-{m.poliza.folio:04d}", m.poliza.concepto,
+           f"{m.cuenta.codigo_sat} {m.cuenta.nombre}", m.importe) for m in datos['gastos_banco']['lista']]),
+        ('Cargos sin póliza', ['Fecha', 'Concepto', 'Cuenta bancaria', 'Monto'],
+         [(m.fecha, m.descripcion, m.estado_cuenta.cuenta_bancaria.nombre, m.cargo)
+            for m in datos['gastos_banco']['sin_poliza']]),
         ('Facturas pendientes', ['Fecha de pago', 'Folio', 'Cliente (RFC)', 'Tipo', 'Estado', 'Monto'],
          [(s.fecha_pago, f"COT-{s.cotizacion_id:03d}" if s.cotizacion_id else '', f"{s.razon_social} ({s.rfc})",
            s.get_tipo_comprobante_display(), s.get_estado_display(), s.monto)

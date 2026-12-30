@@ -325,6 +325,11 @@ salvo que queden obsoletas.
   contratos firmados 10 (Código de Comercio). `AVISO_INICIAL` cambió para que quien ya platicaba con Kooxi reciba, una vez y antes de que se escuche su audio, que
   se convierte a texto. No prometer que los datos sensibles se borran solos de la transcripción: no se hace.
 
+- 2026-12-30 — **«Impuestos del mes» muestra los gastos sin factura del banco** (el propietario leyó «Sin CFDI: 0» como que no hubo suscripciones; sin migración,
+  sin zonas restringidas; IVA e ISR no cambian). La sección 6 solo contaba `Compra`, y Claude, Railway o Meta entran como póliza BANCO: ahora llevan su renglón,
+  «Gastos sin factura, no deducibles», con la lista de cada uno (`gastos_banco`: pólizas BANCO o MANUAL pagadas desde una cuenta bancaria, sin comisiones, que el banco sí factura) y hoja en el Excel, con los cargos sin póliza y las
+  cuentas sin estado del mes. Esos dos avisos van en la sección y no en `avisos`, porque el cierre mensual ya los pone en sus Notas.
+
 - 2026-12-29 — **Cuidados de Eventuales en un «?» junto a cada botón** (pedido del propietario; sin migración, sin zonas restringidas). Lo que hay que cuidar de una
   acción va en el «?» de ese botón (`eventuales/_ayuda.html`), no en instrucciones aparte. De paso: el filtro `|add` de Django **pasa los `Decimal` a entero**
   (el renglón del IMSS perdía los centavos en pantalla; los totales y pólizas estaban bien): una suma de dinero va en el modelo o el servicio.

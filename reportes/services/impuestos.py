@@ -14,6 +14,8 @@ Fuentes:
   reconocimiento de anticipo a ingreso (que no mueve dinero) no entra.
 - Compras y facturas son el detalle de respaldo: el número oficial de IVA acreditable es el de la cuenta,
   que incluye además las comisiones bancarias y de Openpay con su factura.
+- Los gastos que se asientan directo desde el banco (suscripciones del extranjero, pauta) no son una Compra:
+  se listan aparte para que «sin CFDI: 0» no se lea como que no hubo gastos sin factura.
 """
 from datetime import date, timedelta
 from decimal import Decimal
@@ -26,6 +28,8 @@ from core_erp import impuestos
 CERO = Decimal('0.00')
 
 ORIGENES_COBRO = ('PAGO_CLIENTE', 'DEPOSITO_GARANTIA')
+# Pólizas que registran un gasto pagado desde el banco sin pasar por una Compra (regla o captura a mano).
+ORIGENES_GASTO_BANCO = ('BANCO', 'MANUAL')
 
 
 def rango_del_mes(anio: int, mes: int):
@@ -139,6 +143,7 @@ class ImpuestosMesService:
             'cobros': cobros,
             'cobros_totales': {k: sum((f[k] for f in cobros), CERO) for k in ('base', 'iva', 'ish', 'isr_retenido')},
             'compras': compras,
+            'gastos_banco': cls._gastos_banco(anio, mes, movs),
             'facturas': facturas,
             'borradores': borradores,
             'avisos': avisos,
@@ -163,11 +168,41 @@ class ImpuestosMesService:
         no_acreditable = [c for c in con_cfdi if not c.es_deducible and c.iva]
         return {
             'lista': lista, 'con_cfdi': len(con_cfdi), 'sin_cfdi': len(sin_cfdi),
+            'total_con_cfdi': sum((c.total for c in con_cfdi), CERO),
             'total_sin_cfdi': sum((c.total for c in sin_cfdi), CERO),
             'iva_acreditable': sum((c.acreditable for c in lista), CERO),
             'no_acreditable': len(no_acreditable),
             'iva_no_acreditable': sum((c.iva for c in no_acreditable), CERO),
             'sin_clasificar': sum(1 for c in lista if c.categoria == 'SIN_CLASIFICAR'),
+        }
+
+    @staticmethod
+    def _gastos_banco(anio, mes, movs):
+        """Gastos asentados directo desde el banco, sin Compra ni factura ligada, y lo que falta para que la
+        lista esté completa: cargos sin póliza y cuentas sin su estado del mes. Las comisiones bancarias no
+        entran: el banco las factura aparte."""
+        from contabilidad.models import ConfiguracionContable, CuentaBancaria, MovimientoEstadoCuenta
+        from contabilidad.services_cierre import ESTADOS_LISTOS, cuentas_del_mes
+
+        inicio, fin = rango_del_mes(anio, mes)
+        bancos = CuentaBancaria.objects.filter(cuenta_contable__isnull=False).values('cuenta_contable')
+        lineas = (movs.filter(poliza__origen__in=ORIGENES_GASTO_BANCO, cuenta__tipo__in=('GASTO', 'COSTO'),
+                              poliza__movimientos__cuenta__in=bancos)
+                  .select_related('poliza', 'cuenta').order_by('poliza__fecha', 'poliza__folio', 'id').distinct())
+        comisiones = ConfiguracionContable.obtener_cuenta('GASTO_BANCARIOS')
+        if comisiones:
+            lineas = lineas.exclude(cuenta=comisiones)
+        lista = list(lineas)
+        for m in lista:
+            m.importe = m.debe - m.haber
+        sin_poliza = list(MovimientoEstadoCuenta.objects.filter(
+            fecha__gte=inicio, fecha__lte=fin, cargo__gt=0, movimiento_contable__isnull=True,
+        ).select_related('estado_cuenta__cuenta_bancaria').order_by('fecha', 'id'))
+        return {
+            'lista': lista, 'cantidad': len(lista), 'total': sum((m.importe for m in lista), CERO),
+            'sin_poliza': sin_poliza, 'total_sin_poliza': sum((m.cargo for m in sin_poliza), CERO),
+            'cuentas_sin_estado': [c.nombre for c, estado in cuentas_del_mes(anio, mes)
+                                   if estado is None or estado.estado not in ESTADOS_LISTOS],
         }
 
     @staticmethod
