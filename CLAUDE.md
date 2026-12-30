@@ -301,6 +301,11 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-30 — **Rentabilidad por servicio** (aprobado por el propietario; sin migración, sin zonas restringidas; ninguna cifra previa cambió). El reporte
+  «Rentabilidad por evento» trae el servicio de cada venta y un bloque «Por servicio» (`por_servicio`: venta, costos, utilidad bruta, margen y comisión) en PDF y
+  Excel. Es utilidad **real del periodo**; la de Indicadores es unitaria, para planear. Los gastos operativos no se reparten entre servicios. El Estado
+  de resultados no los distingue: ambos son la unidad QUINTA.
+
 - 2026-12-30 — **El encargado sube y clasifica compras y da de alta insumos** (pedido del propietario; corrige la entrada de abajo; sin migración ni zonas
   restringidas). `compra` e `insumo` con view/add/change, sin borrar. El costo del insumo solo se captura en el alta. «Cambiar forma de pago» es solo de
   Dirección. «Gastos por categoría» pide ahora `view_gasto` (Dirección y contador), no `view_compra`.

@@ -398,13 +398,20 @@ def reporte_rentabilidad(request):
 
     if excel:
         return respuesta_excel(datos['titulo'], [
-            ('Eventos', ['Folio', 'Fecha', 'Cliente', 'Evento', 'Venta total', 'IVA trasladado',
+            ('Eventos', ['Folio', 'Fecha', 'Servicio', 'Cliente', 'Evento', 'Venta total', 'IVA trasladado',
                          'Ingreso sin IVA', 'Gasto facturado', 'IVA acreditable', 'Gasto sin factura',
                          'Personal eventual', 'Comisión de ventas', 'Utilidad bruta'],
-             [(e['folio'], e['fecha'], e['cliente'], e['evento'], e['venta'], e['iva'], e['base'],
+             [(e['folio'], e['fecha'], e['servicio'], e['cliente'], e['evento'], e['venta'], e['iva'], e['base'],
                e['gasto_fiscal'], e['iva_acreditable'], e['gasto_nofiscal'], e['personal'],
                e['comision'], e['utilidad'])
               for e in datos['eventos']]),
+            ('Por servicio', ['Servicio', 'Ventas', 'Ingreso sin IVA', 'Gasto facturado', 'Gasto sin factura',
+                              'Personal eventual', 'Utilidad bruta', 'Margen %', 'Comisión de ventas',
+                              'Utilidad tras comisión'],
+             [(s['servicio'], s['ventas'], s['base'], s['gasto_fiscal'], s['gasto_nofiscal'], s['personal'],
+               s['utilidad'], None if s['margen'] is None else float(s['margen']),  # Decimal saldría como moneda
+               s['comision'], s['utilidad_tras_comision'])
+              for s in datos['por_servicio']]),
             ('Gastos operativos', ['Categoría', 'Con factura', 'Base', 'IVA', 'Total'],
              [(g['nombre'], 'Sí', g['base'], g['iva'], g['base'] + g['iva']) for g in datos['operativos_fiscales']]
              + [(g['nombre'], 'No', None, None, g['total']) for g in datos['operativos_nofiscales']]),
