@@ -302,8 +302,8 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-30 — **«Impuestos del mes» muestra los gastos sin factura del banco** (el propietario leyó «Sin CFDI: 0» como que no hubo suscripciones; sin migración,
-  sin zonas restringidas; IVA e ISR no cambian). La sección 6 solo contaba `Compra`, y Claude, Railway o Meta entran como póliza BANCO: ahora llevan su renglón
-  (`gastos_banco`: pólizas BANCO o MANUAL pagadas desde una cuenta bancaria, sin comisiones, que el banco sí factura) y hoja en el Excel, con los cargos sin póliza y las
+  sin zonas restringidas; IVA e ISR no cambian). La sección 6 solo contaba `Compra`, y Claude, Railway o Meta entran como póliza BANCO: ahora llevan su renglón,
+  «Gastos sin factura, no deducibles», con la lista de cada uno (`gastos_banco`: pólizas BANCO o MANUAL pagadas desde una cuenta bancaria, sin comisiones, que el banco sí factura) y hoja en el Excel, con los cargos sin póliza y las
   cuentas sin estado del mes. Esos dos avisos van en la sección y no en `avisos`, porque el cierre mensual ya los pone en sus Notas.
 
 - 2026-12-30 — **Aviso v2.10 y Simplificado v2.3; Kooxi avisa que convierte los audios y no anota datos de salud** (Issue #607; `legal/` tocado y publicado con

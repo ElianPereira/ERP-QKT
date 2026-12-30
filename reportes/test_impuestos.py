@@ -176,11 +176,12 @@ class ImpuestosMesTest(TestCase):
         r = self.client.get(reverse('reportes:impuestos'), {'mes': '2026-02'})
         with pdfplumber.open(io.BytesIO(r.content)) as pdf:
             texto = '\n'.join(p.extract_text() or '' for p in pdf.pages)
-        for esperado in ('$750.30', '$99.00', 'Egresos'):
+        for esperado in ('Gastos sin factura, no deducibles', 'RAILWAY', '$350.10', 'CLAUDE', '$750.30', '$99.00', 'Egresos'):
             self.assertIn(esperado, texto)
         r = self.client.get(reverse('reportes:impuestos'), {'mes': '2026-02', 'formato': 'excel'})
-        hoja = openpyxl.load_workbook(io.BytesIO(r.content))['Gastos del banco']
-        self.assertEqual([f[1].value for f in hoja.iter_rows(min_row=2)], ['En libros', 'En libros', 'Sin póliza'])
+        libro = openpyxl.load_workbook(io.BytesIO(r.content))
+        self.assertEqual([f[2].value for f in libro['Gastos sin factura'].iter_rows(min_row=2)], ['RAILWAY', 'CLAUDE'])
+        self.assertEqual([f[1].value for f in libro['Cargos sin póliza'].iter_rows(min_row=2)], ['SIN REGLA'])
         if ruta := os.environ.get('PDF_PRUEBA'):
             open(ruta, 'wb').write(self.client.get(reverse('reportes:impuestos'), {'mes': '2026-02'}).content)
 

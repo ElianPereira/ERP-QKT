@@ -85,9 +85,19 @@
     <tr><td>Compras con CFDI</td><td class="num">{{ compras.con_cfdi }}</td><td class="num">{{ compras.total_con_cfdi|moneda }}</td></tr>
     <tr><td>Compras capturadas sin CFDI (sin IVA acreditable)</td><td class="num">{{ compras.sin_cfdi }}</td><td class="num">{{ compras.total_sin_cfdi|moneda }}</td></tr>
     <tr><td>Compras con CFDI cuyo IVA no se acredita (el monto es ese IVA)</td><td class="num">{{ compras.no_acreditable }}</td><td class="num">{{ compras.iva_no_acreditable|moneda }}</td></tr>
-    <tr><td>Gastos pagados desde el banco, sin factura ligada (suscripciones, pauta y otros)</td><td class="num">{{ gastos_banco.cantidad }}</td><td class="num">{{ gastos_banco.total|moneda }}</td></tr>
+    <tr><td>Gastos sin factura, no deducibles (el detalle va abajo)</td><td class="num">{{ gastos_banco.cantidad }}</td><td class="num">{{ gastos_banco.total|moneda }}</td></tr>
   </tbody>
 </table>
+{% if gastos_banco.lista %}
+<table class="doc-tabla">
+  <thead><tr><th class="col-fecha">Fecha</th><th>Gasto sin factura, no deducible</th><th class="col-corta">Póliza</th><th class="num col-monto">Monto</th></tr></thead>
+  <tbody>
+    {% for m in gastos_banco.lista %}
+    <tr><td>{{ m.poliza.fecha|date:"d/m/Y" }}</td><td>{{ m.poliza.concepto }}</td><td>{{ m.poliza.tipo }}-{{ m.poliza.folio|stringformat:"04d" }}</td><td class="num">{{ m.importe|moneda }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 {% if gastos_banco.sin_poliza %}
 <div class="doc-aviso doc-aviso--alerta">Cargos del banco sin póliza aplicada en el mes: {{ gastos_banco.sin_poliza|length }}, por {{ gastos_banco.total_sin_poliza|moneda }}. Todavía no están en libros ni en esta tabla.</div>
 {% endif %}
@@ -110,4 +120,4 @@
 {% endif %}
 {% endblock %}
 
-{% block notas %}Cifras de pólizas aplicadas del mes (sin las de apertura). Las tasas de RESICO y el tratamiento de cada renglón los confirma el contador; este reporte no lleva saldos a favor de meses anteriores ni actualizaciones o recargos. El detalle de cobros, compras, gastos del banco y facturas pendientes viene en la versión Excel.{% endblock %}
+{% block notas %}Cifras de pólizas aplicadas del mes (sin las de apertura). Las tasas de RESICO y el tratamiento de cada renglón los confirma el contador; este reporte no lleva saldos a favor de meses anteriores ni actualizaciones o recargos. El detalle de cobros, compras, gastos sin factura y facturas pendientes viene en la versión Excel.{% endblock %}

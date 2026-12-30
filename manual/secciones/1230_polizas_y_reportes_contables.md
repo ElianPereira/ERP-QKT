@@ -31,7 +31,7 @@ Entra al **Generador de reportes** (**Reportes** en la barra superior). Elige ar
 | Balanza de comprobación, estado de resultados, balance general, libro mayor, auxiliar | La contabilidad del periodo |
 | Facturas emitidas | Solicitudes por estado y su UUID |
 | Gastos por categoría | A dónde se fue el dinero |
-| Impuestos del mes | Guía para la declaración: IVA a cargo o a favor, ISR de RESICO, retenciones a proveedores, ISH, cobros sin factura timbrada y compras del mes. Los gastos pagados desde el banco sin factura (suscripciones, pauta) van en su propio renglón, no en «Compras sin CFDI»; el detalle está en el Excel. Se elige el mes (por omisión, el anterior) |
+| Impuestos del mes | Guía para la declaración: IVA a cargo o a favor, ISR de RESICO, retenciones a proveedores, ISH, cobros sin factura timbrada y compras del mes. Las suscripciones y demás cargos del banco sin factura salen en «Gastos sin factura, no deducibles», con la lista de cada uno. Se elige el mes (por omisión, el anterior) |
 | Flujo de efectivo | Entradas y salidas por cuenta bancaria, con los traspasos entre cuentas propias aparte |
 | Conciliación bancaria | Qué quedó emparejado y qué no |
 | Depósitos en garantía | Lo que está en custodia |
