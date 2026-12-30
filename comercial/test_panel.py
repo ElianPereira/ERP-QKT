@@ -171,7 +171,7 @@ class PanelVistaTest(TestCase):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_vendedor_sin_dinero(self):
-        r, avisos = self._entrar('Vendedor')
+        r, avisos = self._entrar('Ventas')
         for bloque in ('mes', 'cobrado', 'por_cobrar', 'disponible', 'embudo', 'adelante'):
             self.assertIsNone(r.context['panel'][bloque], bloque)
         self.assertEqual(avisos, {'Chats que esperan a una persona', 'Visitas por confirmar'})
@@ -179,7 +179,7 @@ class PanelVistaTest(TestCase):
         self.assertContains(r, 'Agenda')
 
     def test_encargado_ve_cobranza_pero_no_utilidad_ni_bancos(self):
-        r, avisos = self._entrar('Ventas')
+        r, avisos = self._entrar('Encargado')
         panel = r.context['panel']
         self.assertIsNotNone(panel['por_cobrar'])
         self.assertIsNone(panel['mes'])

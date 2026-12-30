@@ -1,6 +1,6 @@
 """
 Tests de SEC-AUTHZ-001a-e (Issue #199, backlog órdenes 14-18): grupos por
-área (Ventas, Contabilidad, Nómina) y permisos finos en las vistas que antes
+puesto (Encargado, Ventas, Contabilidad, Staff) y permisos finos en las vistas que antes
 solo exigían `is_staff`.
 
 Vive en `comercial/` a propósito, no en `reportes/` ni repartido por app:
@@ -12,15 +12,18 @@ que poner las pruebas aquí es lo único que garantiza que se ejecuten.
 Ejecutar: python manage.py test comercial.test_permisos_grupos --verbosity=2
 """
 from datetime import date, timedelta
+from importlib import import_module
 
+from django.apps import apps
 from django.contrib.auth.models import Group, User
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from comercial.models import Cliente, ContratoServicio, CostosBarra, Cotizacion, ItemCotizacion
+from comercial.models import Cliente, Compra, ContratoServicio, CostosBarra, Cotizacion, ItemCotizacion
 from core_erp.test_utils import login_superuser_con_totp
+from nomina.models import Empleado, ReciboNomina
 
 STORAGES_PRUEBA = {
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
@@ -107,19 +110,19 @@ class PermisosPorGrupoTest(TestCase):
         call_command('crear_grupos_permisos')
 
     def setUp(self):
-        self.ventas = _crear_staff('vendedora', grupos=['Ventas'])
+        self.encargado = _crear_staff('encargado', grupos=['Encargado'])
         self.contabilidad = _crear_staff('contadora', grupos=['Contabilidad'])
-        self.nomina = _crear_staff('rrhh', grupos=['Nómina'])
+        self.staff = _crear_staff('rrhh', grupos=['Staff'])
 
-    def test_ventas_accede_a_lo_suyo(self):
-        self.client.force_login(self.ventas)
+    def test_encargado_accede_a_lo_suyo(self):
+        self.client.force_login(self.encargado)
         for nombre_url in ('cartera_cxc', 'calendario_unificado', 'reportes:cxc', 'reportes:cotizaciones'):
             with self.subTest(vista=nombre_url):
                 respuesta = self.client.get(reverse(nombre_url))
                 self.assertEqual(respuesta.status_code, 200)
 
-    def test_ventas_no_accede_a_contabilidad_ni_nomina(self):
-        self.client.force_login(self.ventas)
+    def test_encargado_no_accede_a_contabilidad_ni_nomina(self):
+        self.client.force_login(self.encargado)
         for nombre_url in ('contabilidad:balanza', 'admin:nomina_recibonomina_changelist', 'reportes:balanza', 'reportes:facturas'):
             with self.subTest(vista=nombre_url):
                 respuesta = self.client.get(reverse(nombre_url))
@@ -133,20 +136,20 @@ class PermisosPorGrupoTest(TestCase):
                 respuesta = self.client.get(reverse(nombre_url))
                 self.assertEqual(respuesta.status_code, 200)
 
-    def test_contabilidad_no_accede_a_ventas_ni_nomina(self):
+    def test_contabilidad_no_accede_a_ventas_ni_empleados(self):
         self.client.force_login(self.contabilidad)
-        for nombre_url in ('cartera_cxc', 'calendario_unificado', 'admin:nomina_recibonomina_changelist', 'reportes:cxc'):
+        for nombre_url in ('cartera_cxc', 'calendario_unificado', 'admin:nomina_empleado_changelist', 'reportes:cxc'):
             with self.subTest(vista=nombre_url):
                 respuesta = self.client.get(reverse(nombre_url))
                 self.assertEqual(respuesta.status_code, 403)
 
-    def test_nomina_accede_a_lo_suyo(self):
-        self.client.force_login(self.nomina)
+    def test_staff_accede_a_lo_suyo(self):
+        self.client.force_login(self.staff)
         respuesta = self.client.get(reverse('admin:nomina_recibonomina_changelist'))
         self.assertEqual(respuesta.status_code, 200)
 
-    def test_nomina_no_accede_a_ventas_ni_contabilidad(self):
-        self.client.force_login(self.nomina)
+    def test_staff_no_accede_a_ventas_ni_contabilidad(self):
+        self.client.force_login(self.staff)
         for nombre_url in ('cartera_cxc', 'contabilidad:balanza', 'reportes:balanza'):
             with self.subTest(vista=nombre_url):
                 respuesta = self.client.get(reverse(nombre_url))
@@ -181,7 +184,7 @@ class CostosBarraPermisoLecturaTest(TestCase):
         call_command('crear_grupos_permisos')
 
     def setUp(self):
-        self.client.force_login(_crear_staff('vendedora2', grupos=['Ventas']))
+        self.client.force_login(_crear_staff('encargado2', grupos=['Encargado']))
 
     def test_puede_verlos_pero_no_cambiarlos(self):
         fila = CostosBarra.objects.get()
@@ -198,8 +201,8 @@ class SelectorReportesFiltradoTest(TestCase):
     def setUpTestData(cls):
         call_command('crear_grupos_permisos')
 
-    def test_ventas_no_ve_la_seccion_de_contabilidad(self):
-        self.client.force_login(_crear_staff('vendedora3', grupos=['Ventas']))
+    def test_encargado_no_ve_la_seccion_de_contabilidad(self):
+        self.client.force_login(_crear_staff('encargado3', grupos=['Encargado']))
         respuesta = self.client.get(reverse('reportes:selector'))
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, reverse('reportes:cotizaciones'))
@@ -214,14 +217,14 @@ class SelectorReportesFiltradoTest(TestCase):
 
 
 class ComunicacionAdminPermisoTest(TestCase):
-    """La bitácora de comunicación con clientes es de Ventas, no de las otras áreas."""
+    """La bitácora de comunicación con clientes es del Encargado, no de las otras áreas."""
 
     @classmethod
     def setUpTestData(cls):
         call_command('crear_grupos_permisos')
 
-    def test_ventas_ve_la_bitacora_otras_areas_no(self):
-        self.client.force_login(_crear_staff('vendedora4', grupos=['Ventas']))
+    def test_encargado_ve_la_bitacora_otras_areas_no(self):
+        self.client.force_login(_crear_staff('encargado4', grupos=['Encargado']))
         self.assertEqual(
             self.client.get(reverse('admin:comunicacion_comunicacioncliente_changelist')).status_code, 200
         )
@@ -260,12 +263,12 @@ class DescargarArchivoPrivadoAlineadoTest(TestCase):
             args=['comercial', 'contratoservicio', 'archivo', self.contrato.pk],
         )
 
-    def test_ventas_accede_nomina_no(self):
-        self.client.force_login(_crear_staff('vendedora5', grupos=['Ventas']))
+    def test_encargado_accede_nomina_no(self):
+        self.client.force_login(_crear_staff('encargado5', grupos=['Encargado']))
         self.assertEqual(self.client.get(self.url).status_code, 200)
 
         self.client.logout()
-        self.client.force_login(_crear_staff('rrhh2', grupos=['Nómina']))
+        self.client.force_login(_crear_staff('rrhh2', grupos=['Staff']))
         self.assertEqual(self.client.get(self.url).status_code, 404)
 
 
@@ -293,18 +296,90 @@ class CrearGruposPermisosComandoTest(TestCase):
 
     def test_correrlo_dos_veces_no_duplica_ni_falla(self):
         call_command('crear_grupos_permisos')
-        total_primera = Group.objects.get(name='Ventas').permissions.count()
+        total_primera = Group.objects.get(name='Encargado').permissions.count()
         call_command('crear_grupos_permisos')
-        total_segunda = Group.objects.get(name='Ventas').permissions.count()
+        total_segunda = Group.objects.get(name='Encargado').permissions.count()
         self.assertEqual(total_primera, total_segunda)
-        self.assertEqual(Group.objects.count(), 4)  # Ventas, Contabilidad, Nómina y Vendedor
+        self.assertEqual(Group.objects.count(), 4)  # Encargado, Ventas, Contabilidad y Staff
 
-    def test_costosbarra_solo_view_para_ventas(self):
+    def test_costosbarra_solo_view_para_encargado(self):
         call_command('crear_grupos_permisos')
-        ventas = Group.objects.get(name='Ventas')
+        encargado = Group.objects.get(name='Encargado')
         codenames = set(
-            ventas.permissions.filter(
+            encargado.permissions.filter(
                 content_type__app_label='comercial', content_type__model='costosbarra',
             ).values_list('codename', flat=True)
         )
         self.assertEqual(codenames, {'view_costosbarra'})
+
+
+class ContadorConsultaComprasYNominaTest(TestCase):
+    """El contador ve compras y recibos de nómina, con sus reportes, pero no los cambia."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('crear_grupos_permisos')
+        cls.compra = Compra.objects.create(proveedor_nombre='Proveedor', total=116, subtotal=100, iva=16)
+        cls.recibo = ReciboNomina.objects.create(empleado=Empleado.objects.create(nombre='Ana'), periodo='Semana',
+                                                 horas_trabajadas=8, tarifa_aplicada=50, total_pagado=400)
+
+    def setUp(self):
+        self.client.force_login(_crear_staff('contador', grupos=['Contabilidad']))
+
+    def test_ve_listas_fichas_y_reportes(self):
+        for url in (reverse('admin:comercial_compra_changelist'),
+                    reverse('admin:comercial_compra_change', args=[self.compra.pk]),
+                    reverse('admin:nomina_recibonomina_changelist'),
+                    reverse('admin:nomina_recibonomina_change', args=[self.recibo.pk]),
+                    reverse('reportes:gastos'), reverse('reportes:nomina')):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        selector = self.client.get(reverse('reportes:selector'))
+        for nombre in ('gastos', 'nomina', 'balanza'):
+            self.assertContains(selector, reverse(f'reportes:{nombre}'))
+
+    def test_no_cambia_nada(self):
+        compras, recibos = reverse('admin:comercial_compra_changelist'), reverse('admin:nomina_recibonomina_changelist')
+        self.assertNotContains(self.client.get(compras), 'carga-masiva/')
+        for url in (reverse('admin:compra_carga_masiva'), reverse('admin:comercial_compra_add')):
+            self.assertEqual(self.client.get(url).status_code, 403, url)
+        self.assertEqual(self.client.post(reverse('admin:compra_carga_masiva')).status_code, 403)
+        self.client.post(recibos, {'action': 'marcar_como_pagado', '_selected_action': [self.recibo.pk]})
+        self.recibo.refresh_from_db()
+        self.assertEqual(self.recibo.estado, 'CALCULADO')
+        self.client.post(compras, {'action': 'cambiar_forma_pago', '_selected_action': [self.compra.pk],
+                                   'confirmar': 'si', 'forma': 'DUENO'})
+        self.compra.refresh_from_db()
+        self.assertEqual(self.compra.forma_pago, 'CUENTA')
+
+    def test_de_eventos_solo_ve_compras(self):
+        menu = {m['object_name'] for a in self.client.get(reverse('admin:index')).context['available_apps']
+                if a['app_label'] == 'comercial' for m in a['models']}
+        self.assertEqual(menu, {'Compra'})
+        self.assertEqual(self.client.get(reverse('admin:comercial_movimientoinventario_changelist')).status_code, 403)
+
+
+class RenombraGruposTest(TestCase):
+    """`comercial.0153`: cada quien conserva su grupo, solo cambia el nombre."""
+    migracion = import_module('comercial.migrations.0153_renombra_grupos')
+
+    def _usuario_en(self, grupo):
+        u = User.objects.create_user(f'u{grupo}')
+        u.groups.add(Group.objects.create(name=grupo))
+        return u
+
+    def test_renombra_y_regresa(self):
+        usuarios = {g: self._usuario_en(g) for g in ('Ventas', 'Vendedor', 'Nómina', 'Contabilidad')}
+        self.migracion.adelante(apps, None)
+        for antes, ahora in (('Ventas', 'Encargado'), ('Vendedor', 'Ventas'), ('Nómina', 'Staff'),
+                             ('Contabilidad', 'Contabilidad')):
+            self.assertEqual([g.name for g in usuarios[antes].groups.all()], [ahora])
+        self.migracion.atras(apps, None)
+        for antes, u in usuarios.items():
+            self.assertEqual([g.name for g in u.groups.all()], [antes])
+
+    def test_no_junta_grupos(self):
+        self._usuario_en('Nómina')
+        self._usuario_en('Staff')
+        with self.assertRaises(RuntimeError):
+            self.migracion.adelante(apps, None)

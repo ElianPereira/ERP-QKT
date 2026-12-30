@@ -1,4 +1,4 @@
-"""Atribución de ventas, grupo Vendedor y candados (Issue #505, PR 1B)."""
+"""Atribución de ventas, grupo Ventas y candados (Issue #505, PR 1B)."""
 from datetime import timedelta
 from decimal import Decimal
 
@@ -186,7 +186,7 @@ class AdminCotizacionTest(TestCase):
     def setUp(self):
         call_command('crear_grupos_permisos', verbosity=0)
         self.ana = crear_vendedora()
-        self.ana.usuario.groups.add(Group.objects.get(name='Vendedor'))
+        self.ana.usuario.groups.add(Group.objects.get(name='Ventas'))
         self.cliente = Cliente.objects.create(nombre='Cliente Uno', telefono='9997654321')
 
     def test_alta_en_el_admin_la_atribuye_a_quien_la_crea(self):
@@ -275,11 +275,11 @@ class GrupoVendedorTest(TestCase):
     def setUp(self):
         call_command('crear_grupos_permisos', verbosity=0)
         self.ana = crear_vendedora()
-        self.ana.usuario.groups.add(Group.objects.get(name='Vendedor'))
+        self.ana.usuario.groups.add(Group.objects.get(name='Ventas'))
         self.client.force_login(self.ana.usuario)
 
     def test_permisos_del_grupo(self):
-        permisos = set(Group.objects.get(name='Vendedor').permissions.values_list('content_type__app_label',
+        permisos = set(Group.objects.get(name='Ventas').permissions.values_list('content_type__app_label',
                                                                                   'codename'))
         for esperado in (('comercial', 'add_cotizacion'), ('comercial', 'change_cliente'), ('comercial', 'add_pago'),
                          ('comercial', 'view_producto'), ('comunicacion', 'change_visita'),
@@ -297,7 +297,7 @@ class GrupoVendedorTest(TestCase):
     def test_es_vendedor(self):
         self.assertTrue(es_vendedor(self.ana.usuario))
         su = User.objects.create_superuser('dir', 'd@x.mx', CLAVE)
-        su.groups.add(Group.objects.get(name='Vendedor'))
+        su.groups.add(Group.objects.get(name='Ventas'))
         self.assertFalse(es_vendedor(su))
 
     def test_vistas_financieras_prohibidas(self):

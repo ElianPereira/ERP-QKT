@@ -429,7 +429,7 @@ class PantallasTest(Base):
     def test_el_encargado_supervisa_y_el_vendedor_no_entra(self):
         call_command('crear_grupos_permisos', verbosity=0)
         t = self.tarea(terminada=time(11))
-        for grupo, estado in (('Ventas', 200), ('Vendedor', 403), ('Contabilidad', 403)):
+        for grupo, estado in (('Encargado', 200), ('Ventas', 403), ('Contabilidad', 403)):
             usuario = User.objects.create_user(f'u{grupo}', password='x', is_staff=True)
             usuario.groups.add(Group.objects.get(name=grupo))
             self.client.force_login(usuario)
@@ -437,5 +437,5 @@ class PantallasTest(Base):
                 self.assertEqual(self.client.get(reverse(f'operaciones:{nombre}', args=args)).status_code, estado, (grupo, nombre))
             r = self.client.post(reverse('operaciones:accion', args=[t.pk]), {'accion': 'nada'})
             self.assertEqual(r.status_code, 302 if estado == 200 else 403)
-        self.client.force_login(User.objects.get(username='uVentas'))
+        self.client.force_login(User.objects.get(username='uEncargado'))
         self.assertEqual(self.client.get(reverse('admin:operaciones_ejecucioncron_changelist')).status_code, 403)

@@ -1,10 +1,14 @@
 """
-Crea los 3 grupos de acceso por área (SEC-AUTHZ-001a, Issue #199) y les asigna
+Crea los 4 grupos de acceso por puesto (SEC-AUTHZ-001a, Issue #199) y les asigna
 los permisos de modelo correspondientes.
 
 Idempotente: usa get_or_create en Group y group.permissions.set(...), así que
 correrlo varias veces no duplica nada. No es destructivo, se corre igual en
 dev y en producción como parte del despliegue.
+
+Encargado = quien opera la Quinta; Ventas = la vendedora; Contabilidad = el contador;
+Staff = empleados y recibos de nómina. Se llamaban Ventas, Vendedor, Contabilidad y
+Nómina hasta el 30/12/2026 (los renombró `comercial.0153`, con sus usuarios).
 
 Dirección no es un grupo Django: sigue siendo `is_superuser`, ya el patrón
 usado en `importar_historico_view` y `migrar_archivos_privados_view` — un
@@ -27,13 +31,23 @@ VERBOS_ESTANDAR = ('view', 'add', 'change', 'delete')
 
 # grupo -> apps completas a las que accede (todos los modelos, CRUD estándar)
 GRUPOS_APPS = {
-    'Ventas': ['comercial', 'comunicacion', 'operaciones'],
+    'Encargado': ['comercial', 'comunicacion', 'operaciones'],
     'Contabilidad': ['contabilidad', 'facturacion'],
-    'Nómina': ['nomina'],
+    'Staff': ['nomina'],
+}
+# Consulta de otra área que un grupo necesita para su trabajo, además de sus apps completas.
+CONSULTA_ADICIONAL = {
+    'Contabilidad': {
+        # Compras (con sus renglones) y el reporte «Gastos por categoría».
+        ('comercial', 'compra'): ('view',),
+        ('comercial', 'gasto'): ('view',),
+        # Recibos de nómina y el reporte «Nómina por periodo».
+        ('nomina', 'recibonomina'): ('view',),
+    },
 }
 
 # Excepciones dentro de un área: (app_label, modelo) -> verbos permitidos,
-# en vez de los 4 estándar. CostosBarra: Ventas consulta
+# en vez de los 4 estándar. CostosBarra: Encargado consulta
 # los costos de la barra, pero cambiarlos queda reservado a superusuario.
 EXCEPCIONES = {
     ('comercial', 'costosbarra'): ('view',),
@@ -63,12 +77,12 @@ EXCEPCIONES = {
 
 
 # Grupos con lista explícita (app, modelo) -> verbos, sin recorrer apps completas (Issue #505).
-# Vendedor: personal de ventas con acceso mínimo. Nunca `delete`; sin Descuento, CostosBarra,
+# Ventas: personal de ventas con acceso mínimo. Nunca `delete`; sin Descuento, CostosBarra,
 # Compra, contabilidad, facturación, nómina, marketing, indicadores, cumplimiento ni reportes.
 # Los productos (y sus tres vistas por línea de negocio) solo en lectura; los costos y márgenes
 # los oculta el admin a este grupo (ventas.permisos.es_vendedor).
 GRUPOS_EXPLICITOS = {
-    'Vendedor': {
+    'Ventas': {
         ('comercial', 'cliente'): ('view', 'add', 'change'),
         ('comercial', 'cotizacion'): ('view', 'add', 'change'),
         ('comercial', 'itemcotizacion'): ('view', 'add', 'change'),
@@ -87,7 +101,7 @@ GRUPOS_EXPLICITOS = {
 
 
 class Command(BaseCommand):
-    help = "Crea los grupos Ventas/Contabilidad/Nómina/Vendedor y asigna sus permisos de modelo."
+    help = "Crea los grupos Encargado/Ventas/Contabilidad/Staff y asigna sus permisos de modelo."
 
     def _permisos_explicitos(self, mapa):
         permisos = []
@@ -112,7 +126,7 @@ class Command(BaseCommand):
 
         for nombre_grupo, apps_del_grupo in GRUPOS_APPS.items():
             grupo, creado = Group.objects.get_or_create(name=nombre_grupo)
-            permisos = []
+            permisos = self._permisos_explicitos(CONSULTA_ADICIONAL.get(nombre_grupo, {}))
 
             for app_label in apps_del_grupo:
                 app_config = apps.get_app_config(app_label)

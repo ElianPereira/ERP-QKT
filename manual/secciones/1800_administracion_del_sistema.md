@@ -10,14 +10,14 @@ roles: [DIRECCION]
 
 | Grupo | Qué recibe |
 |---|---|
-| Vendedor | Ventas: cotizar, cobrar, visitas. Sin costos ni cancelaciones |
-| Ventas | El encargado: operación diaria |
-| Contabilidad | El contador |
-| Nómina | Nómina |
+| Encargado | El encargado: operación diaria |
+| Ventas | La vendedora: cotizar, cobrar, visitas. Sin costos ni cancelaciones |
+| Contabilidad | El contador: contabilidad y facturación. Consulta, sin cambiar nada, las compras y los recibos de nómina |
+| Staff | Empleados y recibos de nómina. Ve y cambia los de **todos**: no lo asignes a quien solo deba ver lo suyo |
 
 2. **Baja de alguien**: desactiva su usuario; **no lo borres**.
 3. El usuario de **Dirección** es superusuario y pide código de verificación al entrar.
-4. Los permisos de los grupos (Ventas, Contabilidad, Nómina, Vendedor) se vuelven a aplicar solos en cada actualización del sistema. **Un permiso que agregues a mano a uno de esos grupos se pierde en la siguiente actualización**: si una persona necesita algo extra, dáselo a su usuario, no al grupo.
+4. Los permisos de los grupos (Encargado, Ventas, Contabilidad, Staff) se vuelven a aplicar solos en cada actualización del sistema. **Un permiso que agregues a mano a uno de esos grupos se pierde en la siguiente actualización**: si una persona necesita algo extra, dáselo a su usuario, no al grupo.
 
 ### A quién le llegan los avisos
 

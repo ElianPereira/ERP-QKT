@@ -6,7 +6,7 @@ pagos recibidos, cumplimiento): aquí no se redefine ninguna, así el panel nunc
 que su pantalla de detalle, a la que siempre enlaza.
 
 Quién ve qué: cada bloque pide el permiso de su área. Venta contra meta, utilidad y venta por mes son
-solo de Dirección (superusuario), igual que Indicadores. El personal de ventas (grupo Vendedor) no ve
+solo de Dirección (superusuario), igual que Indicadores. El personal de ventas (grupo Ventas) no ve
 dinero: ni siquiera se calcula (Issue #505).
 
 Un bloque que falle se registra en el log y no se pinta: el inicio del ERP nunca se cae por un dato.
@@ -300,7 +300,7 @@ ATENCION = (
     (_facturas, 'facturacion.view_solicitudfactura', False),
     (_actividades, 'operaciones.view_tareaprogramada', False),
     (_tramites, 'cumplimiento.view_tramite', False),
-    (_compras, 'comercial.view_compra', False),
+    (_compras, 'comercial.change_compra', False),
     (_decisiones, 'marketing.view_decision', False),
 )
 ORDEN_TONO = {'error': 0, 'alerta': 1, 'info': 2}
