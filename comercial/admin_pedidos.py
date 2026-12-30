@@ -1,6 +1,6 @@
 """Admin «Pedidos»: lo que cada venta necesita de un proveedor (Issue #587, fase 3).
 
-Dirección pide, pacta el costo y liga la factura; el grupo Ventas solo consulta
+Dirección pide, pacta el costo y liga la factura; el grupo Encargado solo consulta
 y no ve costos. La lógica vive en `services_pedidos`.
 """
 from datetime import timedelta

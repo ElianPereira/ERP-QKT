@@ -96,12 +96,12 @@ class PantallaCostosTest(TestCase):
 
     def test_solo_direccion(self):
         call_command('crear_grupos_permisos', verbosity=0)
-        for grupo in ('Ventas', 'Contabilidad', 'Vendedor'):
+        for grupo in ('Encargado', 'Contabilidad', 'Ventas'):
             usuario = User.objects.create_user(f'u_{grupo}', password='x', is_staff=True)
             usuario.groups.add(Group.objects.get(name=grupo))
             self.client.force_login(usuario)
             self.assertEqual(self.client.get(self.url).status_code, 403, grupo)
-        self.client.force_login(User.objects.get(username='u_Ventas'))
+        self.client.force_login(User.objects.get(username='u_Encargado'))
         ficha = self.client.get(reverse('admin:comercial_producto_change', args=[self.taquiza.pk])).content.decode()
         self.assertNotIn('costo_unidad', ficha)
         self.assertNotIn('Te queda', self.client.get(reverse('admin:comercial_producto_changelist')).content.decode())

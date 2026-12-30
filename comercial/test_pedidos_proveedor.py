@@ -326,7 +326,7 @@ class AdminPedidosTest(Base):
 
     def test_ventas_consulta_sin_costos_y_la_vendedora_no_entra(self):
         call_command('crear_grupos_permisos')
-        for grupo, codigo in (('Ventas', 200), ('Vendedor', 403)):
+        for grupo, codigo in (('Encargado', 200), ('Ventas', 403)):
             u = User.objects.create_user(grupo, password='x', is_staff=True)
             u.groups.add(Group.objects.get(name=grupo))
             self.client.force_login(u)

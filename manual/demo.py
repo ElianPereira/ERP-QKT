@@ -15,8 +15,8 @@ from django.utils import timezone
 CLAVE_DEMO = 'demo-manual-no-real'   # contraseña de los usuarios de demostración (base temporal)
 USUARIOS = {   # rol -> (usuario, grupo, superusuario)
     'DIRECCION': ('demo_direccion', None, True),
-    'ENCARGADO': ('demo_encargado', 'Ventas', False),
-    'VENTAS': ('demo_vendedor', 'Vendedor', False),
+    'ENCARGADO': ('demo_encargado', 'Encargado', False),
+    'VENTAS': ('demo_vendedor', 'Ventas', False),
     'CONTADOR': ('demo_contador', 'Contabilidad', False),
     'TODOS': ('demo_equipo', None, False),
 }

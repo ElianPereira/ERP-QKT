@@ -124,7 +124,7 @@ class ChatVendedoraTest(TestCase):
     def setUp(self):
         call_command('crear_grupos_permisos', verbosity=0)
         self.usuaria = User.objects.create_user('vende', 'v@qkt.test', 'x', is_staff=True)
-        self.usuaria.groups.add(Group.objects.get(name='Vendedor'))
+        self.usuaria.groups.add(Group.objects.get(name='Ventas'))
         self.client.force_login(self.usuaria)
         self.conv = _conv()
 
@@ -138,7 +138,7 @@ class ChatVendedoraTest(TestCase):
         self.assertTrue(self.conv.agente_en_pausa())
 
     def test_sin_permiso_de_cambio_no_puede_escribir(self):
-        grupo = Group.objects.get(name='Vendedor')
+        grupo = Group.objects.get(name='Ventas')
         grupo.permissions.remove(*grupo.permissions.filter(codename='change_conversacionwhatsapp'))
         self.usuaria = User.objects.get(pk=self.usuaria.pk)
         self.client.force_login(self.usuaria)

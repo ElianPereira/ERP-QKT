@@ -102,7 +102,7 @@ MEDIA_CONFIG = {
 @admin.register(CostosBarra)
 class CostosBarraAdmin(admin.ModelAdmin):
     """Una sola fila, oculta del menú: se abre con el botón «Costos» de la lista «Barra».
-    El grupo Ventas la consulta; solo Dirección la cambia (`crear_grupos_permisos.EXCEPCIONES`)."""
+    El grupo Encargado la consulta; solo Dirección la cambia (`crear_grupos_permisos.EXCEPCIONES`)."""
     fieldsets = (
         ('Costos de la barra', {
             'description': 'Con esto se calcula el precio de la barra cuando la cotización no tiene elegido un insumo. '
@@ -255,9 +255,7 @@ class MovimientoInventarioAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
-        if obj:
-            return False
-        return True
+        return False if obj else super().has_change_permission(request, obj)
 
     class Media:
         css = MEDIA_CONFIG['css']
@@ -858,7 +856,7 @@ class ItemCotizacionInline(admin.TabularInline):
         return not (obj and obj.es_historica) and super().has_delete_permission(request, obj)
 
 def candado_vendedor_en_pagos(form_base, request):
-    """El grupo Vendedor no registra reembolsos ni condonaciones (Issue #505): se valida en el
+    """El grupo Ventas no registra reembolsos ni condonaciones (Issue #505): se valida en el
     formulario, no solo se oculta."""
     class FormConCandado(form_base):
         def clean(self):
@@ -995,7 +993,7 @@ class CotizacionAdmin(admin.ModelAdmin):
     )
     readonly_fields = ('subtotal', 'iva', 'retencion_isr', 'retencion_iva', 'precio_final', 'enviar_email_btn', 'resumen_barra_html', 'cancelada_por', 'fecha_cancelacion', 'identificacion_revisada_por', 'identificacion_revisada_en', 'atendido_por', 'privacidad_cliente', 'comision_ventas', 'seguimiento_venta', 'pedidos_venta', 'pedidos_costos', 'utilidad_venta')
 
-    # Costos y márgenes que el grupo Vendedor no ve (Issue #505), y las casillas que cambian el precio.
+    # Costos y márgenes que el grupo Ventas no ve (Issue #505), y las casillas que cambian el precio.
     SECCIONES_DE_COSTO = ('Insumos Base (Costos)', 'Barra por casillas')
 
     def get_fieldsets(self, request, obj=None):
@@ -1897,6 +1895,8 @@ class CompraAdmin(admin.ModelAdmin):
         my_urls = [path('carga-masiva/', self.admin_site.admin_view(self.carga_masiva_view), name='compra_carga_masiva')]
         return my_urls + urls
     def carga_masiva_view(self, request):
+        if not self.has_add_permission(request):
+            raise PermissionDenied
         from io import BytesIO
 
         from django.core.files.uploadedfile import InMemoryUploadedFile
@@ -2012,7 +2012,7 @@ class CompraAdmin(admin.ModelAdmin):
             return ui.badge('Dueño', ui.INFO)
         return obj.cuenta_pago or ui.vacio()
 
-    @admin.action(description="Cambiar forma de pago (reescribe la póliza)")
+    @admin.action(description="Cambiar forma de pago (reescribe la póliza)", permissions=['change'])
     def cambiar_forma_pago(self, request, queryset):
         """Paso intermedio propio: elige forma (y cuenta) y confirma; solo con `confirmar=si` escribe."""
         from contabilidad.models import CuentaBancaria

@@ -50,7 +50,7 @@ class CapturaEnAdminTest(BaseConceptos):
         if vendedora:
             call_command('crear_grupos_permisos', verbosity=0)
             u = User.objects.create_user('ana', password='x' * 12, is_staff=True)
-            u.groups.add(Group.objects.get(name='Vendedor'))
+            u.groups.add(Group.objects.get(name='Ventas'))
             self.client.force_login(u)
         else:
             login_superuser_con_totp(self.client, User.objects.create_superuser('dir', 'd@x.mx', 'x' * 12))

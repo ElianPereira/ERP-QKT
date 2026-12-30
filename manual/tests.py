@@ -101,16 +101,16 @@ class GuardianSeccionesTest(SimpleTestCase):
 
 class RolesTest(TestCase):
     def test_roles_se_derivan_del_usuario(self):
-        self.assertEqual(sv.roles_de(usuario('ven', 'Vendedor')), {'TODOS', 'VENTAS'})
-        self.assertEqual(sv.roles_de(usuario('enc', 'Ventas')), {'TODOS', 'ENCARGADO'})
+        self.assertEqual(sv.roles_de(usuario('ven', 'Ventas')), {'TODOS', 'VENTAS'})
+        self.assertEqual(sv.roles_de(usuario('enc', 'Encargado')), {'TODOS', 'ENCARGADO'})
         self.assertEqual(sv.roles_de(usuario('con', 'Contabilidad')), {'TODOS', 'CONTADOR'})
-        self.assertEqual(sv.roles_de(usuario('nom', 'Nómina')), {'TODOS'})
+        self.assertEqual(sv.roles_de(usuario('nom', 'Staff')), {'TODOS'})
         self.assertEqual(sv.roles_de(usuario('sin')), {'TODOS'})
         self.assertEqual(sv.roles_de(usuario('dir', superusuario=True)), set(sv.ROLES_VALIDOS))
 
     def test_quien_no_es_staff_o_esta_inactivo_no_tiene_roles(self):
         no_staff = User.objects.create_user('cli', password='x')
-        inactivo = usuario('baja', 'Ventas')
+        inactivo = usuario('baja', 'Encargado')
         inactivo.is_active = False
         inactivo.save()
         self.assertEqual(sv.roles_de(no_staff), frozenset())
@@ -124,8 +124,8 @@ class AislamientoPorRolTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.casos = {   # usuario -> slugs que SÍ le corresponden (sin borradores)
-            'ven': (usuario('ven', 'Vendedor'), {'para-todos', 'de-ventas', 'mixta'}),
-            'enc': (usuario('enc', 'Ventas'), {'para-todos', 'de-encargado', 'mixta'}),
+            'ven': (usuario('ven', 'Ventas'), {'para-todos', 'de-ventas', 'mixta'}),
+            'enc': (usuario('enc', 'Encargado'), {'para-todos', 'de-encargado', 'mixta'}),
             'con': (usuario('con', 'Contabilidad'), {'para-todos', 'de-contador', 'mixta'}),
             'sin': (usuario('sin'), {'para-todos', 'mixta'}),
         }
@@ -221,7 +221,7 @@ class BorradoresTest(TestCase):
         self.assertFalse(next(s for s in FALSAS if s.slug == 'para-todos').borrador)
 
     def test_nadie_mas_la_recibe_en_pantalla_ni_en_pdf(self, _):
-        for u in (usuario('ven', 'Vendedor'), usuario('enc', 'Ventas'), usuario('con', 'Contabilidad'), usuario('sin')):
+        for u in (usuario('ven', 'Ventas'), usuario('enc', 'Encargado'), usuario('con', 'Contabilidad'), usuario('sin')):
             self.client.force_login(u)
             self.assertEqual(self.client.get(reverse('manual:seccion', args=['borrador'])).status_code, 404, u.username)
             enlace = reverse('manual:seccion', args=['borrador'])
@@ -264,7 +264,7 @@ class PdfTest(TestCase):
         self.assertFalse(DescargaManual.objects.exists())
 
     def test_un_usuario_normal_descarga_el_suyo(self, _):
-        self.client.force_login(usuario('ven', 'Vendedor'))
+        self.client.force_login(usuario('ven', 'Ventas'))
         respuesta = self.client.get(reverse('manual:pdf'), {'rol': 'DIRECCION'})
         self.assertIn('QKT_Manual_VENTAS_', respuesta['Content-Disposition'])
         self.assertEqual(DescargaManual.objects.get().rol_exportado, 'VENTAS')
@@ -280,7 +280,7 @@ class PdfTest(TestCase):
         from django.contrib import admin
         modelo_admin = admin.site._registry[DescargaManual]
         peticion = self.client.get('/').wsgi_request
-        peticion.user = usuario('ven', 'Vendedor')
+        peticion.user = usuario('ven', 'Ventas')
         self.assertFalse(modelo_admin.has_module_permission(peticion))
         peticion.user = usuario('dir', superusuario=True)
         self.assertTrue(modelo_admin.has_view_permission(peticion))

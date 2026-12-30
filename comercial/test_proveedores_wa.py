@@ -745,13 +745,13 @@ class PrivacidadTest(Base):
         self.assertTrue(telefono_del_equipo(TEL))
         call_command('crear_grupos_permisos')
         lista = reverse('admin:comunicacion_conversacionwhatsapp_changelist')
-        for grupo in ('Ventas', 'Vendedor'):
+        for grupo in ('Encargado', 'Ventas'):
             u = User.objects.create_user(grupo, password='x', is_staff=True)
             u.groups.add(Group.objects.get(name=grupo))
             self.client.force_login(u)
             self.assertNotContains(self.client.get(lista, {'q': '4,640'}), 'Trompo')
             self.assertEqual(self.client.get(reverse('admin:comunicacion_conversacionwhatsapp_mensajes', args=[conv.pk])).status_code, 404)
-        self.assertFalse(Group.objects.get(name='Ventas').permissions.filter(codename__contains='solicitudproveedor').exists())
+        self.assertFalse(Group.objects.get(name='Encargado').permissions.filter(codename__contains='solicitudproveedor').exists())
         login_superuser_con_totp(self.client, User.objects.create_superuser('jefe', 'j@example.com', 'x'))
         self.assertContains(self.client.get(lista), 'Trompo')
         self.escribe('5000 todo', intencion='precio', importe='5000', importe_es_total=True)
@@ -763,7 +763,7 @@ class PrivacidadTest(Base):
     def test_solo_direccion_decide_a_quien_le_escribe(self):
         call_command('crear_grupos_permisos')
         u = User.objects.create_user('ventas', password='x', is_staff=True)
-        u.groups.add(Group.objects.get(name='Ventas'))
+        u.groups.add(Group.objects.get(name='Encargado'))
         self.client.force_login(u)
         self.client.post(reverse('admin:comercial_proveedor_change', args=[self.trompo.pk]),
                          {'nombre': 'Trompo Nuevo', 'telefono': '9990000000', 'activo': 'on'})

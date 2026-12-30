@@ -28,7 +28,7 @@ from .models import (
 
 PERMISO_EXPEDIENTE = 'nomina.ver_expediente_empleado'
 
-# Lo que el grupo Nómina ve de un empleado sin el permiso del expediente.
+# Lo que el grupo Staff ve de un empleado sin el permiso del expediente.
 CAMPOS_BASICOS = ('nombre', 'puesto', 'contratacion', 'telefono', 'tarifa_base', 'activo')
 
 
@@ -347,6 +347,7 @@ class ReciboNominaAdmin(admin.ModelAdmin):
     list_filter = ('estado', 'periodo', 'empleado')
     actions = ['marcar_como_pagado']
 
+    @admin.action(description="Marcar como pagado en efectivo (solo administrativo)", permissions=['change'])
     def marcar_como_pagado(self, request, queryset):
         from .services import marcar_recibo_como_pagado
         pendientes = queryset.filter(estado='CALCULADO')
@@ -358,7 +359,6 @@ class ReciboNominaAdmin(admin.ModelAdmin):
             marcar_recibo_como_pagado(recibo, fecha_pago=now().date(), usuario=request.user)
             exitosos += 1
         self.message_user(request, f"{exitosos} recibo(s) marcado(s) como pagados (administrativo, sin impacto contable).", level=messages.SUCCESS)
-    marcar_como_pagado.short_description = "Marcar como pagado en efectivo (solo administrativo)"
 
     TONOS_ESTADO = {'CALCULADO': ui.ALERTA, 'PAGADO': ui.EXITO, 'CANCELADO': ui.ERROR}
 

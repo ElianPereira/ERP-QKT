@@ -2,7 +2,7 @@
 
     python manage.py shell < docs/rendimiento/sembrar_datos_carga.py
 
-Crea el usuario «carga» (grupo Ventas, sin 2FA: no es superusuario) y 300 clientes con
+Crea el usuario «carga» (grupo Encargado, sin 2FA: no es superusuario) y 300 clientes con
 una cotización cada uno, para que las listas del admin tengan qué paginar.
 """
 from datetime import date, timedelta
@@ -22,7 +22,7 @@ usuario, _ = User.objects.get_or_create(username='carga', defaults={'is_staff': 
 usuario.is_staff = True
 usuario.set_password('carga-local-123')
 usuario.save()
-usuario.groups.add(Group.objects.get(name='Ventas'))
+usuario.groups.add(Group.objects.get(name='Encargado'))
 
 hoy = date.today()
 existentes = Cliente.objects.filter(nombre__startswith='Carga ').count()

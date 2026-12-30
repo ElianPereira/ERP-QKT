@@ -2,6 +2,6 @@
 {% load i18n %}
 
 {% block object-tools-items %}
-    <a href="carga-masiva/" class="qkt-btn qkt-btn--secundario"><i class="fas fa-file-code" aria-hidden="true"></i> Subir XML</a>
+    {% if has_add_permission %}<a href="carga-masiva/" class="qkt-btn qkt-btn--secundario"><i class="fas fa-file-code" aria-hidden="true"></i> Subir XML</a>{% endif %}
     {{ block.super }}
 {% endblock %}

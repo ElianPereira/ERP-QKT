@@ -295,7 +295,7 @@ class AltaManualTest(MocksVisitas, TestCase):
         self.ana = con_ventas()
         self.usuario = User.objects.create_user('ana', password=CLAVE, is_staff=True)
         Empleado.objects.filter(pk=self.ana.pk).update(usuario=self.usuario)
-        self.usuario.groups.add(Group.objects.get(name='Vendedor'))
+        self.usuario.groups.add(Group.objects.get(name='Ventas'))
         self.su = User.objects.create_superuser('dir', 'd@x.mx', CLAVE)
 
     def _visita(self, hora=time(16, 0), dia=None, telefono=TEL_OTRO, nombre='Visitante'):
@@ -359,7 +359,7 @@ class AltaManualTest(MocksVisitas, TestCase):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get(url).status_code, 200)
         otro = User.objects.create_user('com', password=CLAVE, is_staff=True)
-        otro.groups.add(Group.objects.get(name='Ventas'))
+        otro.groups.add(Group.objects.get(name='Encargado'))
         self.client.force_login(otro)
         self.assertEqual(self.client.get(url).status_code, 403)
 
