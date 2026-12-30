@@ -57,6 +57,14 @@ def id_boton(pendiente_id: int, accion: str) -> str:
     return f'pend:{pendiente_id}:{accion}'
 
 
+def sin_los_de_direccion(pendientes):
+    """Los que puede ver quien no es Dirección. Quedan fuera los de Dirección y del contador (costos,
+    márgenes, reembolsos, impuestos) y los pedidos a proveedor. Lo que Dirección tomó del encargado sí se ve."""
+    return (pendientes.exclude(rol__in=('DIRECCION', 'CONTADOR'), tomado_por_direccion=False)
+            .exclude(tipo='PROVEEDOR').exclude(
+                content_type__app_label='contabilidad', content_type__model='cierremensual'))
+
+
 def es_boton(texto: str) -> bool:
     return bool(RE_BOTON.match((texto or '').strip()))
 

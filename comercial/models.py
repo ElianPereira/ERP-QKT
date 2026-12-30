@@ -178,7 +178,6 @@ class Insumo(models.Model):
         partes = [self.nombre]
         if self.presentacion:
             partes.append(f"({self.presentacion})")
-        partes.append(f"- ${self.costo_unitario}")
         if self.proveedor:
             partes.append(f"[{self.proveedor.nombre}]")
         return " ".join(partes)

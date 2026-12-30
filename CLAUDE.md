@@ -301,6 +301,13 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-30 — **Cada puesto ve solo lo suyo** (pedido del propietario; sin zonas restringidas; migraciones `nomina.0011` y `reportes.0010`, solo permisos).
+  **Staff** ya no tiene permisos de modelo: solo «Mis recibos» (`nomina/views_recibos.py`; el Empleado sale de `Empleado.usuario`, nunca de un parámetro). **Encargado**:
+  precio, pagado, saldo, depósitos y cartera; sin costos, Compras, utilidad, «Cobrado», reportes de ventas ni pendientes de Dirección o del contador
+  (`services_pendientes.sin_los_de_direccion`), y en la bitácora no salen los avisos internos. Una cifra del negocio completo va con `ventas.permisos.solo_direccion`; una
+  columna de costo en el admin, con `SinCostosMixin`. **Un enlace de la barra superior pide el mismo permiso que su vista** (`core_erp/test_accesos_por_puesto.py` abre todos
+  los de cada grupo). `/admin/manual/` atrapaba la lista «Descargas»: una ruta `<slug>` junto al admin debe excluir los modelos de esa app.
+
 - 2026-12-30 — **Grupos con el nombre del puesto** (pedido del propietario; sin zonas restringidas; migración `comercial.0153`, solo renombra). `Ventas` →
   **`Encargado`**, `Vendedor` → **`Ventas`** (la vendedora; `ventas.permisos.es_vendedor`), `Nómina` → **`Staff`**; `Contabilidad` = el contador. **Las entradas
   anteriores usan los nombres viejos.** Regresar a una versión anterior exige revertir antes la 0153: su `crear_grupos_permisos` le daría a la vendedora los permisos

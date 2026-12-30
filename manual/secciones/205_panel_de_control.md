@@ -16,8 +16,14 @@ Cada recuadro es un asunto con algo por hacer: el número dice cuántos hay. En 
 La agenda trae las visitas confirmadas de hoy y mañana, y los siguientes servicios. En el calendario, los fines de semana libres llevan borde punteado y un **punto amarillo** marca una fecha libre que alguien ya cotizó: dale seguimiento antes de que se enfríe. Toca una fecha con color para abrir su cotización.
 :::
 
-:::rol ENCARGADO, DIRECCION
-### Dinero de las ventas
+:::rol DIRECCION
+### Lo cobrado
 
-**Cobrado** es lo que entró este mes, ya sin reembolsos. **Por cobrar** es el saldo de las ventas confirmadas; «vencido» quiere decir que ya pasó la fecha límite para liquidar. En la agenda, cada servicio dice si está liquidado o cuánto debe.
+**Cobrado** es lo que entró este mes, ya sin reembolsos.
+:::
+
+:::rol ENCARGADO, DIRECCION
+### Saldos de las ventas
+
+**Por cobrar** es el saldo de las ventas confirmadas; «vencido» quiere decir que ya pasó la fecha límite para liquidar. En la agenda, cada servicio dice si está liquidado o cuánto debe.
 :::

@@ -7,7 +7,7 @@ roles: [CONTADOR, DIRECCION]
 Una **compra** es un gasto de la Quinta con su factura (CFDI). Las compras entran solas desde el SAT; también se pueden cargar a mano.
 
 :::nota
-El **contador** consulta las compras y descarga sus facturas en **Eventos → Compras**. Subir XML, clasificar y cambiar la forma de pago lo hacen el encargado o la Dirección.
+El **contador** consulta las compras y descarga sus facturas en **Eventos → Compras**. Subir XML, clasificar y cambiar la forma de pago lo hace la Dirección.
 :::
 
 ### Cómo entran

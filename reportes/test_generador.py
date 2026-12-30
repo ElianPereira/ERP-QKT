@@ -9,6 +9,14 @@ from core_erp.test_utils import login_superuser_con_totp
 from reportes import catalogo, urls
 
 
+def con_permisos(nombre, *permisos):
+    usuario = User.objects.create_user(nombre, is_staff=True)
+    for permiso in permisos:
+        app, codigo = permiso.split('.')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label=app, codename=codigo))
+    return usuario
+
+
 class CatalogoTest(TestCase):
     def test_todo_reporte_con_url_esta_en_la_pantalla(self):
         en_catalogo = {r.clave for *_, reportes in catalogo.GRUPOS for r in reportes if not r.enlace}
@@ -21,15 +29,20 @@ class CatalogoTest(TestCase):
                 if r.enlace:
                     continue
                 with self.subTest(reporte=r.clave):
-                    usuario = User.objects.create_user(f'u_{r.clave}', is_staff=True)
-                    app, codigo = r.permiso.split('.')
-                    usuario.user_permissions.add(Permission.objects.get(content_type__app_label=app, codename=codigo))
-                    self.client.force_login(usuario)
+                    if r.permiso == catalogo.SUPERUSUARIO:
+                        self.client.force_login(con_permisos(f'u_{r.clave}', 'reportes.generar_reportes',
+                                                             'comercial.view_cotizacion', 'comercial.view_pago'))
+                        self.assertNotContains(self.client.get(reverse('reportes:selector')), f'action="{r.url}"')
+                        self.assertEqual(self.client.get(r.url).status_code, 403)
+                        continue
+                    self.client.force_login(con_permisos(f'u_{r.clave}', 'reportes.generar_reportes', r.permiso))
                     self.assertContains(self.client.get(reverse('reportes:selector')), f'action="{r.url}"')
                     self.assertNotEqual(self.client.get(r.url).status_code, 403)
 
     def test_sin_permisos_lo_dice(self):
-        self.client.force_login(User.objects.create_user('nadie', is_staff=True))
+        self.client.force_login(con_permisos('nadie'))
+        self.assertEqual(self.client.get(reverse('reportes:selector')).status_code, 403)
+        self.client.force_login(con_permisos('vacio', 'reportes.generar_reportes'))
         self.assertContains(self.client.get(reverse('reportes:selector')), 'no tiene reportes disponibles')
 
     def test_los_renglones_llevan_el_periodo_y_el_corte(self):

@@ -62,6 +62,7 @@ from core_erp.ratelimit import _client_ip, login_bloqueado
 from core_erp.views_csp import csp_report
 from core_erp.views_seo import apple_touch_icon, favicon, robots_txt, sitemap_xml
 from core_erp.views_totp import totp_activar_view, totp_verificar_view
+from nomina.views_recibos import mi_recibo_pdf, mis_recibos
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +125,8 @@ urlpatterns = [
     path('apple-touch-icon.png', apple_touch_icon, name='apple_touch_icon'),
     path('apple-touch-icon-precomposed.png', apple_touch_icon),
     path('admin/2fa/activar/', totp_activar_view, name='totp_activar'),
+    path('admin/nomina/mis-recibos/', mis_recibos, name='mis_recibos'),
+    path('admin/nomina/mis-recibos/<int:pk>/', mi_recibo_pdf, name='mi_recibo_pdf'),
     path('admin/nomina/eventuales/', include('nomina.urls_eventuales')),
     path('admin/comercial/costos/', costos_productos, name='costos_productos'),
     path('admin/comercial/catalogo/', catalogo_vista_previa, name='catalogo_vista_previa'),

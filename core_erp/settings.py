@@ -816,12 +816,14 @@ JAZZMIN_SETTINGS = {
     # ── TOP MENU ──────────────────────────────────────────────
     "topmenu_links": [
         {"name": "Inicio",             "url": "admin:index",            "permissions": ["auth.view_user"]},
-        {"name": "Calendario",         "url": "calendario_unificado"},
-        {"name": "Cartera",            "url": "cartera_cxc"},
-        {"name": "Reportes",           "url": "reportes:selector"},
+        # Cada enlace pide el mismo permiso que su pantalla: a quien no puede abrirla no se le muestra.
+        {"name": "Calendario",         "url": "calendario_unificado",    "permissions": ["comercial.view_cotizacion"]},
+        {"name": "Cartera",            "url": "cartera_cxc",             "permissions": ["comercial.view_planpago"]},
+        {"name": "Reportes",           "url": "reportes:selector",       "permissions": ["reportes.generar_reportes"]},
         {"name": "Indicadores",        "url": "indicadores:tablero",     "permissions": ["indicadores.view_metamensual"]},
         {"name": "Ventas",             "url": "ventas:tablero",          "permissions": ["ventas.view_cortecomision"]},
         {"name": "Mis comisiones",     "url": "ventas:mis_comisiones",   "permissions": ["ventas.ver_mis_comisiones"]},
+        {"name": "Mis recibos",        "url": "mis_recibos",             "permissions": ["nomina.ver_mis_recibos"]},
         {"name": "Manual",             "url": "manual:indice"},
         {"name": "Cerrar sesión",      "url": "/admin/logout/",          "new_window": False},
     ],

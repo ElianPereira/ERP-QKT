@@ -53,7 +53,9 @@ class ComunicacionClienteAdmin(admin.ModelAdmin):
                     'FALLIDO': ui.ERROR}
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related('cotizacion__cliente')
+        qs = super().get_queryset(request).select_related('cotizacion__cliente')
+        # Los avisos internos (resumen semanal, nómina, bancos) no son de una venta y llevan cifras: solo Dirección.
+        return qs if request.user.is_superuser else qs.exclude(tipo='OTRO', cotizacion__isnull=True)
 
     @admin.display(description='Fecha', ordering='fecha_envio')
     def fecha_display(self, obj):
@@ -184,6 +186,7 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
             **self.admin_site.each_context(request),
             'title': 'Tablero de Kooxi',
             'm': services_tablero.metricas_agente(dias),
+            'con_costos': request.user.is_superuser,
         })
 
     # ─────────────── Bandeja tipo WhatsApp ───────────────
@@ -700,10 +703,8 @@ class PendienteAdmin(admin.ModelAdmin):
         return request.user.is_superuser
 
     def get_queryset(self, request):
-        # Los pedidos a proveedor llevan el costo pactado y el cierre mensual, las cifras del negocio: solo Dirección.
         qs = super().get_queryset(request)
-        return qs if request.user.is_superuser else qs.exclude(tipo='PROVEEDOR').exclude(
-            content_type__app_label='contabilidad', content_type__model='cierremensual')
+        return qs if request.user.is_superuser else services_pendientes.sin_los_de_direccion(qs)
 
 
 @admin.register(HorarioVisita)
