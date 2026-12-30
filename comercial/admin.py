@@ -229,6 +229,10 @@ class InsumoAdmin(SinCostosMixin, admin.ModelAdmin):
         ('Opciones', {'fields': ('crear_como_subproducto',), 'classes': ('collapse',)}),
     )
 
+    def get_fieldsets(self, request, obj=None):
+        # El alta exige el costo: quien da de alta el insumo lo captura.
+        return self.fieldsets if obj is None else super().get_fieldsets(request, obj)
+
     @admin.display(description='Estado')
     def badge_stock(self, obj):
         if obj.stock_minimo > 0 and obj.cantidad_stock < obj.stock_minimo:
@@ -1890,6 +1894,10 @@ class GastoInline(admin.TabularInline):
     readonly_fields = ('cantidad', 'unidad_medida', 'descripcion', 'precio_unitario', 'total_linea')
     def get_readonly_fields(self, request, obj=None): return [f for f in self.readonly_fields]
 
+    def has_view_permission(self, request, obj=None):
+        # Quien ve la compra ve sus renglones; `view_gasto` abre además el reporte de gastos.
+        return request.user.has_perm('comercial.view_compra')
+
 @admin.register(Compra)
 class CompraAdmin(admin.ModelAdmin):
     change_list_template = "comercial/compra_change_list.html"
@@ -2053,13 +2061,16 @@ class CompraAdmin(admin.ModelAdmin):
             return ui.badge('Dueño', ui.INFO)
         return obj.cuenta_pago or ui.vacio()
 
-    @admin.action(description="Cambiar forma de pago (reescribe la póliza)", permissions=['change'])
+    def has_forma_pago_permission(self, request):
+        return request.user.is_superuser
+
+    @admin.action(description="Cambiar forma de pago (reescribe la póliza)", permissions=['forma_pago'])
     def cambiar_forma_pago(self, request, queryset):
         """Paso intermedio propio: elige forma (y cuenta) y confirma; solo con `confirmar=si` escribe."""
         from contabilidad.models import CuentaBancaria
         from contabilidad.services_compras import ReapunteRechazado, cambiar_forma_pago
 
-        if not request.user.has_perm('comercial.change_compra'):
+        if not self.has_forma_pago_permission(request):
             raise PermissionDenied
         cuentas = CuentaBancaria.objects.filter(activa=True, cuenta_contable__isnull=False)
         forma = request.POST.get('forma')
