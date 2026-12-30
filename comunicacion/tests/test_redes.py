@@ -4,6 +4,7 @@ import hmac
 import json
 from datetime import timedelta
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 from django.contrib.auth.models import User
@@ -101,7 +102,8 @@ class ChatTest(Base):
         self.assertFalse(any(c.isdigit() for c in conv.telefono))
         self.assertIsNone(conv.cliente)
         self.assertIn('folio', services_guardia.revisar_filtro(conv, 'Es la COT-%03d' % Cotizacion.objects.get().pk))
-        self.assertFalse(Lead.objects.filter(conversacion=conv).exists())
+        self.assertEqual((conv.folio, Lead.objects.get().fuente, Lead.objects.get().cliente),
+                         (f'MSG-{conv.pk:04d}', 'FACEBOOK', None))
 
     def test_no_hay_herramientas_de_reservacion_ni_aunque_las_pida(self):
         self.llega(self.mensaje(), ia=[
@@ -187,6 +189,97 @@ class ChatTest(Base):
 
 
 @wa_settings(**REDES)
+class EnlaceWhatsAppTest(Base):
+    TEL = '529995556677'
+
+    def enlace(self, **extra):
+        """El cliente escribe por Messenger y Kooxi le da el enlace; devuelve el texto que lleva escrito."""
+        self.llega(self.mensaje(**extra), ia=[
+            _respuesta(_uso('continuar_en_whatsapp', {'resumen': 'Pasadía para 20'}), stop='tool_use'),
+            _respuesta(_texto('Va.'))])
+        return parse_qs(urlparse(self.meta.enviados[-1][1].split()[-1]).query)['text'][0]
+
+    def escribe(self, texto, telefono=TEL, wamid='w1'):
+        with self.captureOnCommitCallbacks(execute=True):
+            return services_agente.recibir_mensaje(telefono=telefono, nombre='Ana', texto=texto, wamid=wamid)
+
+    def red(self):
+        return ConversacionWhatsApp.objects.get(canal='MESSENGER')
+
+    def test_el_codigo_liga_el_chat_con_el_numero_y_conserva_el_anuncio(self):
+        texto = self.enlace(referral={'ad_id': '77', 'ads_context_data': {'ad_title': 'Pasadía'}})
+        self.assertRegex(texto, r'\(Ref\. K-[A-Z2-9]{6}\)$')
+        wa = self.escribe(texto)
+        self.assertEqual(wa.mensajes.get().texto, 'Hola, vengo de Messenger. Pasadía para 20')
+        red = self.red()
+        self.assertEqual((red.vinculada_a, red.telefono_verificado, red.codigo_enlace), (wa, self.TEL, None))
+        self.assertEqual((red.llego_por, wa.llego_por), ('ANUNCIO', 'RED'))
+        lead = Lead.objects.get()
+        self.assertEqual((lead.telefono, lead.fuente, lead.anuncio_id), (self.TEL, 'META_ANUNCIO', '77'))
+        # Lo que siga escribiendo por Messenger es del mismo prospecto.
+        self.llega(self.mensaje(mid='m9'), ia=[_respuesta(_texto('Hola.'))])
+        self.assertEqual(Lead.todos.count(), 1)
+
+    def test_el_codigo_sirve_una_vez_y_vence(self):
+        texto = self.enlace()
+        ConversacionWhatsApp.objects.update(codigo_enlace_en=timezone.now() - timedelta(days=8))
+        self.escribe(texto)
+        self.assertIsNone(self.red().vinculada_a)
+        ConversacionWhatsApp.objects.filter(canal='MESSENGER').update(codigo_enlace_en=timezone.now())
+        primero = self.escribe(texto, wamid='w2')
+        self.escribe(texto, telefono='529990001122', wamid='w3')
+        self.assertEqual(self.red().vinculada_a, primero)
+
+    def test_si_ya_era_prospecto_se_fusionan_y_cuenta_una_vez(self):
+        self.escribe('Hola')
+        texto = self.enlace(referral={'ad_id': '77'})
+        self.assertEqual(Lead.objects.count(), 2)
+        self.escribe(texto, wamid='w2')
+        lead = Lead.objects.get()
+        self.assertEqual((lead.telefono, lead.fuente, lead.anuncio_id), (self.TEL, 'META_ANUNCIO', '77'))
+        fusionado = Lead.todos.get(fusionado_con=lead)
+        self.assertEqual((fusionado.nombre, fusionado.conversacion), ('', None))
+
+    def test_ligado_sigue_sin_dar_reservaciones_en_messenger(self):
+        self.escribe(self.enlace())
+        self.llega(self.mensaje(mid='m9'), ia=[
+            _respuesta(_uso('mi_reservacion', {}), stop='tool_use'), _respuesta(_texto('Por WhatsApp.'))])
+        self.assertTrue(self.ia.enviados[1][-1]['content'][0]['is_error'])
+
+    def test_telefono_dictado_para_visita_no_toca_el_prospecto_de_ese_numero(self):
+        self.escribe('Hola')
+        self.llega(self.mensaje(), ia=[_respuesta(_texto('Hola.'))])
+        with self.captureOnCommitCallbacks(execute=True):
+            Visita.objects.create(conversacion=self.red(), nombre='X', telefono=self.TEL,
+                                  inicio=timezone.now() + timedelta(days=2))
+        self.assertEqual(Lead.objects.get(conversacion=self.red()).etapa, Lead.VISITA_AGENDADA)
+
+    def test_como_llego_sin_anuncio(self):
+        casos = (({'reply_to': {'story': {'id': '1'}}}, 'HISTORIA'), ({'referral': {'ref': 'qr', 'source': 'SHORTLINK'}}, 'ENLACE'),
+                 ({}, 'DIRECTO'))
+        for i, (extra, origen) in enumerate(casos):
+            self.llega(self.mensaje(mid=f'x{i}', quien=f'9{i}', **extra), objeto='instagram',
+                       ia=[_respuesta(_texto('Hola.'))])
+            self.assertEqual(ConversacionWhatsApp.objects.get(contacto_id=f'9{i}').llego_por, origen)
+        self.assertEqual(self.escribe('Hola, me gustaría información.').llego_por, 'WEB')
+        self.assertEqual(self.escribe('Hola', telefono='529990001122', wamid='w2').llego_por, 'DIRECTO')
+
+    def test_el_tablero_cuenta_a_la_persona_una_vez_con_su_cotizacion(self):
+        self.escribe(self.enlace())
+        cliente = Cliente.objects.create(nombre='Ana', telefono=self.TEL, email='ana@example.com')
+        Cotizacion.objects.create(cliente=cliente, tipo_servicio='PASADIA', num_personas=15,
+                                  fecha_evento=timezone.localdate() + timedelta(days=20))
+        m = services_tablero.metricas_agente(7)
+        self.assertEqual(m['origenes'], [{'canal': 'Messenger', 'origen': 'Directo', 'conversaciones': 1,
+                                          'con_telefono': 1, 'con_cotizacion': 1, 'con_pago': 0}])
+        self.assertEqual(m['conversion']['nuevas'], 1)
+        login_superuser_con_totp(self.client, User.objects.create_superuser('dir', password='x'))
+        r = self.client.get(reverse('admin:comunicacion_conversacionwhatsapp_change', args=[self.red().pk]))
+        self.assertContains(r, 'Siguió por WhatsApp')
+        self.assertContains(self.client.get(reverse('admin:comunicacion_tablero_agente')), 'Cómo llegaron')
+
+
+@wa_settings(**REDES)
 class ComentariosEnPruebaTest(TestCase):
     def test_solo_entra_el_que_trae_la_palabra(self):
         with self.settings(ERP_KOOXI_COMENTARIOS_MODO='PRUEBA'):
@@ -219,7 +312,7 @@ class BandejaYTableroTest(Base):
         self.assertEqual(canales, {'WhatsApp': (0, 0, '0.00'), 'Messenger': (1, 1, '1.00'),
                                    'Comentarios de Facebook': (4, 2, '4.00')})
         self.assertEqual(str(m['consumo']['costo_usd']), '5.00')
-        self.assertEqual(m['conversion']['nuevas'], 0)
+        self.assertEqual(m['conversion']['nuevas'], 1)
         c = m['comentarios']
         self.assertEqual((c['recibidos'], c['contestados'], c['tasa'], c['sin_contestar'], c['minutos']), (4, 2, 67, 1, 4))
 

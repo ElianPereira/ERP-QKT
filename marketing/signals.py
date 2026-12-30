@@ -13,6 +13,7 @@ from django.dispatch import receiver
 from comercial.models import Cotizacion, Pago
 from comunicacion.models import ConversacionWhatsApp, MensajeWhatsApp, Visita
 
+from .models import Lead
 from .services import pipeline, referidos
 
 logger = logging.getLogger(__name__)
@@ -32,24 +33,34 @@ def _diferir(funcion, *args, **kwargs):
 def _mensaje(mensaje_id):
     mensaje = MensajeWhatsApp.objects.select_related('conversacion').get(pk=mensaje_id)
     conv = mensaje.conversacion
-    if conv.es_red:
-        return  # sin teléfono no se puede ligar a un prospecto
     if mensaje.direccion == 'ENTRADA':
-        pipeline.registrar_contacto(telefono=conv.telefono, nombre=conv.nombre, conversacion=conv,
-                                    cliente=conv.cliente, momento=mensaje.created_at,
-                                    primer_contacto=mensaje.created_at)
+        pipeline.registrar_contacto(nombre=conv.nombre, momento=mensaje.created_at,
+                                    primer_contacto=mensaje.created_at, **pipeline.identidad(conv))
     else:
-        pipeline.sincronizar_existente(telefono=conv.telefono, cliente=conv.cliente)
+        pipeline.sincronizar_existente(**pipeline.identidad(conv))
 
 
 def _anuncio(conv_id):
+    pipeline.aplicar_anuncio(ConversacionWhatsApp.objects.get(pk=conv_id))
+
+
+def _vinculo(conv_id):
+    pipeline.vincular_red(ConversacionWhatsApp.objects.select_related('vinculada_a').get(pk=conv_id))
+
+
+def _nombre(conv_id):
+    """Meta da el nombre después del primer mensaje: se completa en el prospecto."""
     conv = ConversacionWhatsApp.objects.get(pk=conv_id)
-    if not conv.es_red:
-        pipeline.aplicar_anuncio(conv)
+    if conv.es_red:
+        Lead.objects.filter(conversacion=conv, nombre='', anonimizado_en__isnull=True).update(nombre=conv.nombre)
 
 
 def _visita(visita_id):
     visita = Visita.objects.select_related('cliente', 'conversacion').get(pk=visita_id)
+    if visita.conversacion is not None and visita.conversacion.es_red:
+        # El teléfono lo dictó el cliente: no basta para colgarla del prospecto de ese número.
+        pipeline.sincronizar_existente(**pipeline.identidad(visita.conversacion))
+        return
     if visita.estado in pipeline.VISITAS_VIVAS:
         pipeline.registrar_contacto(telefono=visita.telefono, nombre=visita.nombre, cliente=visita.cliente,
                                     conversacion=visita.conversacion)
@@ -106,6 +117,10 @@ def mensaje_guardado(sender, instance, created, **kwargs):
 def conversacion_guardada(sender, instance, created, update_fields=None, **kwargs):
     if not created and update_fields and CAMPOS_ANUNCIO & set(update_fields) and not kwargs.get('raw'):
         _diferir(_anuncio, instance.pk)
+    if not created and update_fields and 'vinculada_a' in update_fields and not kwargs.get('raw'):
+        _diferir(_vinculo, instance.pk)
+    if not created and update_fields and 'nombre' in update_fields and not kwargs.get('raw'):
+        _diferir(_nombre, instance.pk)
 
 
 @receiver(post_save, sender=Visita, dispatch_uid='marketing_visita')

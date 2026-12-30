@@ -146,7 +146,7 @@ def _conversion(conversaciones) -> dict:
     con_cotizacion = con_pago = 0
     for conv in conversaciones:
         cotizaciones = Cotizacion.objects.filter(
-            cliente__telefono__endswith=conv.telefono[-10:], created_at__gte=conv.created_at)
+            cliente__telefono__endswith=(conv.telefono_verificado or conv.telefono)[-10:], created_at__gte=conv.created_at)
         if not cotizaciones.exists():
             continue
         con_cotizacion += 1
@@ -161,6 +161,23 @@ def _conversion(conversaciones) -> dict:
         'tasa_cotizacion': round(con_cotizacion * 100 / total) if total else 0,
         'tasa_pago': round(con_pago * 100 / total) if total else 0,
     }
+
+
+def _origenes(conversaciones) -> list:
+    """Conversaciones nuevas por canal y por cómo llegó la persona, con o sin anuncio."""
+    canales, origenes = dict(ConversacionWhatsApp.CANAL_CHOICES), dict(ConversacionWhatsApp.ORIGEN_CHOICES)
+    grupos = {}
+    for conv in conversaciones:
+        grupos.setdefault((conv.canal, conv.llego_por), []).append(conv)
+    filas = []
+    for (canal, origen), convs in grupos.items():
+        conversion = _conversion(convs)
+        filas.append({
+            'canal': canales[canal], 'origen': origenes.get(origen, 'Sin dato'), 'conversaciones': len(convs),
+            'con_telefono': sum(1 for c in convs if c.telefono_verificado),
+            'con_cotizacion': conversion['con_cotizacion'], 'con_pago': conversion['con_pago'],
+        })
+    return sorted(filas, key=lambda f: (-f['conversaciones'], f['canal'], f['origen']))
 
 
 def _por_anuncio(conversaciones) -> list:
@@ -201,8 +218,9 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
     mensajes = MensajeWhatsApp.objects.filter(created_at__gte=desde, created_at__lt=hasta)
     respuestas_ia = mensajes.filter(direccion='AGENTE', automatico=False).exclude(modelo='')
     pases = PaseAHumano.objects.filter(created_at__gte=desde, created_at__lt=hasta)
-    # Solo WhatsApp: en Messenger e Instagram no hay teléfono con qué ligar una cotización.
-    nuevas = list(ConversacionWhatsApp.objects.filter(canal='WHATSAPP', created_at__gte=desde, created_at__lt=hasta))
+    # Un WhatsApp que nació del enlace de Messenger o Instagram es la misma persona: cuenta en la red que la trajo.
+    nuevas = list(ConversacionWhatsApp.objects.filter(created_at__gte=desde, created_at__lt=hasta)
+                  .exclude(origen='RED', redes__isnull=False).select_related('vinculada_a').distinct())
     comentarios = ComentarioRed.objects.filter(created_at__gte=desde, created_at__lt=hasta)
     activas = mensajes.filter(direccion='ENTRADA').values('conversacion').distinct().count()
     bloqueadas = RespuestaBloqueada.objects.filter(created_at__gte=desde, created_at__lt=hasta)
@@ -224,6 +242,7 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
         'voz': _voz(mensajes),
         'conversion': _conversion(nuevas),
         'por_anuncio': _por_anuncio(nuevas),
+        'origenes': _origenes(nuevas),
         'seguimientos': ComunicacionCliente.objects.filter(
             tipo='SEGUIMIENTO', estado__in=('ENVIADO', 'ENTREGADO', 'ABIERTO'),
             fecha_envio__gte=desde, fecha_envio__lt=hasta).count(),

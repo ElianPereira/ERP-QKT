@@ -93,7 +93,7 @@ class MensajeWhatsAppInline(admin.TabularInline):
 
 class FiltroOrigenAnuncio(admin.SimpleListFilter):
     """Conversaciones por el anuncio de Meta que las trajo (o sin anuncio)."""
-    title = 'Origen'
+    title = 'Anuncio'
     parameter_name = 'origen'
 
     def lookups(self, request, model_admin):
@@ -145,17 +145,19 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
     La lista y el detalle son una bandeja de chats (`admin/comunicacion/chat.html`);
     la tabla clásica sigue en `tabla/` y los datos del registro en `<id>/datos/`.
     """
-    list_display = ('ultimo_display', 'nombre', 'contacto_display', 'canal', 'estado_badge', 'anuncio_display', 'cliente')
-    list_filter = ('requiere_humano', 'canal', FiltroOrigenAnuncio)
+    list_display = ('ultimo_display', 'folio_display', 'nombre', 'contacto_display', 'canal', 'origen', 'estado_badge', 'anuncio_display', 'cliente')
+    list_filter = ('requiere_humano', 'canal', 'origen', FiltroOrigenAnuncio)
     search_fields = ('telefono', 'nombre', 'cliente__nombre', 'mensajes__texto')
-    fields = ('nombre', 'canal', 'contacto_display', 'cliente', 'requiere_humano', 'motivo_humano',
-              'pausado_hasta', 'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
+    fields = ('nombre', 'canal', 'contacto_display', 'cliente', 'folio_display', 'contacto_id', 'vinculada_a', 'origen',
+              'requiere_humano', 'motivo_humano', 'pausado_hasta', 'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
               'anuncio_titulo', 'anuncio_id', 'anuncio_url')
     # El estado de Kooxi se cambia con el botón del chat, no editando campos.
-    readonly_fields = ('nombre', 'canal', 'contacto_display', 'requiere_humano', 'motivo_humano', 'pausado_hasta',
+    readonly_fields = ('nombre', 'canal', 'contacto_display', 'folio_display', 'contacto_id', 'vinculada_a', 'origen',
+                       'requiere_humano', 'motivo_humano', 'pausado_hasta',
                        'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
                        'anuncio_titulo', 'anuncio_id', 'anuncio_url')
     autocomplete_fields = ('cliente',)
+    list_select_related = ('cliente', 'vinculada_a')
     inlines = (MensajeWhatsAppInline,)
     actions = ('reactivar_agente',)
 
@@ -320,9 +322,13 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
     def ultimo_display(self, obj):
         return date_format(timezone.localtime(obj.ultimo_mensaje), 'd M Y H:i')
 
+    @admin.display(description='Folio', ordering='id')
+    def folio_display(self, obj):
+        return obj.folio
+
     @admin.display(description='Teléfono', ordering='telefono')
     def contacto_display(self, obj):
-        return ui.vacio() if obj.es_red else obj.telefono
+        return obj.telefono_verificado or ui.vacio()
 
     @admin.display(description='Anuncio')
     def anuncio_display(self, obj):

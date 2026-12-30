@@ -15,6 +15,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 
+class LeadManager(models.Manager):
+    """Sin los fusionados: la misma persona escribió por dos canales y ya cuenta en otro prospecto."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(fusionado_con__isnull=True)
+
+
 class Lead(models.Model):
     """Una oportunidad de venta: alguien que escribió o cotizó.
 
@@ -95,6 +102,8 @@ class Lead(models.Model):
                                 related_name='prospectos', verbose_name='Cliente')
     cotizacion = models.ForeignKey('comercial.Cotizacion', on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='prospectos', verbose_name='Cotización')
+    fusionado_con = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                      verbose_name='Fusionado con')
     recomendado_por = models.ForeignKey('comercial.Cliente', on_delete=models.SET_NULL, null=True, blank=True,
                                         related_name='prospectos_recomendados', verbose_name='Lo recomendó')
     recomendado_por_texto = models.CharField(max_length=120, blank=True, verbose_name='Recomendado por (lo que dijo)')
@@ -110,6 +119,9 @@ class Lead(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Última actualización')
 
+    objects = LeadManager()
+    todos = models.Manager()
+
     class Meta:
         verbose_name = 'Prospecto'
         verbose_name_plural = 'Prospectos'
@@ -119,6 +131,11 @@ class Lead(models.Model):
             models.UniqueConstraint(
                 fields=['telefono'], name='mkt_lead_un_abierto_por_telefono',
                 condition=~Q(etapa__in=['GANADO', 'PERDIDO']) & ~Q(telefono=''),
+            ),
+            models.UniqueConstraint(
+                fields=['conversacion'], name='mkt_lead_un_abierto_por_red',
+                condition=~Q(etapa__in=['GANADO', 'PERDIDO']) & Q(telefono='', cliente__isnull=True,
+                                                                 fusionado_con__isnull=True),
             ),
         ]
 
@@ -146,6 +163,8 @@ class LeadEvento(models.Model):
         ('FUENTE', 'Fuente corregida'),
         ('MOTIVO', 'Motivo de pérdida'),
         ('ANONIMIZADO', 'Anonimizado'),
+        ('VINCULADO', 'Siguió por WhatsApp'),
+        ('FUSIONADO', 'Fusionado'),
     ]
     lead = models.ForeignKey(Lead, on_delete=models.PROTECT, related_name='eventos', verbose_name='Prospecto')
     tipo = models.CharField(max_length=12, choices=TIPO_CHOICES, verbose_name='Tipo')

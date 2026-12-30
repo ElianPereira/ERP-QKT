@@ -64,7 +64,9 @@
       <div class="qkt-chat__quien">
         <div class="qkt-chat__nombre">{% if conv.canal == 'MESSENGER' %}<i class="fab fa-facebook-messenger" title="Messenger"></i> {% elif conv.canal == 'INSTAGRAM' %}<i class="fab fa-instagram" title="Instagram"></i> {% endif %}{{ conv.nombre|default:conv.contacto }}</div>
         <div class="qkt-chat__sub">
-          {% if conv.es_red %}{{ conv.contacto }}{% else %}+{{ conv.telefono }}{% endif %}
+          {{ conv.folio }} · {% if conv.es_red %}{{ conv.contacto }}{% else %}+{{ conv.telefono }}{% endif %}
+          {% if conv.vinculada_a_id %} · <a href="{% url 'admin:comunicacion_conversacionwhatsapp_change' conv.vinculada_a_id %}">Siguió por WhatsApp (+{{ conv.vinculada_a.telefono }})</a>{% endif %}
+          {% for red in conv.redes.all %} · <a href="{% url 'admin:comunicacion_conversacionwhatsapp_change' red.pk %}">Viene de {{ red.get_canal_display }}</a>{% endfor %}
           {% if conv.cliente %} · <a href="{% url 'admin:comercial_cliente_change' conv.cliente.pk %}">{{ conv.cliente.nombre }}</a>{% endif %}
           {% if conv.anuncio_titulo %} · Llegó por: {{ conv.anuncio_titulo|truncatechars:40 }}{% endif %}
         </div>

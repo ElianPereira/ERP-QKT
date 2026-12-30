@@ -20,13 +20,12 @@ DIAS_ACTIVIDAD = 2
 
 def _contactos_recientes(desde):
     """Teléfonos con mensajes del cliente y cotizaciones desde `desde`."""
-    convs = ConversacionWhatsApp.objects.filter(canal='WHATSAPP', mensajes__direccion='ENTRADA',
-                                                mensajes__created_at__gte=desde) \
+    convs = ConversacionWhatsApp.objects.filter(mensajes__direccion='ENTRADA', mensajes__created_at__gte=desde) \
         .annotate(primero=Min('mensajes__created_at', filter=Q(mensajes__direccion='ENTRADA',
                                                                 mensajes__created_at__gte=desde)),
                   ultimo=Max('mensajes__created_at', filter=Q(mensajes__direccion='ENTRADA'))).distinct()
     for conv in convs:
-        yield {'telefono': conv.telefono, 'nombre': conv.nombre, 'conversacion': conv,
+        yield {**pipeline.identidad(conv), 'nombre': conv.nombre,
                'primer_contacto': conv.primero, 'momento': conv.ultimo}
     for cot in Cotizacion.objects.filter(es_historica=False, created_at__gte=desde).select_related('cliente'):
         yield {'telefono': cot.cliente.telefono, 'cliente': cot.cliente, 'cotizacion': cot,

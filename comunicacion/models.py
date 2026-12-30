@@ -119,6 +119,18 @@ class ConversacionWhatsApp(models.Model):
     contacto_id = models.CharField(max_length=64, blank=True, default='', db_default='', db_index=True,
                                    verbose_name='ID en Meta')
     telefono = models.CharField(max_length=80, unique=True, verbose_name='Teléfono')
+    # El cliente siguió por WhatsApp con el enlace de Kooxi: el número con que llegó queda verificado.
+    codigo_enlace = models.CharField(max_length=6, null=True, blank=True, unique=True,
+                                     verbose_name='Código del enlace a WhatsApp')
+    codigo_enlace_en = models.DateTimeField(null=True, blank=True, verbose_name='Código creado el')
+    vinculada_a = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name='redes', verbose_name='WhatsApp verificado')
+    ORIGEN_CHOICES = [
+        ('ANUNCIO', 'Anuncio'), ('HISTORIA', 'Historia o publicación'), ('ENLACE', 'Enlace o código QR'),
+        ('WEB', 'Página web'), ('RED', 'Messenger o Instagram'), ('DIRECTO', 'Directo'),
+    ]
+    origen = models.CharField(max_length=10, choices=ORIGEN_CHOICES, blank=True, default='', db_default='',
+                              verbose_name='Cómo llegó')
     nombre = models.CharField(max_length=200, blank=True, verbose_name='Nombre')
     cliente = models.ForeignKey(
         'comercial.Cliente', on_delete=models.SET_NULL, null=True, blank=True,
@@ -163,6 +175,22 @@ class ConversacionWhatsApp(models.Model):
     @property
     def es_red(self) -> bool:
         return self.canal != 'WHATSAPP'
+
+    @property
+    def folio(self) -> str:
+        """Identificador único del chat, para reportes: MSG-0012, IG-0015 o WA-0003."""
+        return '%s-%04d' % ({'MESSENGER': 'MSG', 'INSTAGRAM': 'IG'}.get(self.canal, 'WA'), self.pk or 0)
+
+    @property
+    def telefono_verificado(self) -> str:
+        """El número con que de verdad escribió por WhatsApp; vacío si solo ha escrito por una red."""
+        if not self.es_red:
+            return self.telefono
+        return self.vinculada_a.telefono if self.vinculada_a_id else ''
+
+    @property
+    def llego_por(self) -> str:
+        return 'ANUNCIO' if self.anuncio_id or self.anuncio_url else self.origen
 
     @property
     def contacto(self) -> str:

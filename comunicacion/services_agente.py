@@ -424,8 +424,19 @@ def recibir_mensaje(*, telefono, nombre, texto, wamid, referral=None, media_id='
     telefono = normalizar_telefono_wa(telefono)
     if not telefono:
         return None
-    return registrar_entrada(_conversacion(telefono, nombre), texto, wamid, referral=referral, media_id=media_id,
+    conv = _conversacion(telefono, nombre)
+    texto = services_redes.vincular(conv, texto)
+    if not conv.origen and not conv.mensajes.exists():
+        conv.origen = 'WEB' if _viene_de_la_pagina(texto) else 'DIRECTO'
+        conv.save(update_fields=['origen', 'updated_at'])
+    return registrar_entrada(conv, texto, wamid, referral=referral, media_id=media_id,
                              media_mime=media_mime, es_voz=es_voz)
+
+
+def _viene_de_la_pagina(texto: str) -> bool:
+    """¿Es uno de los mensajes ya escritos de los botones de WhatsApp de la página?"""
+    limpio = (texto or '').strip().casefold()
+    return limpio == 'hola, me gustaría información.' or 'página de la quinta' in limpio
 
 
 def registrar_entrada(conv, texto, wamid, *, referral=None, **adjunto):

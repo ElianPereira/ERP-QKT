@@ -21,7 +21,7 @@
   <div><dt>Respuestas del equipo</dt><dd>{{ respuestas_equipo }}</dd></div>
   <div><dt>Pases a persona</dt><dd>{{ pases_a_humano }} (en {{ conversaciones_a_humano }} conversaci{{ conversaciones_a_humano|pluralize:"ón,ones" }})</dd></div>
   <div><dt>Conversaciones nuevas</dt><dd>{{ conversion.nuevas }}</dd></div>
-  <div><dt>Terminaron en cotización (WhatsApp)</dt><dd>{{ conversion.con_cotizacion }} ({{ conversion.tasa_cotizacion }} %)</dd></div>
+  <div><dt>Terminaron en cotización</dt><dd>{{ conversion.con_cotizacion }} ({{ conversion.tasa_cotizacion }} %)</dd></div>
   <div><dt>Terminaron en pago</dt><dd>{{ conversion.con_pago }} ({{ conversion.tasa_pago }} %)</dd></div>
   <div><dt>Seguimientos enviados</dt><dd>{{ seguimientos }}</dd></div>
   <div><dt>Respuestas detenidas por el filtro</dt><dd>{{ bloqueadas }}</dd></div>
@@ -39,6 +39,18 @@
     {% endfor %}
   </tbody>
 </table>
+
+{% if origenes %}
+<h2 class="doc-seccion">Cómo llegaron las conversaciones nuevas</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Canal</th><th>Origen</th><th class="num col-corta">Nuevas</th><th class="num col-corta">Con WhatsApp</th><th class="num col-corta">Cotización</th><th class="num col-corta">Pago</th></tr></thead>
+  <tbody>
+    {% for f in origenes %}
+    <tr><td>{{ f.canal }}</td><td>{{ f.origen }}</td><td class="num">{{ f.conversaciones }}</td><td class="num">{{ f.con_telefono }}</td><td class="num">{{ f.con_cotizacion }}</td><td class="num">{{ f.con_pago }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 
 {% if comentarios.recibidos %}
 <h2 class="doc-seccion">Comentarios en Facebook e Instagram</h2>

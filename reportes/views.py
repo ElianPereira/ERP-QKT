@@ -744,6 +744,9 @@ def reporte_kooxi(request):
         ('Canales', ['Canal', 'Recibidos', 'Respuestas de Kooxi', 'Respuestas del equipo', 'Costo (USD)'],
          [(c['nombre'], c['recibidos'], c['respuestas_ia'], c['respuestas_equipo'],
            float(c['costo_usd']) if c['costo_usd'] is not None else None) for c in datos['canales']]),
+        ('Orígenes', ['Canal', 'Origen', 'Nuevas', 'Con WhatsApp', 'Con cotización', 'Con pago'],
+         [(f['canal'], f['origen'], f['conversaciones'], f['con_telefono'], f['con_cotizacion'], f['con_pago'])
+          for f in datos['origenes']]),
         ('Comentarios', ['Indicador', 'Valor'], [
             ('Recibidos', datos['comentarios']['recibidos']),
             ('Contestados', datos['comentarios']['contestados']),

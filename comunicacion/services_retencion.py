@@ -40,7 +40,7 @@ def categoria(conv) -> str:
     from comercial.models import Cotizacion
     contratada = Cotizacion.objects.filter(
         Q(estado__in=ESTADOS_CONTRATADOS) | Q(pagos__isnull=False),
-        cliente__telefono__endswith=conv.telefono[-10:],
+        cliente__telefono__endswith=(conv.telefono_verificado or conv.telefono)[-10:],
     ).exists()
     if contratada:
         return 'CONTRATACION'

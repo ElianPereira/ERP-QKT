@@ -10,15 +10,21 @@ Reglas que no son obvias:
   un identificador numérico podría coincidir con el de otra persona.
 - Un teléfono dictado no acredita a nadie. Aquí no se consultan reservaciones ni se crean cotizaciones: Kooxi da
   el estimado y manda a WhatsApp, donde el número sí identifica. Solo se usa para agendar una visita.
+- El enlace a WhatsApp lleva un código de un solo uso. Quien lo manda desde WhatsApp demuestra con qué número
+  escribe (Meta lo da, no el cliente) y ambos chats quedan ligados: el prospecto conserva el anuncio que lo trajo.
+  Sirve para medir y dar contexto; en Messenger e Instagram se sigue sin dar datos de reservaciones.
 - En modo PRUEBA solo se guarda y contesta a quien escribió la palabra de prueba.
 """
 import hashlib
 import logging
 import re
+import secrets
+from datetime import timedelta
 from types import SimpleNamespace
 from urllib.parse import quote
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from core_erp import contadores
@@ -36,6 +42,9 @@ PREFIJOS = {'MESSENGER': 'ms:', 'INSTAGRAM': 'ig:'}
 _LETRAS = str.maketrans('0123456789', 'abcdefghij')
 BORRADO = '[El cliente borró este mensaje]'
 SEGUNDOS_ECO = 600
+_ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # sin letras y números que se confunden
+_RE_CODIGO = re.compile(rf'\s*\(?Ref\.?\s*K-([{_ALFABETO}]{{6}})\)?', re.IGNORECASE)
+VIGENCIA_CODIGO = timedelta(days=7)
 
 AVISO_INICIAL = bloques(
     '¡Hola! Soy Kooxi, el asistente virtual con inteligencia artificial de Quinta Ko\'ox Tanil 🌴',
@@ -148,6 +157,19 @@ def _texto(mensaje) -> str:
     return '[El cliente envió un archivo o una publicación; el asistente solo puede leer texto]'
 
 
+def _como_llego(evento) -> str:
+    """Categoría del primer contacto cuando no hubo anuncio de por medio."""
+    mensaje = evento.get('message') or {}
+    referral = (evento.get('referral') or (evento.get('postback') or {}).get('referral') or mensaje.get('referral')
+                or {})
+    if referral.get('source') == 'SHORTLINK' or referral.get('ref'):
+        return 'ENLACE'
+    adjuntos = {a.get('type') for a in mensaje.get('attachments') or []}
+    if (mensaje.get('reply_to') or {}).get('story') or adjuntos & {'story_mention', 'share', 'ig_post', 'post'}:
+        return 'HISTORIA'
+    return 'DIRECTO'
+
+
 def _origen(evento) -> dict | None:
     """Anuncio que abrió el chat, con la forma del `referral` de WhatsApp."""
     r = (evento.get('referral') or (evento.get('postback') or {}).get('referral')
@@ -179,7 +201,8 @@ def recibir(canal, evento) -> ConversacionWhatsApp | None:
         if modo() != PUBLICAR and not trae_palabra_de_prueba(texto):
             return None
         conv, _ = ConversacionWhatsApp.objects.get_or_create(
-            telefono=clave_contacto(canal, contacto), defaults={'canal': canal, 'contacto_id': contacto})
+            telefono=clave_contacto(canal, contacto), defaults={
+                'canal': canal, 'contacto_id': contacto, 'origen': _como_llego(evento)})
     services_agente._guardar_origen_anuncio(conv, _origen(evento))
     if not texto:
         return None
@@ -194,6 +217,34 @@ def _registrar_eco(conv, texto, mid) -> None:
     from . import services_agente
     if conv is not None and not contadores.leer(_clave_eco(conv, texto)):
         services_agente.registrar_salida_humana(conv, texto, id_mensaje(mid))
+
+
+def _codigo(conv) -> str:
+    """Código vigente del chat para su enlace a WhatsApp; vacío si ya está ligado."""
+    if conv.vinculada_a_id:
+        return ''
+    if not conv.codigo_enlace or conv.codigo_enlace_en < timezone.now() - VIGENCIA_CODIGO / 2:
+        conv.codigo_enlace = ''.join(secrets.choice(_ALFABETO) for _ in range(6))
+        conv.codigo_enlace_en = timezone.now()
+        conv.save(update_fields=['codigo_enlace', 'codigo_enlace_en', 'updated_at'])
+    return conv.codigo_enlace
+
+
+def vincular(conv, texto) -> str:
+    """Liga el chat de la red cuyo código trae este WhatsApp. Devuelve el texto sin el código."""
+    hallado = _RE_CODIGO.search(texto or '')
+    if not hallado:
+        return texto
+    with transaction.atomic():
+        red = ConversacionWhatsApp.objects.select_for_update(of=('self',)).filter(
+            codigo_enlace=hallado.group(1).upper(), codigo_enlace_en__gte=timezone.now() - VIGENCIA_CODIGO).first()
+        if red is not None:
+            red.vinculada_a, red.codigo_enlace, red.codigo_enlace_en = conv, None, None
+            red.save(update_fields=['vinculada_a', 'codigo_enlace', 'codigo_enlace_en', 'updated_at'])
+    if red is not None and not conv.mensajes.exists() and conv.origen != 'RED':
+        conv.origen = 'RED'
+        conv.save(update_fields=['origen', 'updated_at'])
+    return _RE_CODIGO.sub('', texto).strip() or 'Hola'
 
 
 def completar_nombre(conv) -> None:
@@ -258,7 +309,9 @@ def ejecutar_propia(conv, nombre, entrada) -> dict:
         if not numero:
             return {'error': 'WhatsApp no está disponible; usa pasar_a_humano.'}
         resumen = ' '.join(str(entrada.get('resumen') or 'Quiero información').split())[:400]
-        conv.enlace_whatsapp = f'https://wa.me/{numero}?text={quote("Hola, vengo de " + conv.get_canal_display() + ". " + resumen)}'
+        codigo = _codigo(conv)
+        texto = f'Hola, vengo de {conv.get_canal_display()}. {resumen}' + (f' (Ref. K-{codigo})' if codigo else '')
+        conv.enlace_whatsapp = f'https://wa.me/{numero}?text={quote(texto)}'
         return {'ok': True, 'nota': 'El enlace se agrega solo al final de tu respuesta: no lo escribas.'}
     from . import services_visitas
     telefono = normalizar_telefono_wa(entrada.get('telefono'))

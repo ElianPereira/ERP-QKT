@@ -55,7 +55,7 @@
         <div class="qkt-kpi qkt-kpi--exito">
             <div class="qkt-kpi__label">Terminaron en cotización</div>
             <div class="qkt-kpi__valor">{{ m.conversion.tasa_cotizacion }}%</div>
-            <div class="qkt-kpi__sub">{{ m.conversion.con_cotizacion }} de {{ m.conversion.nuevas }} conversaciones nuevas de WhatsApp</div>
+            <div class="qkt-kpi__sub">{{ m.conversion.con_cotizacion }} de {{ m.conversion.nuevas }} conversaciones nuevas</div>
         </div>
         <div class="qkt-kpi qkt-kpi--exito">
             <div class="qkt-kpi__label">Terminaron en pago</div>
@@ -115,6 +115,32 @@
         </div>
     </div>
     {% endif %}
+
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab qkt-panel__cab--apilada">
+            <h2 class="qkt-panel__titulo">Cómo llegaron</h2>
+            <p class="qkt-campo__ayuda">Conversaciones nuevas, con y sin anuncio. En Messenger e Instagram, «Con WhatsApp» son las que siguieron por el enlace de Kooxi; solo de esas se sabe si cotizaron o pagaron.</p>
+        </div>
+        <div class="qkt-panel__cuerpo{% if m.origenes %} qkt-panel__cuerpo--tabla{% endif %}">
+            {% if m.origenes %}
+            <table class="qkt-tabla">
+                <thead><tr><th>Canal</th><th>Origen</th><th class="qkt-der">Nuevas</th><th class="qkt-der">Con WhatsApp</th><th class="qkt-der">Cotización</th><th class="qkt-der">Pago</th></tr></thead>
+                <tbody>
+                {% for f in m.origenes %}
+                <tr>
+                    <td>{{ f.canal }}</td>
+                    <td>{{ f.origen }}</td>
+                    <td class="qkt-der qkt-num">{{ f.conversaciones }}</td>
+                    <td class="qkt-der qkt-num">{{ f.con_telefono }}</td>
+                    <td class="qkt-der qkt-num">{{ f.con_cotizacion }}</td>
+                    <td class="qkt-der qkt-num">{{ f.con_pago }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}Ninguna conversación nueva en el periodo.{% endif %}
+        </div>
+    </div>
 
     <div class="qkt-panel">
         <div class="qkt-panel__cab qkt-panel__cab--apilada">

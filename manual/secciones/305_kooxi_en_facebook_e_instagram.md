@@ -12,6 +12,7 @@ Los chats llegan a **Comunicación → Conversaciones**, junto con los de WhatsA
 
 - Kooxi da precios, fechas y estimados, y agenda visitas pidiendo nombre y WhatsApp.
 - No da saldos ni datos de reservaciones y no hace la cotización formal: por ahí no se sabe quién escribe. Manda al cliente a WhatsApp con un enlace que ya lleva escrito lo que quiere.
+- Cuando el cliente manda ese mensaje sin borrar la referencia, el ERP liga los dos chats. Arriba del chat verás **Siguió por WhatsApp** o **Viene de Messenger**, con el enlace al otro.
 - Si contestas desde la app de Facebook o Instagram, Kooxi se pausa en ese chat.
 
 :::nohagas

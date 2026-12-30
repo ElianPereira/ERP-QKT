@@ -302,12 +302,14 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-30 — **Kooxi en Facebook e Instagram: comentarios y mensajes** (Issue #618, sin ManyChat; sin zonas restringidas; migraciones `comunicacion.0027`, una
-  tabla, y `0028`, dos campos con `db_default`). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` y `ERP_KOOXI_MENSAJES_MODO`; en `PRUEBA` solo atiende (y guarda) a quien escribe
+  tabla, y `0028`, campos de canal, enlace y origen; `marketing.0011`). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` y `ERP_KOOXI_MENSAJES_MODO`; en `PRUEBA` solo atiende (y guarda) a quien escribe
   `ERP_KOOXI_PALABRA_PRUEBA`. **No pasa a `PUBLICAR` hasta publicar el Aviso v2.11** (borrador en `docs/borradores/`). Un webhook para todo, `/api/redes/webhook/`.
   **Comentarios** (`services_comentarios.py`): además un repaso cada 10 min recorre los anuncios, así uno nuevo queda cubierto solo; siempre sale algo (sin dato, falla o tope =
   genérica). **Messenger e Instagram** (`services_redes.py`): misma bandeja, topes, guardia y pausa que WhatsApp con `ConversacionWhatsApp.canal`. Meta no da el teléfono:
   `telefono` guarda una **clave sin dígitos**, porque todo el ERP liga reservaciones y permisos por los últimos 10 y un id numérico podría coincidir con el de otra persona; ahí
-  no se consultan reservaciones ni se crean cotizaciones (manda a WhatsApp) y no llegan a los manejadores de botones u órdenes. Las respuestas automáticas de Meta se apagan al
+  no se consultan reservaciones ni se crean cotizaciones (manda a WhatsApp) y no llegan a los manejadores de botones u órdenes. El enlace a WhatsApp lleva un código de un
+  solo uso: al mandarlo se ligan los chats (`vinculada_a`) y el prospecto toma el número verificado sin perder su anuncio; un teléfono **dictado** nunca liga. Marketing busca
+  el prospecto de un chat con `pipeline.identidad(conv)`; `Lead.objects` excluye los fusionados (`Lead.todos` los trae). `origen` dice cómo llegó cada chat. Las respuestas automáticas de Meta se apagan al
   publicar. El tablero y el reporte de Kooxi traen costo por canal. Sin probar contra Meta ni el modelo real; pasos en `docs/kooxi_redes.md`.
 
 - 2026-12-30 — **Grupos con el nombre del puesto** (pedido del propietario; sin zonas restringidas; migración `comercial.0153`, solo renombra). `Ventas` →

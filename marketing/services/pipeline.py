@@ -39,6 +39,9 @@ _FUENTE_POR_MEDIO = {
 }
 
 
+_FUENTE_POR_CANAL = {'MESSENGER': 'FACEBOOK', 'INSTAGRAM': 'INSTAGRAM'}
+
+
 def _sin_acentos(texto: str) -> str:
     base = unicodedata.normalize('NFD', texto or '')
     return ''.join(c for c in base if unicodedata.category(c) != 'Mn').strip().lower()
@@ -63,17 +66,28 @@ def telefono_del_equipo(telefono) -> bool:
                           or ConversacionWhatsApp.objects.filter(telefono=tel, de_proveedor=True).exists())
 
 
-def _filtro_identidad(telefono='', cliente=None) -> Q:
+def identidad(conv) -> dict:
+    """Con qué se busca el prospecto de este chat. En Messenger e Instagram, por el chat mismo (Meta da un id
+    único por persona) hasta que el cliente sigue por WhatsApp; desde ahí, por su número verificado."""
+    if conv.es_red and conv.vinculada_a_id:
+        conv = conv.vinculada_a
+    return {'telefono': '' if conv.es_red else conv.telefono, 'cliente': None if conv.es_red else conv.cliente,
+            'conversacion': conv}
+
+
+def _filtro_identidad(telefono='', cliente=None, conversacion=None) -> Q:
     q = Q()
     if telefono:
         q |= Q(telefono__endswith=_diez(telefono))
     if cliente is not None:
         q |= Q(cliente_id=cliente.pk)
+    if conversacion is not None and conversacion.es_red:
+        q |= Q(conversacion_id=conversacion.pk)
     return q
 
 
-def leads_de(telefono='', cliente=None):
-    q = _filtro_identidad(telefono, cliente)
+def leads_de(telefono='', cliente=None, conversacion=None):
+    q = _filtro_identidad(telefono, cliente, conversacion)
     return Lead.objects.filter(q) if q else Lead.objects.none()
 
 
@@ -111,14 +125,15 @@ def _mensajes(lead):
     conv = _conversacion_del_lead(lead)
     if conv is None:
         return MensajeWhatsApp.objects.none()
-    return conv.mensajes.filter(created_at__gte=lead.fecha_primer_contacto)
+    return MensajeWhatsApp.objects.filter(Q(conversacion=conv) | Q(conversacion__vinculada_a=conv),
+                                          created_at__gte=lead.fecha_primer_contacto)
 
 
 def _visitas(lead):
     q = Q()
     conv = _conversacion_del_lead(lead)
     if conv is not None:
-        q |= Q(conversacion=conv)
+        q |= Q(conversacion=conv) | Q(conversacion__vinculada_a=conv)
     if lead.cliente_id:
         q |= Q(cliente_id=lead.cliente_id)
     if lead.telefono:
@@ -131,8 +146,9 @@ def _visitas(lead):
 def _mensajes_de_contacto(lead):
     """Respuestas reales del agente o de una persona; los avisos fijos
     (bienvenida, espera) y los envíos automáticos no cuentan como contacto."""
+    from comunicacion import services_redes
     from comunicacion.services_agente import AVISO_ESPERA, AVISO_INICIAL, MENSAJE_HUMANO
-    fijos = (AVISO_INICIAL, AVISO_ESPERA, MENSAJE_HUMANO)
+    fijos = (AVISO_INICIAL, services_redes.AVISO_INICIAL, AVISO_ESPERA, MENSAJE_HUMANO)
     return _mensajes(lead).filter(
         Q(direccion='HUMANO') | Q(direccion='AGENTE', automatico=False)).exclude(texto__in=fijos)
 
@@ -177,6 +193,8 @@ def fuente_de(telefono='', cliente=None, conv=None, cotizacion=None, primer_cont
             and conv.created_at >= primer_contacto - timedelta(days=DIAS_ANUNCIO):
         return {'fuente': 'META_ANUNCIO', 'anuncio_id': conv.anuncio_id,
                 'anuncio_titulo': conv.anuncio_titulo, 'anuncio_clid': conv.anuncio_clid}
+    if conv is not None and conv.es_red:
+        return {'fuente': _FUENTE_POR_CANAL[conv.canal]}
     previos = leads_de(telefono, cliente).filter(etapa=Lead.GANADO)
     if excluir is not None:
         previos = previos.exclude(pk=excluir.pk)
@@ -325,8 +343,8 @@ def _crear(*, tel, cliente, nombre, conv, cot, ahora, primer_contacto):
         with transaction.atomic():
             lead.save()
     except IntegrityError:
-        # Otro proceso ganó la carrera por el mismo teléfono.
-        return leads_de(tel).exclude(etapa__in=Lead.CERRADAS).first()
+        # Otro proceso ganó la carrera por el mismo teléfono o chat.
+        return leads_de(tel, conversacion=conv).exclude(etapa__in=Lead.CERRADAS).first()
     _evento(lead, 'CREADO', nueva=Lead.NUEVO, detalle={'fuente': lead.fuente})
     conversiones.encolar_lead_whatsapp(lead)
     return lead
@@ -350,10 +368,11 @@ def registrar_contacto(*, telefono='', cliente=None, nombre='', conversacion=Non
         cliente = _cliente_de(tel)
     if conversacion is None:
         conversacion = _conversacion_de(tel)
-    if not tel and cliente is None:
+    red = conversacion is not None and conversacion.es_red
+    if not tel and cliente is None and not red:
         return None
 
-    existentes = leads_de(tel, cliente)
+    existentes = leads_de(tel, cliente, conversacion)
     abierto = existentes.exclude(etapa__in=Lead.CERRADAS).order_by('-fecha_primer_contacto').first()
     if abierto is not None:
         return sincronizar(abierto, ahora)
@@ -376,18 +395,65 @@ def registrar_contacto(*, telefono='', cliente=None, nombre='', conversacion=Non
     return sincronizar(lead, ahora) if lead is not None else None
 
 
-def sincronizar_existente(*, telefono='', cliente=None, ahora=None):
+def sincronizar_existente(*, telefono='', cliente=None, conversacion=None, ahora=None):
     """Actualiza los prospectos de esta persona sin crear ninguno."""
     tel = normalizar_telefono_wa(telefono)
     if telefono_del_equipo(tel):
         return []
-    return [sincronizar(lead, ahora) for lead in leads_de(tel, cliente).exclude(etapa=Lead.PERDIDO)]
+    return [sincronizar(lead, ahora) for lead in
+            leads_de(tel, cliente, conversacion).exclude(etapa=Lead.PERDIDO)]
 
 
 def aplicar_anuncio(conv, ahora=None):
     """La conversación recibió el `referral` de un anuncio: mejora la fuente."""
-    tel = conv.telefono
-    if telefono_del_equipo(tel):
+    if telefono_del_equipo(conv.telefono):
         return
-    for lead in leads_de(tel).exclude(etapa__in=Lead.CERRADAS):
-        _mejorar_fuente(lead)
+    de_la_red = (*Lead.FUENTES_GENERICAS, _FUENTE_POR_CANAL.get(conv.canal))
+    for lead in leads_de(**identidad(conv)).exclude(etapa__in=Lead.CERRADAS):
+        if not conv.es_red:
+            _mejorar_fuente(lead)
+        elif lead.fuente in de_la_red and conv.anuncio_id and \
+                conv.created_at >= lead.fecha_primer_contacto - timedelta(days=DIAS_ANUNCIO):
+            _heredar_fuente(lead, 'META_ANUNCIO', conv.anuncio_id, conv.anuncio_titulo)
+
+
+def _heredar_fuente(lead, fuente, anuncio_id='', anuncio_titulo=''):
+    anterior = lead.fuente
+    lead.fuente, lead.anuncio_id, lead.anuncio_titulo = fuente, anuncio_id, anuncio_titulo
+    lead.save(update_fields=['fuente', 'anuncio_id', 'anuncio_titulo', 'updated_at'])
+    _evento(lead, 'FUENTE', detalle={'antes': anterior, 'despues': fuente})
+
+
+def vincular_red(red, ahora=None):
+    """El cliente de Messenger o Instagram siguió por WhatsApp: su prospecto toma el número verificado y conserva
+    de dónde vino. Si esa persona ya tenía prospecto, los dos se vuelven uno."""
+    ahora = ahora or timezone.now()
+    wa = red.vinculada_a
+    if wa is None:
+        return
+    lead = Lead.objects.filter(conversacion=red, anonimizado_en__isnull=True).order_by('-fecha_primer_contacto').first()
+    if lead is None:
+        return
+    if telefono_del_equipo(wa.telefono):
+        return
+    with transaction.atomic():
+        suyos = leads_de(wa.telefono, wa.cliente).exclude(pk=lead.pk)
+        destino = suyos.exclude(etapa__in=Lead.CERRADAS).order_by('-fecha_primer_contacto').first()
+        if destino is None:
+            ganado = suyos.filter(etapa=Lead.GANADO).order_by('-etapa_cambiada_en').first()
+            if ganado is not None and not _termino_hace_mas_de(ganado, DIAS_POST_SERVICIO, ahora):
+                destino = ganado
+        if destino is not None:
+            # Queda solo como rastro: los datos de la persona viven en el otro prospecto.
+            Lead.objects.filter(pk=lead.pk).update(fusionado_con=destino, nombre='', anuncio_clid='',
+                                                   conversacion=None, anonimizado_en=ahora, updated_at=ahora)
+            _evento(lead, 'FUSIONADO', detalle={'prospecto': destino.pk})
+            if destino.fuente in Lead.FUENTES_GENERICAS and destino.abierto:
+                _heredar_fuente(destino, lead.fuente, lead.anuncio_id, lead.anuncio_titulo)
+            return
+        if lead.etapa == Lead.PERDIDO:
+            _reabrir(lead, ahora)
+        lead.telefono, lead.conversacion, lead.cliente = wa.telefono, wa, wa.cliente
+        lead.save(update_fields=['telefono', 'conversacion', 'cliente', 'updated_at'])
+        _evento(lead, 'VINCULADO')
+    sincronizar(lead, ahora)

@@ -102,6 +102,8 @@ Las consultas que nos envíe por WhatsApp al número de atención y ventas (+52 
 - Usa únicamente información general del negocio. **No consulta ni comunica reservaciones, pagos ni datos de clientes**, porque ahí no es posible verificar la identidad de quien escribe; para esos temas le pedirá continuar por WhatsApp.
 - Las respuestas a comentarios son **públicas** y se identifican como del asistente virtual. Le recomendamos no publicar datos personales en los comentarios.
 - Si solicita una visita, el asistente le pedirá su nombre y un número de WhatsApp para confirmarla.
+- Cada chat se guarda con el identificador que Meta le asigna a usted frente a nuestra página, que usamos también para medir de qué anuncio, publicación o medio llegan las personas.
+- Si acepta continuar por WhatsApp con el enlace que le damos, ese mensaje lleva un código con el que relacionamos ambas conversaciones y su número de WhatsApp.
 - Si elimina un comentario en Facebook o un mensaje en Instagram y Meta nos lo informa, eliminamos el texto correspondiente de nuestra bitácora.
 
 El uso que Facebook, Messenger e Instagram hacen de su información se rige por las políticas de privacidad de Meta.
