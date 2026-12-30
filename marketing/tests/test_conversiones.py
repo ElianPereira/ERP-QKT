@@ -473,24 +473,24 @@ class CspTest(TestCase):
 
 
 class AvisoVigenteTest(TestCase):
-    """Aviso v2.9 (notas de voz de Kooxi): conserva lo del Pixel y las conversiones a Meta y Google de la v2.7."""
-    RUTA = Path(legal.__file__).parent / 'documentos_iniciales' / 'aviso_privacidad_v2.9.md'
+    """Aviso v2.10 (notas de voz de Kooxi): conserva lo del Pixel y las conversiones a Meta y Google de la v2.7."""
+    RUTA = Path(legal.__file__).parent / 'documentos_iniciales' / 'aviso_privacidad_v2.10.md'
 
     def test_cubre_meta_google_y_retencion_sin_marcadores(self):
         texto = self.RUTA.read_text(encoding='utf-8')
         for frase in ('Pixel de Meta', 'remarketing', 'solo se activan si usted las acepta', 'hash', '1 año',
-                      'Versión 2.9', 'Google', 'gclid', '29 de diciembre de 2026',
+                      'Versión 2.10', 'Google', 'gclid', '30 de diciembre de 2026',
                       'notas de voz se convierten a texto', 'generada por computadora'):
             self.assertIn(frase, texto, frase)
         self.assertFalse(MARCADORES_SIN_RESOLVER.findall(texto))
 
     def test_se_puede_publicar(self):
         contenido = self.RUTA.read_text(encoding='utf-8')
-        doc = DocumentoLegal.objects.create(tipo=TipoDocumento.AVISO_PRIVACIDAD, version='2.9', titulo='Aviso',
+        doc = DocumentoLegal.objects.create(tipo=TipoDocumento.AVISO_PRIVACIDAD, version='2.10', titulo='Aviso',
                                             contenido_md=contenido, vigente_desde=date.today(), vigente=True)
         self.assertFalse(doc.marcadores_pendientes())
 
     def test_el_seed_apunta_a_la_version_nueva(self):
-        self.assertIn('aviso_privacidad_v2.9.md', DOCUMENTOS)
-        self.assertNotIn('aviso_privacidad_v2.8.md', DOCUMENTOS)
-        self.assertIn('aviso_simplificado_v2.2.md', DOCUMENTOS)
+        self.assertIn('aviso_privacidad_v2.10.md', DOCUMENTOS)
+        self.assertNotIn('aviso_privacidad_v2.9.md', DOCUMENTOS)
+        self.assertIn('aviso_simplificado_v2.3.md', DOCUMENTOS)

@@ -23,8 +23,8 @@ DIRECTORIO = Path(__file__).resolve().parent.parent.parent / 'documentos_inicial
 
 # archivo -> (tipo, título)
 DOCUMENTOS = {
-    'aviso_privacidad_v2.9.md': (TipoDocumento.AVISO_PRIVACIDAD, 'Aviso de Privacidad'),
-    'aviso_simplificado_v2.2.md': (TipoDocumento.AVISO_SIMPLIFICADO,
+    'aviso_privacidad_v2.10.md': (TipoDocumento.AVISO_PRIVACIDAD, 'Aviso de Privacidad'),
+    'aviso_simplificado_v2.3.md': (TipoDocumento.AVISO_SIMPLIFICADO,
                                    'Aviso de Privacidad Simplificado'),
     'terminos_v2.5.md': (TipoDocumento.TERMINOS, 'Términos y Condiciones'),
     'politica_cancelacion_v2.4.md': (TipoDocumento.POLITICA_CANCELACION,
