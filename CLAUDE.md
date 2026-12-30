@@ -301,6 +301,14 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-29 — **Aviso de Privacidad v2.9 y voz de Kooxi para todos** (Issue #607; `legal/` tocado con aprobación explícita; sin migración). El Aviso dice que las
+  notas de voz se convierten a texto, que no se guarda el audio ni se usa la voz para identificar a nadie, y que la respuesta hablada es generada por
+  computadora. Publicado por decisión del propietario; las 6 preguntas al abogado del Issue siguen sin respuesta registrada. El apartado 3.3 se
+  corrigió a lo que Kooxi hace hoy (consulta las reservaciones de ese número, cotiza, agenda visitas, registra cambios, cancelaciones y ARCO): **una herramienta
+  nueva de Kooxi que use otros datos del cliente exige revisar ese apartado**. El Simplificado (v2.2) no cambió. Tras el deploy se encienden en
+  `web` `ERP_KOOXI_VOZ_ESCUCHA_ACTIVO` y `ERP_KOOXI_VOZ_RESPUESTA_ACTIVO`; apagarlos regresa todo a texto. OpenAI no entrena con lo que llega por la API (su
+  guía «Your data»).
+
 - 2026-12-29 — **Personal eventual por evento, con alta en el IMSS y pago por BBVA** (pedido del propietario; **mueve contabilidad**; sin zonas
   restringidas; migraciones aditivas `nomina.0010` y `contabilidad.0051`). **Nómina → Eventuales** (`nomina/views_eventuales.py`), para Evento y Pasadía y siempre opcional: siete pasos por
   persona y evento (datos, alta, contrato, asistencia, pago, baja, CFDI); `services_eventuales.pasos()` es la fuente única de qué sigue y hasta
