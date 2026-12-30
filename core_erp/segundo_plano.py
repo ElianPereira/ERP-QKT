@@ -10,7 +10,7 @@ solicitudes se convertía en un pico de hilos y de conexiones a la base.
 - La cola de cada pool es finita: si se llena, el trabajo corre en el hilo de
   quien llama. Nunca se tira un aviso; en el peor caso esa petición tarda.
 - Cada tarea cierra su conexión a la base al terminar: un hilo ocioso del pool
-  no se queda con una conexión abierta (son hasta 5 hilos por proceso).
+  no se queda con una conexión abierta (son hasta 7 hilos por proceso).
 - Al apagar el proceso (deploy o `--max-requests`) Python espera a que el pool
   termine lo que ya tenía en cola, dentro del tiempo de gracia de gunicorn.
 - `enviar` agenda en `transaction.on_commit`: el hilo solo ve datos ya
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 # nombre → (hilos por proceso, tareas en espera como máximo)
 POOLS = {
     'avisos': (2, 200),   # correos y WhatsApp de notificaciones
-    'agente': (2, 200),   # respuestas de Kooxi (cada una tarda segundos en el modelo)
+    'agente': (4, 200),   # respuestas de Kooxi (esperan a que el cliente termine y luego al modelo)
     'general': (1, 50),   # procesos esporádicos (estado de cuenta por correo)
 }
 

@@ -301,6 +301,12 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-30 — **Kooxi espera a que el cliente termine de escribir** (pedido del propietario; sin migración, sin zonas restringidas). Un cliente escribió «9 de enero»
+  y 5 s después «70 personas»: Kooxi contestó solo la fecha y volvió a preguntar cuántas personas (la pérdida del segundo mensaje ya estaba corregida desde el PR #610).
+  `_esperar_a_que_termine` aguarda 6 s de silencio, máx. 15 s desde el primer mensaje (`ERP_KOOXI_ESPERA_SEGUNDOS`, 0 = de inmediato, y
+  `ERP_KOOXI_ESPERA_MAXIMA_SEGUNDOS`), **antes** de marcar los mensajes como procesados. Botones, equipo y Dirección no esperan. El pool `agente` pasa de 2 a 4 hilos
+  porque la espera ocupa uno. En las pruebas vale 0.
+
 - 2026-12-30 — **Aviso v2.10 y Simplificado v2.3; Kooxi avisa que convierte los audios y no anota datos de salud** (Issue #607; `legal/` tocado y publicado con
   aprobación explícita del propietario, sin visto bueno del abogado; sin migración). Decisiones suyas: basta el consentimiento tácito aunque el primer mensaje sea
   un audio, el saldo se da solo con el número, los términos de los proveedores de IA bastan como contrato de encargado, y **no** se agrega bloqueo previo al

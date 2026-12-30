@@ -15,6 +15,7 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 - Agenda visitas **solo en los horarios que están abiertos** en el sistema. Una visita agendada por Kooxi nace *por confirmar*: nunca queda confirmada sin una persona.
 - Le dice al cliente su saldo, su fecha límite y cómo pagar.
 - Cuando un cliente escribe "ya llegué" o "voy en camino", avisa al encargado.
+- Espera unos segundos a que el cliente termine de escribir y contesta todo junto, así que su respuesta puede tardar un poco.
 
 ### Notas de voz
 

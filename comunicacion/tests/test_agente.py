@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -381,6 +381,77 @@ class ProcesarConversacionTest(TestCase):
         enviado = cliente.enviados[0][-1]['content'][0]['text']
         self.assertIn('Equipo QKT: Es $2,000', enviado)
         self.assertIn('Cliente: ¿Cuánto cuesta una pasadía?', enviado)
+
+
+@override_settings(ERP_KOOXI_ACTIVO=True, ERP_KOOXI_NUMEROS_PRUEBA=[], ERP_KOOXI_ESPERA_SEGUNDOS=6,
+                   ERP_KOOXI_ESPERA_MAXIMA_SEGUNDOS=15, ERP_KOOXI_JUEZ_ACTIVO=False)
+class EsperaAlClienteTest(TestCase):
+    """El cliente que escribe en partes recibe una sola respuesta con todo lo que dijo."""
+
+    def setUp(self):
+        self.ahora = timezone.now()
+        self.esperas = []
+        self.llegan = []  # (segundo, texto) de lo que llega durante la espera
+        self.conv = self._llega('9 de enero')
+        for p in (patch.object(services_agente.timezone, 'now', side_effect=lambda: self.ahora),
+                  patch.object(services_agente.reloj, 'sleep', side_effect=self._dormir)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.inicio = self.ahora
+
+    def _llega(self, texto, telefono='5215555550001'):
+        conv = services_agente.recibir_mensaje(
+            telefono=telefono, nombre='Ana', texto=texto, wamid=f'wamid.{telefono}.{texto}')
+        conv.mensajes.filter(texto=texto).update(created_at=self.ahora)
+        return conv
+
+    def _dormir(self, segundos):
+        self.esperas.append(round(segundos))
+        hasta = self.ahora + timedelta(seconds=segundos)
+        while self.llegan and self.inicio + timedelta(seconds=self.llegan[0][0]) <= hasta:
+            segundo, texto = self.llegan.pop(0)
+            self.ahora = self.inicio + timedelta(seconds=segundo)
+            self._llega(texto)
+        self.ahora = hasta
+
+    def _esperar(self):
+        services_agente._esperar_a_que_termine(self.conv.pk)
+        return round((self.ahora - self.inicio).total_seconds())
+
+    def test_junta_los_mensajes_en_una_sola_respuesta(self):
+        self.llegan = [(5, '70 personas')]
+        with patch.object(services_agente, 'responder', return_value=('Listo', {})) as responder, \
+                patch.object(services_agente, 'enviar_whatsapp', return_value=None):
+            services_agente.procesar_conversacion(self.conv.pk)
+        responder.assert_called_once()
+        self.assertIn('9 de enero\n70 personas', responder.call_args.args[1])
+
+    def test_un_solo_mensaje_espera_el_silencio(self):
+        self.assertEqual(self._esperar(), 6)
+
+    def test_nunca_pasa_del_tope(self):
+        self.llegan = [(4, 'a'), (8, 'b'), (12, 'c'), (14, 'd')]
+        self.assertEqual(self._esperar(), 15)
+
+    def test_lo_que_ya_espero_no_vuelve_a_esperar(self):
+        self.ahora += timedelta(seconds=10)
+        self._esperar()
+        self.assertEqual(self.esperas, [])
+
+    def test_un_boton_se_atiende_de_inmediato(self):
+        for boton in ('vis:12:ok', '[Tocó el botón «Acepto» del mensaje de autorización]'):
+            with self.subTest(boton=boton):
+                self._llega(boton)
+                self._esperar()
+                self.assertEqual(self.esperas, [])
+                self.conv.mensajes.filter(texto=boton).delete()
+
+    def test_no_espera_si_kooxi_no_contesta_o_esta_en_cero(self):
+        with override_settings(ERP_KOOXI_ACTIVO=False):
+            self._esperar()
+        with override_settings(ERP_KOOXI_ESPERA_SEGUNDOS=0):
+            self._esperar()
+        self.assertEqual(self.esperas, [])
 
 
 class HerramientasTest(TestCase):
