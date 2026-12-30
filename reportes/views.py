@@ -32,7 +32,7 @@ def _parse_fecha(request, campo, default=None):
         except (ValueError, TypeError):
             pass
     return default
-from ventas.permisos import no_para_vendedor
+from ventas.permisos import no_para_vendedor, solo_direccion
 
 
 def _registrar_reporte(request, tipo, fecha_inicio, fecha_fin, formato='PDF', parametros=None):
@@ -57,7 +57,7 @@ def _render_pdf(request, template, context, filename):
 # ==========================================
 
 @staff_member_required
-@no_para_vendedor
+@permission_required('reportes.generar_reportes', raise_exception=True)
 def selector_reportes(request):
     """Generador de reportes."""
     from contabilidad.models import CuentaContable, UnidadNegocio
@@ -323,8 +323,7 @@ def reporte_cxc(request):
 # ==========================================
 
 @staff_member_required
-@permission_required('comercial.view_cotizacion', raise_exception=True)
-@no_para_vendedor
+@solo_direccion
 def reporte_cotizaciones(request):
     """Genera reporte de cotizaciones por período/estado en PDF."""
     from .services.comercial import CotizacionesPeriodoService
@@ -382,8 +381,7 @@ def reporte_facturas(request):
 # ==========================================
 
 @staff_member_required
-@permission_required('comercial.view_cotizacion', raise_exception=True)
-@no_para_vendedor
+@solo_direccion
 def reporte_rentabilidad(request):
     """Rentabilidad por evento + gastos operativos, en PDF o Excel."""
     from .services.comercial import RentabilidadEventosService
@@ -421,8 +419,7 @@ def reporte_rentabilidad(request):
 # ==========================================
 
 @staff_member_required
-@permission_required('comercial.view_pago', raise_exception=True)
-@no_para_vendedor
+@solo_direccion
 def reporte_pagos(request):
     """Pagos del periodo (cobros, reembolsos y cortesías), en PDF o Excel."""
     from .services.comercial import PagosRecibidosService
@@ -644,14 +641,17 @@ def reporte_ocupacion(request):
 
     datos = OcupacionService.generar(*_periodo(request))
     datos['titulo'] = 'Ocupación'
+    # Lo vendido es solo de Dirección; el encargado usa el reporte para los días.
+    datos['con_venta'] = con_venta = request.user.is_superuser
+    venta = ['Venta'] if con_venta else []
     return _entregar(request, 'OCUPACION', 'Ocupacion', 'reportes/pdf_ocupacion.html', datos, lambda: [
-        ('Por servicio', ['Servicio', 'Reservaciones', 'Días', 'Ocupación %', 'Personas', 'Venta'],
-         [(t['nombre'], t['reservaciones'], t['dias'], float(t['porcentaje']), t['personas'], t['venta'])
-          for t in datos['tipos']]),
+        ('Por servicio', ['Servicio', 'Reservaciones', 'Días', 'Ocupación %', 'Personas', *venta],
+         [(t['nombre'], t['reservaciones'], t['dias'], float(t['porcentaje']), t['personas'],
+           *([t['venta']] if con_venta else [])) for t in datos['tipos']]),
         ('Reservaciones', ['Folio', 'Desde', 'Hasta', 'Servicio', 'Cliente', 'Evento', 'Personas',
-                           'Días en el periodo', 'Estado', 'Venta'],
+                           'Días en el periodo', 'Estado', *venta],
          [(r['folio'], r['inicio'], r['fin'], r['tipo'], r['cliente'], r['evento'], r['personas'],
-           r['dias'], r['estado'], r['venta']) for r in datos['reservaciones']]),
+           r['dias'], r['estado'], *([r['venta']] if con_venta else [])) for r in datos['reservaciones']]),
     ])
 
 
@@ -677,8 +677,7 @@ def reporte_depositos(request):
 
 
 @staff_member_required
-@permission_required('comercial.view_descuentoaplicado', raise_exception=True)
-@no_para_vendedor
+@solo_direccion
 def reporte_cortesias(request):
     """Cortesías, promociones y condonaciones del periodo."""
     from .services.operacion import CortesiasDescuentosService
@@ -721,7 +720,7 @@ def reporte_conciliacion(request):
 
 
 @staff_member_required
-@permission_required('comunicacion.view_conversacionwhatsapp', raise_exception=True)
+@solo_direccion
 def reporte_kooxi(request):
     """Uso, costo y resultados del agente de WhatsApp en el periodo."""
     from .services.operacion import KooxiService

@@ -65,6 +65,7 @@ class ReporteGenerado(models.Model):
     class Meta:
         verbose_name = "Generado"
         verbose_name_plural = "Historial"
+        permissions = [('generar_reportes', 'Puede abrir el Generador de reportes')]
         ordering = ['-created_at']
 
     def __str__(self):

@@ -7,7 +7,7 @@
         <h1 class="qkt-pagina__titulo"><i class="fas fa-robot" aria-hidden="true"></i> Tablero de Kooxi</h1>
         <p class="qkt-pagina__intro">
             Lo que hizo el agente de WhatsApp desde el {{ m.desde|date:"d/m/Y" }}: cuánta gente escribió,
-            cuánto costó la IA, cuándo hizo falta una persona y cuántas conversaciones terminaron en cotización y en pago.
+            {% if con_costos %}cuánto costó la IA, {% endif %}cuándo hizo falta una persona y cuántas conversaciones terminaron en cotización y en pago.
         </p>
     </div>
 
@@ -33,6 +33,7 @@
             <div class="qkt-kpi__valor">{{ m.pases_a_humano }}</div>
             <div class="qkt-kpi__sub">en {{ m.conversaciones_a_humano }} conversaciones</div>
         </div>
+        {% if con_costos %}
         <div class="qkt-kpi qkt-kpi--info">
             <div class="qkt-kpi__label">Costo de la IA (USD)</div>
             <div class="qkt-kpi__valor">${{ m.consumo.costo_usd }}</div>
@@ -46,6 +47,7 @@
             <div class="qkt-kpi__valor">{% if m.voz.costo_usd is not None %}${{ m.voz.costo_usd }}{% else %}—{% endif %}</div>
             <div class="qkt-kpi__sub">{{ m.voz.notas }} notas, {{ m.voz.sin_transcribir }} sin transcribir, {{ m.voz.habladas }} de Kooxi</div>
         </div>
+        {% endif %}
         {% endif %}
         <div class="qkt-kpi {% if m.bloqueadas %}qkt-kpi--alerta{% else %}qkt-kpi--exito{% endif %}">
             <div class="qkt-kpi__label">Respuestas detenidas</div>
@@ -180,6 +182,7 @@
     </div>
     {% endif %}
 
+    {% if con_costos %}
     <div class="qkt-panel">
         <div class="qkt-panel__cab qkt-panel__cab--apilada">
             <h2 class="qkt-panel__titulo">Consumo por modelo</h2>
@@ -208,6 +211,8 @@
             {% endif %}
         </div>
     </div>
+
+    {% endif %}
 
     <p class="qkt-campo__ayuda">En el periodo: {{ m.seguimientos }} seguimientos de cotizaciones sin pago enviados y {{ m.autorizaciones }} clientes que aceptaron el aviso en el chat para cotizar.</p>
 </div>

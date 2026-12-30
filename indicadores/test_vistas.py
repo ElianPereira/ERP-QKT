@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -130,6 +130,7 @@ class EnlacesTest(TestCase):
     def test_el_centro_de_reportes_enlaza_solo_a_direccion(self):
         direccion = User.objects.create_superuser('direccion', 'd@x.mx', 'clave-de-prueba-123')
         staff = User.objects.create_user('staff', 's@x.mx', 'clave-de-prueba-123', is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(codename='generar_reportes'))
         url = reverse('indicadores:tablero')
         login_superuser_con_totp(self.client, direccion)
         self.assertContains(self.client.get(reverse('reportes:selector')), url)

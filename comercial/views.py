@@ -568,7 +568,7 @@ def descargar_ficha_producto(request, producto_id):
 # ==========================================
 
 @staff_member_required
-@permission_required('comercial.view_pago', raise_exception=True)
+@permission_required('comercial.view_planpago', raise_exception=True)
 def ver_cartera_cxc(request):
     """Dashboard de Cuentas por Cobrar."""
     if es_vendedor(request.user):

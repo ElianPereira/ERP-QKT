@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from . import views
 
@@ -8,5 +8,6 @@ app_name = 'manual'
 urlpatterns = [
     path('', views.indice, name='indice'),
     path('pdf/', views.pdf, name='pdf'),
-    path('<slug:slug>/', views.seccion, name='seccion'),
+    # `descargamanual/` es la lista «Descargas» del admin: si esta ruta la atrapara, daría 404.
+    re_path(r'^(?!descargamanual/)(?P<slug>[-a-zA-Z0-9_]+)/$', views.seccion, name='seccion'),
 ]

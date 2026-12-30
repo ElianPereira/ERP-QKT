@@ -1,5 +1,6 @@
 import logging
 import secrets
+from copy import copy
 from datetime import timedelta
 from decimal import Decimal
 
@@ -99,10 +100,36 @@ MEDIA_CONFIG = {
     'js': ('js/tabs_fix.js',)
 }
 
+class SinCostosMixin:
+    """Los costos solo los ve Dirección: los demás no reciben esas columnas ni esos campos."""
+    solo_direccion = ()
+
+    def _sin_costos(self, request, campos):
+        return campos if request.user.is_superuser else [c for c in campos if c not in self.solo_direccion]
+
+    def get_list_display(self, request):
+        return self._sin_costos(request, super().get_list_display(request))
+
+    def _para(self, request):
+        """Copia con `list_editable` ya filtrado: Django lo lee del atributo, sin pasar por la petición."""
+        copia = copy(self)
+        copia.list_editable = self._sin_costos(request, self.list_editable)
+        return super(SinCostosMixin, copia)
+
+    def get_changelist_instance(self, request):
+        return self._para(request).get_changelist_instance(request)
+
+    def get_changelist_formset(self, request, **kwargs):
+        return self._para(request).get_changelist_formset(request, **kwargs)
+
+    def get_fieldsets(self, request, obj=None):
+        return [(titulo, {**opc, 'fields': tuple(self._sin_costos(request, opc['fields']))})
+                for titulo, opc in super().get_fieldsets(request, obj)]
+
+
 @admin.register(CostosBarra)
 class CostosBarraAdmin(admin.ModelAdmin):
-    """Una sola fila, oculta del menú: se abre con el botón «Costos» de la lista «Barra».
-    El grupo Encargado la consulta; solo Dirección la cambia (`crear_grupos_permisos.EXCEPCIONES`)."""
+    """Una sola fila, oculta del menú: se abre con el botón «Costos» de la lista «Barra». Solo Dirección."""
     fieldsets = (
         ('Costos de la barra', {
             'description': 'Con esto se calcula el precio de la barra cuando la cotización no tiene elegido un insumo. '
@@ -187,7 +214,8 @@ class ProveedorAdmin(admin.ModelAdmin):
 # INSUMOS
 # ==========================================
 @admin.register(Insumo)
-class InsumoAdmin(admin.ModelAdmin):
+class InsumoAdmin(SinCostosMixin, admin.ModelAdmin):
+    solo_direccion = ('costo_unitario',)
     list_display = ('nombre', 'presentacion', 'categoria', 'proveedor', 'costo_unitario', 'factor_rendimiento', 'cantidad_stock', 'badge_stock')
     list_editable = ('costo_unitario', 'factor_rendimiento', 'categoria')
     list_filter = ('categoria', 'proveedor')
@@ -196,7 +224,7 @@ class InsumoAdmin(admin.ModelAdmin):
     list_per_page = 20
     fieldsets = (
         (None, {'fields': ('nombre', 'presentacion', 'categoria', 'unidad_medida')}),
-        ('Costos y Stock', {'fields': ('costo_unitario', 'factor_rendimiento', 'cantidad_stock', 'stock_minimo')}),
+        ('Rendimiento y stock', {'fields': ('costo_unitario', 'factor_rendimiento', 'cantidad_stock', 'stock_minimo')}),
         ('Proveedor', {'fields': ('proveedor',)}),
         ('Opciones', {'fields': ('crear_como_subproducto',), 'classes': ('collapse',)}),
     )
@@ -266,7 +294,8 @@ class MovimientoInventarioAdmin(admin.ModelAdmin):
 # PLANTILLA DE BARRA
 # ==========================================
 @admin.register(PlantillaBarra)
-class PlantillaBarraAdmin(admin.ModelAdmin):
+class PlantillaBarraAdmin(SinCostosMixin, admin.ModelAdmin):
+    solo_direccion = ('costo_insumo',)
     list_display = ('categoria_display', 'grupo_display', 'insumo_nombre', 'insumo_presentacion', 'proveedor_insumo', 'costo_insumo', 'proporcion', 'activo')
     list_editable = ('proporcion', 'activo')
     list_filter = (('grupo', con_titulo('Grupo')), 'activo')
@@ -307,7 +336,8 @@ class RecetaInline(admin.TabularInline):
     verbose_name = "Ingrediente"
 
 @admin.register(SubProducto)
-class SubProductoAdmin(admin.ModelAdmin):
+class SubProductoAdmin(SinCostosMixin, admin.ModelAdmin):
+    solo_direccion = ('costo_display',)
     list_display = ('nombre', 'costo_display')
     inlines = [RecetaInline]
     search_fields = ('nombre',)
@@ -474,10 +504,9 @@ class ProductoAdmin(admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         conjuntos = super().get_fieldsets(request, obj)
-        if not request.user.is_superuser:
-            conjuntos = [c for c in conjuntos if 'costo_unidad' not in c[1]['fields']]
-        if not es_vendedor(request.user):
+        if request.user.is_superuser:
             return conjuntos
+        conjuntos = [c for c in conjuntos if 'costo_unidad' not in c[1]['fields']]
         return [(titulo, {**opc, 'fields': tuple(c for c in opc['fields'] if c != 'margen_ganancia')})
                 for titulo, opc in conjuntos]
 
@@ -991,7 +1020,7 @@ class CotizacionAdmin(admin.ModelAdmin):
                        'identificacion_revisada_por', 'identificacion_revisada_en', 'privacidad_cliente', 'enviar_email_btn'),
         }),
     )
-    readonly_fields = ('subtotal', 'iva', 'retencion_isr', 'retencion_iva', 'precio_final', 'enviar_email_btn', 'resumen_barra_html', 'cancelada_por', 'fecha_cancelacion', 'identificacion_revisada_por', 'identificacion_revisada_en', 'atendido_por', 'privacidad_cliente', 'comision_ventas', 'seguimiento_venta', 'pedidos_venta', 'pedidos_costos', 'utilidad_venta')
+    readonly_fields = ('subtotal', 'iva', 'retencion_isr', 'retencion_iva', 'precio_final', 'enviar_email_btn', 'resumen_barra_html', 'consumo_barra', 'cancelada_por', 'fecha_cancelacion', 'identificacion_revisada_por', 'identificacion_revisada_en', 'atendido_por', 'privacidad_cliente', 'comision_ventas', 'seguimiento_venta', 'pedidos_venta', 'pedidos_costos', 'utilidad_venta')
 
     # Costos y márgenes que el grupo Ventas no ve (Issue #505), y las casillas que cambian el precio.
     SECCIONES_DE_COSTO = ('Insumos Base (Costos)', 'Barra por casillas')
@@ -1013,9 +1042,14 @@ class CotizacionAdmin(admin.ModelAdmin):
                     conjuntos.append(('Proveedores', {'fields': ('pedidos_venta',)}))
         if request.user.is_superuser and obj is not None and obj.vendedor_id:
             conjuntos = [*conjuntos, ('Comisión de ventas', {'fields': ('comision_ventas',)})]
-        if not es_vendedor(request.user):
+        if request.user.is_superuser:
             return conjuntos
-        return [(titulo, opc) for titulo, opc in conjuntos if titulo not in self.SECCIONES_DE_COSTO]
+        if es_vendedor(request.user):
+            return [(titulo, opc) for titulo, opc in conjuntos if titulo not in self.SECCIONES_DE_COSTO]
+        # El encargado ve qué lleva la barra (cantidades), no su costo ni la utilidad.
+        cambio = {'factor_utilidad_barra': (), 'resumen_barra_html': ('consumo_barra',)}
+        return [(titulo, {**opc, 'fields': tuple(f for c in opc['fields'] for f in cambio.get(c, (c,)))})
+                for titulo, opc in conjuntos]
 
     def get_readonly_fields(self, request, obj=None):
         # El descuento es un cambio de precio: solo Dirección.
@@ -1187,12 +1221,19 @@ class CotizacionAdmin(admin.ModelAdmin):
     enviar_email_btn.short_description = "Email"
 
     def resumen_barra_html(self, obj):
+        return self._resumen_barra(obj, con_costos=True)
+    resumen_barra_html.short_description = "Reporte Ejecutivo"
+
+    @admin.display(description='Consumo de la barra')
+    def consumo_barra(self, obj):
+        return self._resumen_barra(obj, con_costos=False)
+
+    def _resumen_barra(self, obj, con_costos):
         calc = CalculadoraBarraService(obj)
         datos = calc.calcular()
         if not datos:
             return mark_safe('<p class="qkt-vacio">Seleccione servicios y guarde para calcular.</p>')
-        return mark_safe(render_to_string('admin/comercial/resumen_barra_partial.html', {'datos': datos}))  # noqa: S308 -- revisado: solo interpola choices/numeros/HTML fijo, sin texto libre de usuario
-    resumen_barra_html.short_description = "Reporte Ejecutivo"
+        return mark_safe(render_to_string('admin/comercial/resumen_barra_partial.html', {'datos': datos, 'con_costos': con_costos}))  # noqa: S308 -- revisado: solo interpola choices/numeros/HTML fijo, sin texto libre de usuario
 
     # --- SAVE MODEL CON VALIDACIONES ---
     def save_model(self, request, obj, form, change):

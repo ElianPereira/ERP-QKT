@@ -7,7 +7,7 @@ correrlo varias veces no duplica nada. No es destructivo, se corre igual en
 dev y en producción como parte del despliegue.
 
 Encargado = quien opera la Quinta; Ventas = la vendedora; Contabilidad = el contador;
-Staff = empleados y recibos de nómina. Se llamaban Ventas, Vendedor, Contabilidad y
+Staff = los empleados, que solo ven sus propios recibos. Se llamaban Ventas, Vendedor, Contabilidad y
 Nómina hasta el 30/12/2026 (los renombró `comercial.0153`, con sus usuarios).
 
 Dirección no es un grupo Django: sigue siendo `is_superuser`, ya el patrón
@@ -33,11 +33,12 @@ VERBOS_ESTANDAR = ('view', 'add', 'change', 'delete')
 GRUPOS_APPS = {
     'Encargado': ['comercial', 'comunicacion', 'operaciones'],
     'Contabilidad': ['contabilidad', 'facturacion'],
-    'Staff': ['nomina'],
 }
 # Consulta de otra área que un grupo necesita para su trabajo, además de sus apps completas.
 CONSULTA_ADICIONAL = {
+    'Encargado': {('reportes', 'reportegenerado'): ('=generar_reportes',)},
     'Contabilidad': {
+        ('reportes', 'reportegenerado'): ('=generar_reportes',),
         # Compras (con sus renglones) y el reporte «Gastos por categoría».
         ('comercial', 'compra'): ('view',),
         ('comercial', 'gasto'): ('view',),
@@ -47,15 +48,17 @@ CONSULTA_ADICIONAL = {
 }
 
 # Excepciones dentro de un área: (app_label, modelo) -> verbos permitidos,
-# en vez de los 4 estándar. CostosBarra: Encargado consulta
-# los costos de la barra, pero cambiarlos queda reservado a superusuario.
+# en vez de los 4 estándar.
 EXCEPCIONES = {
-    ('comercial', 'costosbarra'): ('view',),
-    # Personal eventual: nada se borra, se cancela.
-    ('nomina', 'turnoevento'): ('view', 'add', 'change'),
-    ('nomina', 'dispersioneventual'): ('view',),
-    ('nomina', 'cuotaeventual'): ('view',),
-    ('nomina', 'valoreseventuales'): ('view',),
+    # Costos y gastos del negocio: el Encargado ve el precio, lo pagado y el saldo de cada venta, nada más.
+    ('comercial', 'costosbarra'): (),
+    ('comercial', 'compra'): (),
+    ('comercial', 'gasto'): (),
+    # Un insumo nuevo exige capturar su costo: lo da de alta Dirección.
+    ('comercial', 'insumo'): ('view', 'change'),
+    # Avisos a Dirección (márgenes, metas) y preguntas al contador.
+    ('comunicacion', 'hallazgo'): (),
+    ('comunicacion', 'consultacfdi'): (),
     # La firma de un contrato es evidencia: nadie la edita ni la borra.
     ('comercial', 'firmacontrato'): ('view',),
     # Los movimientos del depósito son evidencia contable: se crean desde
@@ -97,6 +100,8 @@ GRUPOS_EXPLICITOS = {
         ('comunicacion', 'horariovisita'): ('view',),
         ('ventas', 'comisioncontratacion'): ('=ver_mis_comisiones',),
     },
+    # Staff: ningún permiso de modelo, solo su pantalla «Mis recibos» (nomina/views_recibos.py).
+    'Staff': {('nomina', 'recibonomina'): ('=ver_mis_recibos',)},
 }
 
 
