@@ -19,7 +19,7 @@
                 <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}<input type="hidden" name="cuota" value="{{ f.c.pk }}">
                     <div class="qkt-rejilla">{% for campo in f.form %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div>
-                    <button type="submit" class="qkt-btn qkt-btn--primario">Registrar pago</button>
+                    <button type="submit" class="qkt-btn qkt-btn--primario">Registrar pago</button> {% include "admin/nomina/eventuales/_ayuda.html" with de="Registrar pago" texto="El ERP no paga la línea: aquí solo anotas que ya la pagaste, y se genera la póliza en contabilidad. Si estás probando, no lo toques." only %}
                 </form>
             </details>
         </div>

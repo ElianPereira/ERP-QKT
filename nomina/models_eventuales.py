@@ -167,6 +167,10 @@ class TurnoEvento(Auditoria):
         return self.salario + self.descanso + self.prima_dominical + self.extra + self.prestaciones
 
     @property
+    def seguridad_social(self):
+        return self.imss + self.rcv_infonavit
+
+    @property
     def cuotas(self):
         return self.imss + self.rcv_infonavit + self.impuesto_estatal
 

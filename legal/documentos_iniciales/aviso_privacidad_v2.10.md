@@ -1,6 +1,6 @@
 # AVISO DE PRIVACIDAD INTEGRAL
 
-**Versión 2.10 — Vigente a partir del [CONFIRMAR: fecha de vigencia]**
+**Versión 2.10 — Vigente a partir del 30 de diciembre de 2026**
 *Sustituye a la versión 2.9 del 29 de diciembre de 2026.*
 
 ---
@@ -58,7 +58,7 @@ Número telefónico, nombre de perfil de WhatsApp, contenido de los mensajes de 
 **j) Datos de navegación y de atribución publicitaria** *(solo si lo consiente, o si llega desde un anuncio)*
 Identificadores de navegador de la herramienta de medición de Meta (por ejemplo, las cookies `_fbp` y `_fbc`), el identificador del clic en un anuncio de Meta (incluido el de los anuncios que abren una conversación de WhatsApp), el identificador del clic en un anuncio de Google (por ejemplo, `gclid`), la dirección IP y el agente de usuario del navegador al enviar una solicitud de cotización. Con esos identificadores y, en su caso, su teléfono y correo electrónico **cifrados de forma irreversible (hash)**, medimos qué anuncios generan solicitudes y ventas.
 
-> **No solicitamos datos personales sensibles**, como los que revelen origen racial o étnico, estado de salud, información genética o biométrica, creencias religiosas o filosóficas, afiliación sindical, opiniones políticas o preferencia sexual. Le pedimos no incluirlos en sus mensajes, notas de voz ni solicitudes. Si los recibimos de forma espontánea, no los usaremos para otros fines, y puede pedirnos que los eliminemos por los medios del apartado 6. Si su evento requiere que los tomemos en cuenta (por ejemplo, una alergia o una necesidad de accesibilidad), lo atenderá una persona de nuestro equipo, que le pedirá antes su consentimiento expreso y por escrito.
+> **No solicitamos datos personales sensibles**, como los que revelen origen racial o étnico, estado de salud, información genética o biométrica, creencias religiosas o filosóficas, afiliación sindical, opiniones políticas o preferencia sexual. Le pedimos no incluirlos en sus mensajes, notas de voz ni solicitudes. Si los recibimos de forma espontánea, no los usaremos para otros fines, y puede pedirnos que los eliminemos por los medios del apartado 6. Si su evento requiere que los tomemos en cuenta (por ejemplo, una alergia o una necesidad de accesibilidad), lo atenderá una persona de nuestro equipo.
 >
 > **No recabamos ni almacenamos los datos completos de su tarjeta bancaria.** Los datos de su tarjeta se capturan en un formulario cifrado y son transmitidos directamente al procesador de pagos mediante tecnología de tokenización, sin ser almacenados en nuestros servidores.
 >
@@ -200,7 +200,7 @@ Conservamos sus datos personales durante la vigencia de la relación contractual
 | Prospectos que consultaron o cotizaron y no contrataron (nombre, teléfono, identificador de clic en el anuncio) | **1 año** desde su última interacción; después se eliminan los datos que lo identifican y solo se conserva información estadística de la campaña |
 | Eventos de conversión pendientes de envío a Meta o a Google (identificadores de anuncio, dirección IP y agente de usuario) | La dirección IP y el agente de usuario se eliminan al enviarse el evento o al agotarse los reintentos |
 
-Concluidos dichos plazos, los datos son bloqueados y posteriormente suprimidos conforme a la normativa vigente.
+Concluidos dichos plazos, las conversaciones por WhatsApp se eliminan y los demás datos son bloqueados y posteriormente suprimidos conforme a la normativa vigente.
 
 ---
 

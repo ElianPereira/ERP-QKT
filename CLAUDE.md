@@ -301,12 +301,16 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
-- 2026-12-30 — **Aviso v2.10 y Simplificado v2.3 en borrador; Kooxi avisa que convierte los audios y no anota datos de salud** (Issue #607; sin migración).
-  Los dos borradores llevan `[CONFIRMAR: fecha de vigencia]` y `DOCUMENTOS` del seed sigue en v2.9/v2.2: **no se publican** hasta la autorización del propietario.
-  Decisiones suyas: basta el consentimiento tácito aunque el primer mensaje sea un audio, el saldo se da solo con el número y los términos de los proveedores de IA
-  bastan como contrato de encargado. Decisión delegada: chats 5 años (ahí no se contrata) y contratos firmados 10 (Código de Comercio). `AVISO_INICIAL` cambió para
-  que quien ya platicaba con Kooxi reciba, una vez y antes de que se escuche su audio, que se convierte a texto. No prometer en el Aviso que los datos sensibles
-  se borran solos de la transcripción: no se hace.
+- 2026-12-30 — **Aviso v2.10 y Simplificado v2.3; Kooxi avisa que convierte los audios y no anota datos de salud** (Issue #607; `legal/` tocado y publicado con
+  aprobación explícita del propietario, sin visto bueno del abogado; sin migración). Decisiones suyas: basta el consentimiento tácito aunque el primer mensaje sea
+  un audio, el saldo se da solo con el número, los términos de los proveedores de IA bastan como contrato de encargado, y **no** se agrega bloqueo previo al
+  borrado de chats ni formato de consentimiento para alergias o accesibilidad (el Aviso no los promete). Decisión delegada: chats 5 años (ahí no se contrata) y
+  contratos firmados 10 (Código de Comercio). `AVISO_INICIAL` cambió para que quien ya platicaba con Kooxi reciba, una vez y antes de que se escuche su audio, que
+  se convierte a texto. No prometer que los datos sensibles se borran solos de la transcripción: no se hace.
+
+- 2026-12-29 — **Cuidados de Eventuales en un «?» junto a cada botón** (pedido del propietario; sin migración, sin zonas restringidas). Lo que hay que cuidar de una
+  acción va en el «?» de ese botón (`eventuales/_ayuda.html`), no en instrucciones aparte. De paso: el filtro `|add` de Django **pasa los `Decimal` a entero**
+  (el renglón del IMSS perdía los centavos en pantalla; los totales y pólizas estaban bien): una suma de dinero va en el modelo o el servicio.
 
 - 2026-12-29 — **Aviso de Privacidad v2.9 y voz de Kooxi para todos** (Issue #607; `legal/` tocado con aprobación explícita; sin migración). El Aviso dice que las
   notas de voz se convierten a texto, que no se guarda el audio ni se usa la voz para identificar a nadie, y que la respuesta hablada es generada por

@@ -21,7 +21,7 @@ roles: [VENTAS, ENCARGADO, DIRECCION]
 Cuando Dirección tiene activada esta función, Kooxi convierte a texto las notas de voz del cliente. En **Conversaciones** la verás con un micrófono y la etiqueta *Nota de voz*; lo que lees es la transcripción, el audio no se guarda.
 
 - Puede traer errores en números, fechas o nombres: **confírmalos con el cliente** antes de apartar o cobrar algo.
-- Kooxi no anota datos de salud (alergias, discapacidad). Si el cliente los menciona porque importan para su evento, te lo pasa: platícalo con él y no los captures en las notas de la cotización sin su consentimiento por escrito.
+- Kooxi no anota datos de salud (alergias, discapacidad). Si el cliente los menciona porque importan para su evento, te lo pasa: platícalo con él y no los captures en las notas de la cotización.
 - Si dice *Nota de voz sin transcribir*, Kooxi no la pudo escuchar o estaba en pausa. Pídele al cliente que te lo escriba.
 
 Dirección puede activar además que Kooxi **conteste con una nota de voz**. Solo lo hace cuando lo último que mandó el cliente fue un audio.
