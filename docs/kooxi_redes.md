@@ -23,8 +23,8 @@ contexto, nunca para dar datos de reservaciones en Messenger o Instagram.
 
 **Para reportes.** Cada chat tiene un folio (`MSG-0012`, `IG-0015`, `WA-0003`) y guarda el identificador que Meta da a esa
 persona. La misma persona en Messenger e Instagram tiene dos identificadores, hasta que siga por WhatsApp en ambos. Todo
-chat lleva cómo llegó: anuncio, historia o publicación, enlace o QR, página web, Messenger o Instagram, o directo.
-Los chats de WhatsApp anteriores salen como «Sin dato».
+chat lleva cómo llegó: anuncio, historia o publicación, enlace o QR, página web, Messenger o Instagram, u orgánico (llegó por su cuenta).
+Los chats de WhatsApp anteriores sin anuncio registrado salen como «Orgánico».
 
 Los comentarios entran por el webhook y, además, un repaso cada 10 minutos (`atender_comentarios`) recorre los anuncios
 activos o en pausa y las 25 publicaciones más recientes, hasta 7 días atrás. Los mensajes solo entran por el webhook.

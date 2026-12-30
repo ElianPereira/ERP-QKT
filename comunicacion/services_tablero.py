@@ -173,7 +173,7 @@ def _origenes(conversaciones) -> list:
     for (canal, origen), convs in grupos.items():
         conversion = _conversion(convs)
         filas.append({
-            'canal': canales[canal], 'origen': origenes.get(origen, 'Sin dato'), 'conversaciones': len(convs),
+            'canal': canales[canal], 'origen': origenes[origen], 'conversaciones': len(convs),
             'con_telefono': sum(1 for c in convs if c.telefono_verificado),
             'con_cotizacion': conversion['con_cotizacion'], 'con_pago': conversion['con_pago'],
         })

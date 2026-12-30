@@ -302,7 +302,7 @@ arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
 - 2026-12-30 — **Kooxi en Facebook e Instagram: comentarios y mensajes** (Issue #618, sin ManyChat; sin zonas restringidas; migraciones `comunicacion.0027`, una
-  tabla, y `0028`, campos de canal, enlace y origen; `marketing.0011`). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` y `ERP_KOOXI_MENSAJES_MODO`; en `PRUEBA` solo atiende (y guarda) a quien escribe
+  tabla, y `0028`, campos de canal, enlace y origen, y `0029`, datos: el origen de los chats anteriores; `marketing.0011`). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` y `ERP_KOOXI_MENSAJES_MODO`; en `PRUEBA` solo atiende (y guarda) a quien escribe
   `ERP_KOOXI_PALABRA_PRUEBA`. **No pasa a `PUBLICAR` hasta publicar el Aviso v2.11** (borrador en `docs/borradores/`). Un webhook para todo, `/api/redes/webhook/`.
   **Comentarios** (`services_comentarios.py`): además un repaso cada 10 min recorre los anuncios, así uno nuevo queda cubierto solo; siempre sale algo (sin dato, falla o tope =
   genérica). **Messenger e Instagram** (`services_redes.py`): misma bandeja, topes, guardia y pausa que WhatsApp con `ConversacionWhatsApp.canal`. Meta no da el teléfono:

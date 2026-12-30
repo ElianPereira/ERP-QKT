@@ -68,7 +68,7 @@ class Migration(migrations.Migration):
                     ("ENLACE", "Enlace o código QR"),
                     ("WEB", "Página web"),
                     ("RED", "Messenger o Instagram"),
-                    ("DIRECTO", "Directo"),
+                    ("DIRECTO", "Orgánico"),
                 ],
                 db_default="",
                 default="",

@@ -415,7 +415,8 @@ def _guardar_origen_anuncio(conv, referral) -> None:
     conv.anuncio_url = anuncio_url
     conv.anuncio_titulo = str(referral.get('headline') or '')[:300]
     conv.anuncio_clid = str(referral.get('ctwa_clid') or '')[:300]
-    conv.save(update_fields=['anuncio_id', 'anuncio_url', 'anuncio_titulo', 'anuncio_clid', 'updated_at'])
+    conv.origen = 'ANUNCIO'
+    conv.save(update_fields=['anuncio_id', 'anuncio_url', 'anuncio_titulo', 'anuncio_clid', 'origen', 'updated_at'])
 
 
 def recibir_mensaje(*, telefono, nombre, texto, wamid, referral=None, media_id='', media_mime='',

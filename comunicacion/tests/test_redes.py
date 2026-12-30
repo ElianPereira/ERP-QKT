@@ -3,10 +3,12 @@ import hashlib
 import hmac
 import json
 from datetime import timedelta
+from importlib import import_module
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -199,9 +201,10 @@ class EnlaceWhatsAppTest(Base):
             _respuesta(_texto('Va.'))])
         return parse_qs(urlparse(self.meta.enviados[-1][1].split()[-1]).query)['text'][0]
 
-    def escribe(self, texto, telefono=TEL, wamid='w1'):
+    def escribe(self, texto, telefono=TEL, wamid='w1', referral=None):
         with self.captureOnCommitCallbacks(execute=True):
-            return services_agente.recibir_mensaje(telefono=telefono, nombre='Ana', texto=texto, wamid=wamid)
+            return services_agente.recibir_mensaje(telefono=telefono, nombre='Ana', texto=texto, wamid=wamid,
+                                                   referral=referral)
 
     def red(self):
         return ConversacionWhatsApp.objects.get(canal='MESSENGER')
@@ -263,6 +266,17 @@ class EnlaceWhatsAppTest(Base):
             self.assertEqual(ConversacionWhatsApp.objects.get(contacto_id=f'9{i}').llego_por, origen)
         self.assertEqual(self.escribe('Hola, me gustaría información.').llego_por, 'WEB')
         self.assertEqual(self.escribe('Hola', telefono='529990001122', wamid='w2').llego_por, 'DIRECTO')
+        anuncio = self.escribe('Hola', telefono='529990001144', wamid='w3', referral={'source_id': '77'})
+        self.assertEqual(anuncio.origen, 'ANUNCIO')
+        # La migración llena los chats anteriores: con anuncio registrado o por su cuenta.
+        chats = ConversacionWhatsApp.objects.filter(pk=anuncio.pk)
+        llenar = import_module('comunicacion.migrations.0029_origen_de_chats_anteriores').llenar
+        for anuncio_id, origen in (('77', 'ANUNCIO'), ('', 'DIRECTO')):
+            chats.update(origen='', anuncio_id=anuncio_id)
+            llenar(apps, None)
+            self.assertEqual(chats.get().origen, origen)
+        # Un chat anterior a este dato, sin anuncio, cuenta como orgánico.
+        self.assertEqual(ConversacionWhatsApp(telefono='529990001133').llego_por, 'DIRECTO')
 
     def test_el_tablero_cuenta_a_la_persona_una_vez_con_su_cotizacion(self):
         self.escribe(self.enlace())
@@ -270,7 +284,7 @@ class EnlaceWhatsAppTest(Base):
         Cotizacion.objects.create(cliente=cliente, tipo_servicio='PASADIA', num_personas=15,
                                   fecha_evento=timezone.localdate() + timedelta(days=20))
         m = services_tablero.metricas_agente(7)
-        self.assertEqual(m['origenes'], [{'canal': 'Messenger', 'origen': 'Directo', 'conversaciones': 1,
+        self.assertEqual(m['origenes'], [{'canal': 'Messenger', 'origen': 'Orgánico', 'conversaciones': 1,
                                           'con_telefono': 1, 'con_cotizacion': 1, 'con_pago': 0}])
         self.assertEqual(m['conversion']['nuevas'], 1)
         login_superuser_con_totp(self.client, User.objects.create_superuser('dir', password='x'))

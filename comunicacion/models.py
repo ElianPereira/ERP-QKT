@@ -127,7 +127,7 @@ class ConversacionWhatsApp(models.Model):
                                     related_name='redes', verbose_name='WhatsApp verificado')
     ORIGEN_CHOICES = [
         ('ANUNCIO', 'Anuncio'), ('HISTORIA', 'Historia o publicación'), ('ENLACE', 'Enlace o código QR'),
-        ('WEB', 'Página web'), ('RED', 'Messenger o Instagram'), ('DIRECTO', 'Directo'),
+        ('WEB', 'Página web'), ('RED', 'Messenger o Instagram'), ('DIRECTO', 'Orgánico'),
     ]
     origen = models.CharField(max_length=10, choices=ORIGEN_CHOICES, blank=True, default='', db_default='',
                               verbose_name='Cómo llegó')
@@ -190,7 +190,7 @@ class ConversacionWhatsApp(models.Model):
 
     @property
     def llego_por(self) -> str:
-        return 'ANUNCIO' if self.anuncio_id or self.anuncio_url else self.origen
+        return 'ANUNCIO' if self.anuncio_id or self.anuncio_url else self.origen or 'DIRECTO'
 
     @property
     def contacto(self) -> str:
