@@ -41,7 +41,7 @@ En **Ventas → Entregas** registras el efectivo que recibes de cada vendedora y
 
 ### Dónde más se ve
 
-- **Reportes → Rentabilidad**: columna de comisión devengada por evento; **Nómina por periodo**: renglón aparte *Comisiones y pagos a ventas* y costo total de personal.
+- **Reportes → Rentabilidad**: columna de comisión devengada por evento y, por servicio (Evento y Pasadía), la utilidad antes y después de comisión; **Nómina por periodo**: renglón aparte *Comisiones y pagos a ventas* y costo total de personal.
 - **Indicadores**: la comisión devengada entra al costo variable de cada servicio, así que margen, equilibrio y plan del año ya la consideran.
 - **Marketing**: el prospecto muestra la vendedora de su cotización; los clientes registrados por la vendedora tienen su propia fuente (*Vendedor*), no se acreditan a un anuncio, y el costo de ventas aparece junto al gasto de pauta sin entrar al CAC.
 - **WhatsApp**: el lunes la vendedora recibe su resumen de la semana y tú una línea en el resumen semanal.

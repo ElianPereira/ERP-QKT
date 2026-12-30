@@ -301,6 +301,11 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-30 — **Rentabilidad por servicio** (aprobado por el propietario; sin migración, sin zonas restringidas; ninguna cifra previa cambió). El reporte
+  «Rentabilidad por evento» trae el servicio de cada venta y un bloque «Por servicio» (`por_servicio`: venta, costos, utilidad bruta, margen y comisión) en PDF y
+  Excel. Es utilidad **real del periodo**; la de Indicadores es unitaria, para planear. Los gastos operativos no se reparten entre servicios. El Estado
+  de resultados no los distingue: ambos son la unidad QUINTA.
+
 - 2026-12-30 — **Cada puesto ve solo lo suyo** (pedido del propietario; sin zonas restringidas; migraciones `nomina.0011` y `reportes.0010`, solo permisos).
   **Staff** ya no tiene permisos de modelo: solo «Mis recibos» (`nomina/views_recibos.py`; el Empleado sale de `Empleado.usuario`, nunca de un parámetro). **Encargado**:
   precio, pagado, saldo, depósitos y cartera; sin costos, Compras, utilidad, «Cobrado», reportes de ventas ni pendientes de Dirección o del contador

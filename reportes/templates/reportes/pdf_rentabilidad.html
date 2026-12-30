@@ -21,7 +21,7 @@
 <table class="doc-tabla">
   <thead>
     <tr>
-      <th class="col-folio">Folio</th>
+      <th class="col-folio">Folio / servicio</th>
       <th class="centro col-fecha">Fecha</th>
       <th>Cliente / evento</th>
       <th class="num col-monto">Venta total</th>
@@ -38,7 +38,7 @@
   <tbody>
     {% for e in eventos %}
     <tr>
-      <td class="codigo">{{ e.folio }}</td>
+      <td><span class="codigo">{{ e.folio }}</span><span class="doc-nota-linea">{{ e.servicio }}</span></td>
       <td class="centro">{{ e.fecha|date:"d/m/Y" }}</td>
       <td class="negrita">{{ e.cliente|truncatechars:30 }}<span class="doc-nota-linea">{{ e.evento|truncatechars:40 }}</span></td>
       <td class="num">{{ e.venta|moneda }}</td>
@@ -71,7 +71,45 @@
   </tbody>
 </table>
 
-<div class="doc-seccion">2. Gastos operativos</div>
+{% if por_servicio %}
+<div class="sin-cortes">
+<div class="doc-seccion">2. Por servicio</div>
+<table class="doc-tabla">
+  <thead>
+    <tr>
+      <th>Servicio</th>
+      <th class="num">Ventas</th>
+      <th class="num col-monto">Sin IVA</th>
+      <th class="num col-monto">Con factura</th>
+      <th class="num col-monto">Sin factura</th>
+      <th class="num col-monto">Personal</th>
+      <th class="num col-monto">Utilidad bruta</th>
+      <th class="num">Margen</th>
+      <th class="num col-monto">Comisión</th>
+      <th class="num col-monto">Tras comisión</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in por_servicio %}
+    <tr>
+      <td class="negrita">{{ s.servicio }}</td>
+      <td class="num">{{ s.ventas }}</td>
+      <td class="num">{{ s.base|moneda }}</td>
+      <td class="num">{{ s.gasto_fiscal|moneda }}</td>
+      <td class="num">{{ s.gasto_nofiscal|moneda }}</td>
+      <td class="num">{{ s.personal|moneda }}</td>
+      <td class="num negrita texto-{{ s.utilidad|tono_signo }}">{{ s.utilidad|moneda }}</td>
+      <td class="num">{% if s.margen is None %}—{% else %}{{ s.margen }} %{% endif %}</td>
+      <td class="num">{{ s.comision|moneda }}</td>
+      <td class="num">{{ s.utilidad_tras_comision|moneda }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<div class="doc-seccion">{% if por_servicio %}3{% else %}2{% endif %}. Gastos operativos</div>
 <div class="doc-columnas">
   <div class="doc-datos">
     <table class="doc-tabla">
@@ -130,4 +168,4 @@
 </div>
 {% endblock %}
 
-{% block notas %}Solo las compras con UUID (CFDI) acreditan IVA y se consideran deducibles. Es una estimación de gestión: la cifra fiscal la determina el contador.{% endblock %}
+{% block notas %}La utilidad por evento y por servicio no descuenta los gastos operativos: una compra sin ligar a su venta no baja su utilidad. Solo las compras con UUID (CFDI) acreditan IVA y se consideran deducibles. Es una estimación de gestión: la cifra fiscal la determina el contador.{% endblock %}

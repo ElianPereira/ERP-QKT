@@ -173,7 +173,28 @@ class RentabilidadEventosService:
 
     Sin filtro de estado cuenta solo ventas reales (confirmadas, ejecutadas y
     cerradas): un borrador o una cancelada no es venta.
+
+    `por_servicio` suma los mismos eventos por tipo de servicio. Los gastos operativos no
+    se reparten: su utilidad es bruta, igual que la de cada evento.
     """
+
+    @staticmethod
+    def _por_servicio(eventos: List[Dict], servicios: Dict) -> List[Dict]:
+        filas = []
+        for servicio in servicios.values():
+            propios = [e for e in eventos if e['servicio'] == servicio]
+            if not propios:
+                continue
+            fila = {clave: sum((e[clave] for e in propios), Decimal('0.00')) for clave in (
+                'base', 'gasto_fiscal', 'gasto_nofiscal', 'personal', 'utilidad', 'comision')}
+            fila.update(
+                servicio=servicio, ventas=len(propios),
+                utilidad_tras_comision=fila['utilidad'] - fila['comision'],
+                # Sin venta (cortesías) no hay margen que calcular.
+                margen=(fila['utilidad'] / fila['base'] * 100).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)
+                if fila['base'] > 0 else None)
+            filas.append(fila)
+        return filas
 
     @classmethod
     def generar(cls, fecha_inicio: date, fecha_fin: date, estado: str = None) -> Dict:
@@ -210,6 +231,7 @@ class RentabilidadEventosService:
             fila = {
                 'folio': f"COT-{cot.id:03d}", 'fecha': cot.fecha_evento,
                 'cliente': cot.cliente.nombre, 'evento': cot.nombre_evento,
+                'servicio': cot.get_tipo_servicio_display(),
                 'venta': cot.precio_final, 'iva': cot.iva, 'base': base,
                 'gasto_fiscal': fiscal, 'iva_acreditable': iva_acr, 'gasto_nofiscal': nofiscal,
                 'personal': personal, 'utilidad': base - fiscal - nofiscal - personal, 'comision': comisiones.get(cot.pk, cero),
@@ -246,6 +268,7 @@ class RentabilidadEventosService:
             'fecha_inicio': fecha_inicio, 'fecha_fin': fecha_fin,
             'estado_filtro_etiqueta': dict(Cotizacion.ESTADOS).get(estado) if estado else 'Ventas reales',
             'eventos': eventos, 'totales': t,
+            'por_servicio': cls._por_servicio(eventos, dict(Cotizacion.TIPO_SERVICIO_CHOICES)),
             'operativos_fiscales': sorted(fiscales.values(), key=lambda f: f['nombre']),
             'operativos_nofiscales': sorted(nofiscales.values(), key=lambda f: f['nombre']),
             'op_fiscal': op_fiscal, 'op_iva': op_iva, 'op_nofiscal': op_nofiscal,

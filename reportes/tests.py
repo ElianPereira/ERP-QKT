@@ -19,7 +19,7 @@ gastos 2,000.00 → utilidad antes de impuestos 5,050.00. Activo 106,650.00
 100,000.00 + resultado 5,050.00.
 """
 import io
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pdfplumber
@@ -346,6 +346,43 @@ class RentabilidadYPagosTest(TestCase):
         self.assertNotIn('Borrador sin pagar', texto)
         self.assertIn('Utilidad neta $8,500.00', texto)
         self.assertIn('IVA por pagar $1,440.00', texto)
+
+    def test_rentabilidad_por_servicio(self):
+        """Evento 10,000 − 1,000 = 9,000 (90 %); pasadía 2,000 sin gasto (100 %). Suman el total."""
+        import openpyxl
+
+        from comercial.models import Cotizacion, ItemCotizacion
+        from reportes.services.comercial import RentabilidadEventosService
+
+        pasadia = Cotizacion.objects.create(
+            cliente=self.cot.cliente, nombre_evento='Alberca', tipo_servicio='PASADIA',
+            fecha_evento=self.cot.fecha_evento + timedelta(days=1), incluye_refrescos=False)
+        ItemCotizacion.objects.create(cotizacion=pasadia, descripcion='Pasadía', cantidad=1,
+                                      precio_unitario=D('2000.00'))
+        Cotizacion.objects.filter(pk=pasadia.pk).update(estado='CONFIRMADA')
+
+        p = self._periodo()
+        datos = RentabilidadEventosService.generar(
+            date.fromisoformat(p['fecha_inicio']), date.fromisoformat(p['fecha_fin']))
+        filas = datos['por_servicio']
+        self.assertEqual(
+            [(f['servicio'], f['ventas'], f['base'], f['utilidad'], f['margen']) for f in filas],
+            [('Evento', 1, D('10000.00'), D('9000.00'), D('90.0')),
+             ('Pasadía', 1, D('2000.00'), D('2000.00'), D('100.0'))])
+        self.assertEqual(sum(f['utilidad'] for f in filas), datos['totales']['utilidad'])
+
+        self.assertIn('2. Por servicio', self._texto_pdf('rentabilidad', **p))
+        respuesta = self.client.get(reverse('reportes:rentabilidad'), {**p, 'formato': 'excel'})
+        libro = openpyxl.load_workbook(io.BytesIO(respuesta.content))
+        self.assertEqual([c.value for c in libro['Eventos']['C']], ['Servicio', 'Evento', 'Pasadía'])
+        self.assertEqual([c.value for c in libro['Por servicio']['H']], ['Margen %', 90, 100])
+
+    def test_rentabilidad_servicio_sin_venta_no_tiene_margen(self):
+        from reportes.services.comercial import RentabilidadEventosService
+
+        evento = dict.fromkeys(('base', 'gasto_fiscal', 'gasto_nofiscal', 'personal', 'utilidad', 'comision'), D('0'))
+        filas = RentabilidadEventosService._por_servicio([{**evento, 'servicio': 'Evento'}], {'EVENTO': 'Evento'})
+        self.assertIsNone(filas[0]['margen'])
 
     def test_pagos_restan_reembolsos(self):
         texto = self._texto_pdf('pagos', **self._periodo())
