@@ -496,6 +496,11 @@ ERP_KOOXI_MODELO_JUEZ = env('ERP_KOOXI_MODELO_JUEZ', default='claude-haiku-4-5')
 # Cuánto se calla el agente en una conversación después de que el propietario
 # contesta desde la app de WhatsApp Business (coexistencia).
 ERP_KOOXI_PAUSA_HUMANO_HORAS = env('ERP_KOOXI_PAUSA_HUMANO_HORAS', default=12, cast=int)
+# Segundos sin mensajes nuevos antes de contestar (0 = contesta de inmediato) y tope desde el primero.
+ERP_KOOXI_ESPERA_SEGUNDOS = env('ERP_KOOXI_ESPERA_SEGUNDOS', default=6, cast=int)
+ERP_KOOXI_ESPERA_MAXIMA_SEGUNDOS = env('ERP_KOOXI_ESPERA_MAXIMA_SEGUNDOS', default=15, cast=int)
+if SEGUNDO_PLANO_SINCRONO:  # en las pruebas nadie espera
+    ERP_KOOXI_ESPERA_SEGUNDOS = 0
 # Topes contra abuso y gasto (respuestas del modelo por día, hora de Yucatán).
 # Al pasar el de un número, esa conversación pasa a una persona; al pasar el
 # global, el agente deja de usar IA hasta el día siguiente y avisa al equipo.
