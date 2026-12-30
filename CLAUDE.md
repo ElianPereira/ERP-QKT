@@ -301,6 +301,10 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
+- 2026-12-29 — **Cuidados de Eventuales en un «?» junto a cada botón** (pedido del propietario; sin migración, sin zonas restringidas). Lo que hay que cuidar de una
+  acción va en el «?» de ese botón (`eventuales/_ayuda.html`), no en instrucciones aparte. De paso: el filtro `|add` de Django **pasa los `Decimal` a entero**
+  (el renglón del IMSS perdía los centavos en pantalla; los totales y pólizas estaban bien): una suma de dinero va en el modelo o el servicio.
+
 - 2026-12-29 — **Aviso de Privacidad v2.9 y voz de Kooxi para todos** (Issue #607; `legal/` tocado con aprobación explícita; sin migración). El Aviso dice que las
   notas de voz se convierten a texto, que no se guarda el audio ni se usa la voz para identificar a nadie, y que la respuesta hablada es generada por
   computadora. Publicado por decisión del propietario; las 6 preguntas al abogado del Issue siguen sin respuesta registrada. El apartado 3.3 se

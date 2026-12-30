@@ -13,7 +13,7 @@
     {% if tarjetas %}
     <div class="qkt-kpis">
         <div class="qkt-kpi"><div class="qkt-kpi__label">Reciben las personas</div><div class="qkt-kpi__valor">${{ recibe|floatformat:"2g" }}</div></div>
-        <div class="qkt-kpi"><div class="qkt-kpi__label">IMSS e impuestos</div><div class="qkt-kpi__valor">${{ cuotas|floatformat:"2g" }}</div><div class="qkt-kpi__sub">Estimado</div></div>
+        <div class="qkt-kpi"><div class="qkt-kpi__label">IMSS e impuestos {% include "admin/nomina/eventuales/_ayuda.html" with de="IMSS e impuestos" texto="Es un estimado para apartar el dinero. Lo que se paga es lo que diga la línea que te mande el contador." only %}</div><div class="qkt-kpi__valor">${{ cuotas|floatformat:"2g" }}</div><div class="qkt-kpi__sub">Estimado</div></div>
         <div class="qkt-kpi qkt-kpi--info"><div class="qkt-kpi__label">Te cuesta en total</div><div class="qkt-kpi__valor">${{ costo|floatformat:"2g" }}</div><div class="qkt-kpi__sub">Ya se descuenta de lo que te deja esta venta</div></div>
     </div>
     {% endif %}
@@ -51,12 +51,12 @@
                 {% elif f.paso.clave == 'asistencia' %}Escribe a qué hora llegó y a qué hora salió de verdad. Con eso se calcula su pago.
                 {% elif f.paso.clave == 'baja' %}Pide la baja con la fecha de su último día y guarda aquí el acuse. Si no se presenta, el IMSS sigue cobrando.
                 {% else %}Pide al contador que lo timbre y guárdalo aquí. Mándale una copia a la persona.{% endif %}</p>
-                {% if f.paso.clave == 'contrato' %}<div class="qkt-botonera qkt-botonera--arriba"><a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:documento' t.pk 'contrato' %}" target="_blank" rel="noopener"><i class="fas fa-print" aria-hidden="true"></i> Abrir contrato</a></div>
-                {% elif f.paso.clave != 'asistencia' %}<form method="post" action="{% if f.paso.clave == 'alta' %}{% url 'eventuales:accion' t.pk 'enviar-alta' %}{% elif f.paso.clave == 'baja' %}{% url 'eventuales:accion' t.pk 'enviar-baja' %}{% else %}{% url 'eventuales:accion' t.pk 'enviar-cfdi' %}{% endif %}" class="qkt-botonera qkt-botonera--arriba">{% csrf_token %}<button type="submit" class="qkt-btn qkt-btn--secundario" data-qkt-confirmar="Se mandará un correo al contador con los datos de las personas de esta venta que tienen pendiente este trámite. ¿Enviar?"><i class="fas fa-envelope" aria-hidden="true"></i> Enviar datos al contador</button></form>{% endif %}
+                {% if f.paso.clave == 'contrato' %}<div class="qkt-botonera qkt-botonera--arriba"><a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:documento' t.pk 'contrato' %}" target="_blank" rel="noopener"><i class="fas fa-print" aria-hidden="true"></i> Abrir contrato</a> {% include "admin/nomina/eventuales/_ayuda.html" with de="Abrir contrato" texto="Mientras el abogado no valide el texto, sale con la marca BORRADOR. No lo uses para firmar hasta que esa marca desaparezca." only %}</div>
+                {% elif f.paso.clave != 'asistencia' %}<form method="post" action="{% if f.paso.clave == 'alta' %}{% url 'eventuales:accion' t.pk 'enviar-alta' %}{% elif f.paso.clave == 'baja' %}{% url 'eventuales:accion' t.pk 'enviar-baja' %}{% else %}{% url 'eventuales:accion' t.pk 'enviar-cfdi' %}{% endif %}" class="qkt-botonera qkt-botonera--arriba">{% csrf_token %}<button type="submit" class="qkt-btn qkt-btn--secundario" data-qkt-confirmar="Se mandará un correo al contador con los datos de las personas de esta venta que tienen pendiente este trámite. ¿Enviar?"><i class="fas fa-envelope" aria-hidden="true"></i> Enviar datos al contador</button> {% include "admin/nomina/eventuales/_ayuda.html" with de="Enviar datos al contador" texto="Le llega un correo de verdad, con los datos de todas las personas de esta venta que tienen pendiente este trámite. Si solo estás probando, no lo toques." only %}</form>{% endif %}
                 <form method="post" enctype="multipart/form-data" action="{% url 'eventuales:accion' t.pk f.paso.clave %}">
                     {% csrf_token %}
                     <div class="qkt-rejilla">{% for campo in f.form %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div>
-                    <button type="submit" class="qkt-btn qkt-btn--primario">{% if f.paso.clave == 'alta' %}Registrar alta{% elif f.paso.clave == 'contrato' %}Registrar contrato firmado{% elif f.paso.clave == 'asistencia' %}Sí trabajó{% elif f.paso.clave == 'baja' %}Registrar baja{% else %}Registrar CFDI{% endif %}</button>
+                    <button type="submit" class="qkt-btn qkt-btn--primario">{% if f.paso.clave == 'alta' %}Registrar alta{% elif f.paso.clave == 'contrato' %}Registrar contrato firmado{% elif f.paso.clave == 'asistencia' %}Sí trabajó{% elif f.paso.clave == 'baja' %}Registrar baja{% else %}Registrar CFDI{% endif %}</button>{% if f.paso.clave == 'alta' %} {% include "admin/nomina/eventuales/_ayuda.html" with de="Registrar alta" texto="Hazlo solo con el acuse del IMSS en la mano. Después ya no se puede quitar a la persona de esta venta, solo marcar que no asistió. Si estás probando, no lo toques." only %}{% endif %}
                 </form>
                 {% endif %}
             </details>
@@ -73,7 +73,7 @@
                     <tr><td>Aguinaldo y vacaciones, su parte</td><td class="qkt-der">${{ t.prestaciones|floatformat:"2g" }}</td></tr>
                     {% if t.isr %}<tr><td>ISR retenido</td><td class="qkt-der">-${{ t.isr|floatformat:"2g" }}</td></tr>{% endif %}
                     <tr class="qkt-tabla__total"><td><strong>Recibe</strong></td><td class="qkt-der"><strong>${{ t.neto|floatformat:"2g" }}</strong></td></tr>
-                    <tr><td>IMSS, retiro e Infonavit<div class="qkt-sub">Estimado, {{ t.dias_imss }} día{{ t.dias_imss|pluralize }}{% if t.dias_imss > 1 %} porque pasa de medianoche{% endif %}, con salario base ${{ t.salario_base|floatformat:"2g" }}</div></td><td class="qkt-der">${{ t.imss|add:t.rcv_infonavit|floatformat:"2g" }}</td></tr>
+                    <tr><td>IMSS, retiro e Infonavit<div class="qkt-sub">Estimado, {{ t.dias_imss }} día{{ t.dias_imss|pluralize }}{% if t.dias_imss > 1 %} porque pasa de medianoche{% endif %}, con salario base ${{ t.salario_base|floatformat:"2g" }}</div></td><td class="qkt-der">${{ t.seguridad_social|floatformat:"2g" }}</td></tr>
                     <tr><td>Impuesto estatal sobre nómina</td><td class="qkt-der">${{ t.impuesto_estatal|floatformat:"2g" }}</td></tr>
                     <tr class="qkt-tabla__total"><td><strong>Te cuesta</strong></td><td class="qkt-der"><strong>${{ t.costo|floatformat:"2g" }}</strong></td></tr>
                 </tbody></table>
@@ -97,7 +97,7 @@
                 </form>
                 <div class="qkt-botonera">
                     {% if x.empezo %}<form method="post" action="{% url 'eventuales:accion' t.pk 'falta' %}">{% csrf_token %}<button type="submit" class="qkt-btn qkt-btn--peligro" data-qkt-confirmar="Quedará como «No asistió» y no se le pagará. ¿Continuar?">No asistió</button></form>{% endif %}
-                    {% if not t.alta_presentada %}<form method="post" action="{% url 'eventuales:accion' t.pk 'cancelar' %}">{% csrf_token %}<button type="submit" class="qkt-btn qkt-btn--peligro" data-qkt-confirmar="Se quitará a {{ t.empleado.nombre }} de este servicio. ¿Continuar?">Quitar</button></form>{% endif %}
+                    {% if not t.alta_presentada %}<form method="post" action="{% url 'eventuales:accion' t.pk 'cancelar' %}">{% csrf_token %}<button type="submit" class="qkt-btn qkt-btn--peligro" data-qkt-confirmar="Se quitará a {{ t.empleado.nombre }} de este servicio. ¿Continuar?">Quitar</button> {% include "admin/nomina/eventuales/_ayuda.html" with de="Quitar" texto="Sale de esta venta y su costo deja de descontarse. Solo se puede antes de registrar su alta en el IMSS." only %}</form>{% endif %}
                 </div>
             </details>
             {% endif %}
@@ -115,7 +115,7 @@
                 {% if form.non_field_errors %}<div class="qkt-aviso qkt-aviso--error">{{ form.non_field_errors }}</div>{% endif %}
                 <div class="qkt-rejilla">{% for campo in form %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div>
                 <div class="qkt-botonera">
-                    <button type="submit" class="qkt-btn qkt-btn--primario">Agregar</button>
+                    <button type="submit" class="qkt-btn qkt-btn--primario">Agregar</button> {% include "admin/nomina/eventuales/_ayuda.html" with de="Agregar" texto="Desde este momento su costo se descuenta de esta venta y el ERP te recuerda sus pasos. Si es una prueba, quítala después en «Cambiar horario o pago, o quitar a la persona»." only %}
                     <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:persona_nueva' %}?evento={{ cot.pk }}">No está en la lista</a>
                 </div>
             </form>

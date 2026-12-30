@@ -430,6 +430,25 @@ class PantallasTest(BaseEventuales):
         for nombre in ('inicio', 'pagos', 'cuotas', 'persona_nueva'):
             self.assertEqual(self.client.get(reverse(f'eventuales:{nombre}')).status_code, 200)
 
+    def test_los_cuidados_estan_en_un_signo_de_ayuda_junto_a_su_boton(self):
+        def revisar(botones, nombre, *args):
+            r = self.client.get(reverse(f'eventuales:{nombre}', args=args))
+            for boton in botones:
+                self.assertContains(r, f'aria-label="Ayuda: {boton}"')
+
+        turno = self.turno()
+        revisar(['Agregar', 'Enviar datos al contador', 'Registrar alta', 'Abrir contrato', 'Quitar'],
+                'evento', turno.cotizacion_id)
+        self.assertContains(self.client.get(reverse('eventuales:evento', args=[turno.cotizacion_id])),
+                            f'${turno.costo - turno.neto - turno.impuesto_estatal}')  # con centavos
+        self.asistio(turno)
+        revisar(['Preparar pago'], 'pagos')
+        turno.refresh_from_db()
+        revisar(['Ya pagué: registrar'], 'pago', svc.preparar_dispersion([turno], self.banco, self.dir).pk)
+        svc.registrar_alta(turno, self.dir, self.ayer)
+        svc.actualizar_cuotas(self.hoy)
+        revisar(['Registrar pago'], 'cuotas')
+
     def test_archivo_disfrazado_no_entra(self):
         t = self.turno()
         r = self.accion(t, 'alta', fecha=self.ayer, archivo=SimpleUploadedFile('a.pdf', b'<html>'))
