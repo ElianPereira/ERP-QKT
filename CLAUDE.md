@@ -301,10 +301,9 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
-- 2026-12-30 — **«Impuestos del mes» muestra los gastos sin factura del banco** (el propietario leyó «Sin CFDI: 0» como que no hubo suscripciones; sin migración,
-  sin zonas restringidas; IVA e ISR no cambian). La sección 6 solo contaba `Compra`, y Claude, Railway o Meta entran como póliza BANCO: ahora llevan su renglón,
-  «Gastos sin factura, no deducibles», con la lista de cada uno (`gastos_banco`: pólizas BANCO o MANUAL pagadas desde una cuenta bancaria, sin comisiones, que el banco sí factura) y hoja en el Excel, con los cargos sin póliza y las
-  cuentas sin estado del mes. Esos dos avisos van en la sección y no en `avisos`, porque el cierre mensual ya los pone en sus Notas.
+- 2026-12-30 — **«Cierre mensual» en el Generador de reportes** (pedido del propietario; migración `reportes.0009`, solo choices). El cierre solo se veía en
+  Contabilidad → Cierres. `reporte_cierre` usa el mismo `services_cierre.armar` y es solo consulta: si el mes no tiene cierre lo arma en memoria, porque crear la fila
+  desde un GET no debe interferir con el envío automático.
 
 - 2026-12-30 — **Kooxi espera a que el cliente termine de escribir** (pedido del propietario; sin migración, sin zonas restringidas). Un cliente escribió «9 de enero»
   y 5 s después «70 personas»: Kooxi contestó solo la fecha y volvió a preguntar cuántas personas (la pérdida del segundo mensaje ya estaba corregida desde el PR #610).
@@ -318,6 +317,11 @@ salvo que queden obsoletas.
   borrado de chats ni formato de consentimiento para alergias o accesibilidad (el Aviso no los promete). Decisión delegada: chats 5 años (ahí no se contrata) y
   contratos firmados 10 (Código de Comercio). `AVISO_INICIAL` cambió para que quien ya platicaba con Kooxi reciba, una vez y antes de que se escuche su audio, que
   se convierte a texto. No prometer que los datos sensibles se borran solos de la transcripción: no se hace.
+
+- 2026-12-30 — **«Impuestos del mes» muestra los gastos sin factura del banco** (el propietario leyó «Sin CFDI: 0» como que no hubo suscripciones; sin migración,
+  sin zonas restringidas; IVA e ISR no cambian). La sección 6 solo contaba `Compra`, y Claude, Railway o Meta entran como póliza BANCO: ahora llevan su renglón,
+  «Gastos sin factura, no deducibles», con la lista de cada uno (`gastos_banco`: pólizas BANCO o MANUAL pagadas desde una cuenta bancaria, sin comisiones, que el banco sí factura) y hoja en el Excel, con los cargos sin póliza y las
+  cuentas sin estado del mes. Esos dos avisos van en la sección y no en `avisos`, porque el cierre mensual ya los pone en sus Notas.
 
 - 2026-12-29 — **Cuidados de Eventuales en un «?» junto a cada botón** (pedido del propietario; sin migración, sin zonas restringidas). Lo que hay que cuidar de una
   acción va en el «?» de ese botón (`eventuales/_ayuda.html`), no en instrucciones aparte. De paso: el filtro `|add` de Django **pasa los `Decimal` a entero**
