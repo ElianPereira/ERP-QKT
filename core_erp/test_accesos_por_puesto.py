@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from comercial.models import Cliente, Cotizacion, Insumo, PlantillaBarra, SubProducto
+from comercial.models import Cliente, Compra, Cotizacion, Gasto, Insumo, PlantillaBarra, SubProducto
 from comunicacion.models import ComunicacionCliente, Pendiente
 from core_erp.test_utils import login_superuser_con_totp
 from nomina.models import Empleado, ReciboNomina
@@ -124,9 +124,8 @@ class NumerosDelEncargadoTest(_Base):
 
     def test_reportes_y_pantallas_de_direccion_cerrados(self):
         for nombre in ('reportes:rentabilidad', 'reportes:cotizaciones', 'reportes:pagos', 'reportes:cortesias',
-                       'reportes:gastos', 'reportes:kooxi', 'admin:comercial_compra_changelist',
-                       'admin:comercial_costosbarra_changelist', 'admin:comunicacion_hallazgo_changelist',
-                       'admin:comercial_insumo_add'):
+                       'reportes:gastos', 'reportes:kooxi',
+                       'admin:comercial_costosbarra_changelist', 'admin:comunicacion_hallazgo_changelist'):
             with self.subTest(vista=nombre):
                 self.assertEqual(self.client.get(reverse(nombre)).status_code, 403)
 
@@ -152,6 +151,35 @@ class NumerosDelEncargadoTest(_Base):
                                  'form-0-costo_unitario': '1', '_save': 'Guardar'})
         self.insumo.refresh_from_db()
         self.assertEqual((self.insumo.factor_rendimiento, self.insumo.costo_unitario), (3, Decimal('77.31')))
+
+    def test_da_de_alta_un_insumo_con_su_costo(self):
+        alta = reverse('admin:comercial_insumo_add')
+        self.assertIn('costo_unitario', self._html(alta))
+        r = self.client.post(alta, {
+            'nombre': 'Limón', 'presentacion': '', 'categoria': self.insumo.categoria, 'unidad_medida': 'kg',
+            'costo_unitario': '25.50', 'factor_rendimiento': '1', 'cantidad_stock': '0', 'stock_minimo': '0'})
+        self.assertEqual(r.status_code, 302)
+        nuevo = Insumo.objects.get(nombre='Limón')
+        self.assertEqual(nuevo.costo_unitario, Decimal('25.50'))
+        self.assertNotIn('25.5', self._html(reverse('admin:comercial_insumo_change', args=[nuevo.pk])))
+
+    def test_sube_y_clasifica_compras_sin_mover_la_forma_de_pago(self):
+        compra = Compra.objects.create(proveedor_nombre='Hielera', total=116, subtotal=100, iva=16)
+        Gasto.objects.create(compra=compra, descripcion='Bolsa de hielo', cantidad=1, precio_unitario=100, total_linea=100)
+        lista = reverse('admin:comercial_compra_changelist')
+        html = self._html(lista)
+        self.assertIn('carga-masiva/', html)
+        self.assertNotIn('cambiar_forma_pago', html)
+        self._html(reverse('admin:compra_carga_masiva'))
+        self._html(reverse('admin:comercial_compra_add'))
+        self.assertIn('Bolsa de hielo', self._html(reverse('admin:comercial_compra_change', args=[compra.pk])))
+        self.client.post(lista, {'form-TOTAL_FORMS': 1, 'form-INITIAL_FORMS': 1, 'form-0-id': compra.pk,
+                                 'form-0-categoria': 'LIMPIEZA', '_save': 'Guardar'})
+        self.client.post(lista, {'action': 'cambiar_forma_pago', '_selected_action': [compra.pk],
+                                 'forma': 'EFECTIVO', 'confirmar': 'si'})
+        compra.refresh_from_db()
+        self.assertEqual((compra.categoria, compra.forma_pago), ('LIMPIEZA', 'CUENTA'))
+        self.assertEqual(self.client.get(reverse('admin:comercial_compra_delete', args=[compra.pk])).status_code, 403)
 
     def test_la_barra_se_ve_en_cantidades(self):
         cot = Cotizacion.objects.create(

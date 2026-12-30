@@ -306,6 +306,10 @@ salvo que queden obsoletas.
   Excel. Es utilidad **real del periodo**; la de Indicadores es unitaria, para planear. Los gastos operativos no se reparten entre servicios. El Estado
   de resultados no los distingue: ambos son la unidad QUINTA.
 
+- 2026-12-30 — **El encargado sube y clasifica compras y da de alta insumos** (pedido del propietario; corrige la entrada de abajo; sin migración ni zonas
+  restringidas). `compra` e `insumo` con view/add/change, sin borrar. El costo del insumo solo se captura en el alta. «Cambiar forma de pago» es solo de
+  Dirección. «Gastos por categoría» pide ahora `view_gasto` (Dirección y contador), no `view_compra`.
+
 - 2026-12-30 — **Cada puesto ve solo lo suyo** (pedido del propietario; sin zonas restringidas; migraciones `nomina.0011` y `reportes.0010`, solo permisos).
   **Staff** ya no tiene permisos de modelo: solo «Mis recibos» (`nomina/views_recibos.py`; el Empleado sale de `Empleado.usuario`, nunca de un parámetro). **Encargado**:
   precio, pagado, saldo, depósitos y cartera; sin costos, Compras, utilidad, «Cobrado», reportes de ventas ni pendientes de Dirección o del contador

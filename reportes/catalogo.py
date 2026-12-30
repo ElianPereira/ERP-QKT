@@ -67,7 +67,7 @@ GRUPOS = (
                 'Estado y folio fiscal', excel=False),
     )),
     (1, 'Gastos y personal', 'fa-wallet', (
-        Reporte('gastos', 'Gastos por categoría', 'fa-shopping-cart', 'comercial.view_compra',
+        Reporte('gastos', 'Gastos por categoría', 'fa-shopping-cart', 'comercial.view_gasto',
                 'A dónde se fue el dinero'),
         Reporte('nomina', 'Nómina por periodo', 'fa-money-check-alt', 'nomina.view_recibonomina',
                 'Recibos y costo'),
