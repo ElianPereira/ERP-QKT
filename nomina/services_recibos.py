@@ -118,6 +118,8 @@ def generar_semana(inicio, fin, *, simular=False) -> dict:
             motivo = 'hay más de un empleado activo con ese nombre' if iguales else 'no está entre los empleados activos'
             resumen['revisar'].append(f'{nombre}: {motivo}; no se generó su recibo')
             continue
+        if iguales[0].contratacion == 'EVENTUAL':
+            continue  # se le paga por evento en Nómina → Eventuales: un recibo semanal le pagaría doble
         por_empleado.setdefault(iguales[0].pk, (iguales[0], []))[1].append((nombre, dias))
 
     for pk, (empleado, hojas) in por_empleado.items():

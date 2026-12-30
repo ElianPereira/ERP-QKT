@@ -28,12 +28,16 @@ class Empleado(models.Model):
         ('OTRA', 'Otra'),
     ]
     FORMAS_PAGO = [('EFECTIVO', 'Efectivo'), ('TRANSFERENCIA', 'Transferencia')]
+    CONTRATACIONES = [('FIJO', 'Fijo'), ('EVENTUAL', 'Solo por evento')]
 
     nombre = models.CharField(max_length=200, help_text="Igual que en Jibble: así se liga su asistencia con su recibo.")
     puesto = models.CharField(max_length=20, choices=PUESTOS, default='MESERO')
     telefono = models.CharField(max_length=20, blank=True, verbose_name='Teléfono')
     tarifa_base = models.DecimalField(max_digits=10, decimal_places=2, default=50.00)
     activo = models.BooleanField(default=True)
+    contratacion = models.CharField(
+        max_length=8, choices=CONTRATACIONES, default='FIJO', verbose_name='Contratación',
+        help_text='«Solo por evento» se contrata y se paga en Nómina → Eventuales y no recibe recibo semanal.')
 
     # --- Identificación (expediente; solo con `nomina.ver_expediente_empleado`) ---
     nombre_legal = models.CharField(max_length=200, blank=True, verbose_name='Nombre legal completo',
@@ -456,3 +460,11 @@ class EscalonComision(models.Model):
             raise ValidationError({'desde_contratacion': ['Debe ser 1 o mayor.']})
         if self.condiciones_id and self.condiciones.inmutable:
             raise ValidationError('Una condición aceptada no se edita: crea una versión nueva.')
+
+
+from .models_eventuales import (  # noqa: E402, F401 — Django solo registra lo que ve en models.py
+    CuotaEventual,
+    DispersionEventual,
+    TurnoEvento,
+    ValoresEventuales,
+)

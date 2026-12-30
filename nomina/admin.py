@@ -23,12 +23,13 @@ from .models import (
     Empleado,
     EscalonComision,
     ReciboNomina,
+    ValoresEventuales,
 )
 
 PERMISO_EXPEDIENTE = 'nomina.ver_expediente_empleado'
 
 # Lo que el grupo Nómina ve de un empleado sin el permiso del expediente.
-CAMPOS_BASICOS = ('nombre', 'puesto', 'telefono', 'tarifa_base', 'activo')
+CAMPOS_BASICOS = ('nombre', 'puesto', 'contratacion', 'telefono', 'tarifa_base', 'activo')
 
 
 def _puede_expediente(request) -> bool:
@@ -123,7 +124,7 @@ class EmpleadoAdmin(AuditoriaMixin, admin.ModelAdmin):
         return columnas
 
     def get_list_filter(self, request):
-        filtros = [('puesto', con_titulo('Puesto')), ('activo', con_titulo('Activo'))]
+        filtros = [('puesto', con_titulo('Puesto')), ('contratacion', con_titulo('Contratación')), ('activo', con_titulo('Activo'))]
         if _puede_expediente(request):
             filtros.append(ExpedienteFiltro)
         return filtros
@@ -427,3 +428,19 @@ class AprobacionNominaAdmin(admin.ModelAdmin):
 
     def has_aprobar_permission(self, request):
         return request.user.is_superuser
+
+
+@admin.register(ValoresEventuales)
+class ValoresEventualesAdmin(AuditoriaMixin, admin.ModelAdmin):
+    """Oculto del menú (`hide_models`): se abre desde Nómina → Eventuales. Un cambio de ley es un renglón nuevo."""
+    list_display = ('vigente_desde', 'salario_minimo', 'salario_minimo_velador', 'uma', 'prima_riesgo',
+                    'impuesto_estatal')
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return False

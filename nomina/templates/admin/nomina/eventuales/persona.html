@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% include "admin/nomina/eventuales/_cabecera.html" %}{% endblock %}
+
+{% block content %}
+<div class="qkt-pagina qkt-pagina--angosta">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-id-badge" aria-hidden="true"></i> {{ title }}</h1>
+        <p class="qkt-pagina__intro">Se captura una sola vez. Puedes guardar aunque falte algo y completarlo después; sin todos los datos no se puede dar de alta ni pagar.</p>
+    </div>
+    {% if faltan %}<div class="qkt-aviso qkt-aviso--alerta"><p>Falta: {{ faltan|join:", " }}.</p></div>{% endif %}
+    {% if form.errors %}<div class="qkt-aviso qkt-aviso--error"><p>Revisa los campos marcados.</p>{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% for titulo, campos in form.grupos %}
+        <div class="qkt-panel">
+            <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">{{ titulo }}</h2></div>
+            <div class="qkt-panel__cuerpo"><div class="qkt-rejilla">{% for campo in campos %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div></div>
+        </div>
+        {% endfor %}
+        <div class="qkt-botonera">
+            <button type="submit" class="qkt-btn qkt-btn--primario">Guardar</button>
+            {% if empleado and perms.nomina.change_empleado %}<a class="qkt-btn qkt-btn--secundario" href="{% url 'admin:nomina_empleado_change' empleado.pk %}">Subir INE, CURP y constancia</a>{% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}

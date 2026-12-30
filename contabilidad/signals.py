@@ -1118,3 +1118,77 @@ def sincronizar_poliza_corte_comision(sender, instance, **kwargs):
     MovimientoContable.objects.create(
         poliza=poliza, cuenta=cuenta_pago, debe=Decimal('0.00'), haber=monto,
         concepto=f'Pago {corte.get_metodo_display().lower() or "de corte"}', referencia=referencia)
+
+
+# ==========================================
+# PERSONAL EVENTUAL (nomina.DispersionEventual y nomina.CuotaEventual)
+# ==========================================
+def poliza_de_nomina(obj, estado='APLICADA'):
+    return Poliza.objects.filter(content_type=ContentType.objects.get_for_model(obj), object_id=obj.pk,
+                                 origen='NOMINA', estado=estado).first()
+
+
+def _sincronizar_poliza_nomina(obj, usuario, concepto, armar_renglones):
+    """Póliza de egreso mientras `obj` esté PAGADA; si deja de estarlo se cancela, nunca se borra.
+    `armar_renglones()` da [(cuenta, debe, haber, concepto)]. Sin cuentas o sin cuadre no asienta nada:
+    quien registra el pago lo comprueba y lo revierte (nunca dinero sin rastro)."""
+    existente = poliza_de_nomina(obj)
+    if obj.estado != 'PAGADA':
+        if existente is not None:
+            existente.cancelar(get_usuario_sistema(), f'Se canceló el pago: {obj}')
+        return
+    if existente is not None:
+        return
+    unidad = get_unidad_negocio('QUINTA')
+    renglones = [r for r in armar_renglones() if r[1] or r[2]]
+    if (not unidad or not renglones or any(cuenta is None for cuenta, *_ in renglones)
+            or sum(r[1] for r in renglones) != sum(r[2] for r in renglones)):
+        logger.warning('Póliza NO generada para %s: falta configuración contable o no cuadra.', obj)
+        return
+    poliza = Poliza.objects.create(
+        tipo='E', folio=Poliza.siguiente_folio('E', obj.fecha_pago), fecha=obj.fecha_pago, concepto=concepto[:500],
+        unidad_negocio=unidad, estado='APLICADA', origen='NOMINA',
+        content_type=ContentType.objects.get_for_model(obj), object_id=obj.pk,
+        created_by=usuario or get_usuario_sistema())
+    referencia = getattr(obj, 'referencia', '') or f'{obj._meta.model_name.upper()}-{obj.pk}'
+    for cuenta, debe, haber, texto in renglones:
+        MovimientoContable.objects.create(poliza=poliza, cuenta=cuenta, debe=debe, haber=haber,
+                                          concepto=texto[:300], referencia=referencia[:100])
+
+
+@receiver(post_save, sender='nomina.DispersionEventual')
+def sincronizar_poliza_dispersion_eventual(sender, instance, **kwargs):
+    """DEBE costo de personal (lo ganado, por persona) / HABER ISR retenido por enterar y banco. El banco lleva
+    tantos renglones como cargos hizo BBVA, para que cada uno empareje solo con el estado de cuenta."""
+    if not signals_enabled():
+        return
+    cero = Decimal('0.00')
+
+    def renglones():
+        turnos = list(instance.turnos.select_related('empleado', 'cotizacion'))
+        gasto = get_cuenta('COSTO_PERSONAL_EVENTOS')
+        banco = instance.cuenta_bancaria.cuenta_contable
+        filas = [(gasto, t.bruto, cero, str(t)) for t in turnos]
+        isr = sum((t.isr for t in turnos), cero)
+        if isr:
+            filas.append((get_cuenta('ISR_RETENIDO_PROVEEDORES'), cero, isr, 'ISR retenido a personal eventual'))
+        if instance.cargos == 'POR_PERSONA':
+            filas += [(banco, cero, t.neto, f'Transferencia a {t.empleado.nombre}') for t in turnos]
+        else:
+            filas.append((banco, cero, sum((t.neto for t in turnos), cero), f'Nómina BBVA {instance.folio}'))
+        return filas
+
+    _sincronizar_poliza_nomina(instance, instance.pagada_por, f'Personal eventual de eventos {instance.folio}',
+                               renglones)
+
+
+@receiver(post_save, sender='nomina.CuotaEventual')
+def sincronizar_poliza_cuota_eventual(sender, instance, **kwargs):
+    """DEBE cuotas e impuestos del personal eventual / HABER banco, por lo que de verdad se pagó."""
+    if not signals_enabled():
+        return
+    cero = Decimal('0.00')
+    concepto = f'{instance} de personal eventual'
+    _sincronizar_poliza_nomina(instance, instance.updated_by, concepto, lambda: [
+        (get_cuenta('COSTO_CUOTAS_EVENTOS'), instance.importe, cero, concepto),
+        (instance.cuenta_bancaria.cuenta_contable, cero, instance.importe, concepto)])

@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% load humanize %}
+
+{% block breadcrumbs %}{% include "admin/nomina/eventuales/_cabecera.html" %}{% endblock %}
+
+{% block content %}
+<div class="qkt-pagina">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-id-badge" aria-hidden="true"></i> Pagar en BBVA</h1>
+        <p class="qkt-pagina__intro">Aparecen las personas con asistencia confirmada. Elige a quiénes pagas hoy; en la siguiente pantalla están los datos para BBVA.</p>
+    </div>
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Por pagar: ${{ total|floatformat:"2g" }}</h2></div>
+        <div class="qkt-panel__cuerpo">
+            {% if turnos %}
+            <form method="post">
+                {% csrf_token %}
+                <ul class="qkt-pasos-lista qkt-pasos-lista--suelta">
+                {% for f in turnos %}
+                    <li><label class="qkt-pasos-lista__elegir"><input type="checkbox" name="turno" value="{{ f.t.pk }}"{% if f.sin_clabe %} disabled{% else %} checked{% endif %}>
+                        <span class="qkt-pasos-lista__texto"><strong>{{ f.t.empleado.nombre }}</strong><span class="qkt-sub">COT-{{ f.t.cotizacion_id|stringformat:"03d" }}, {{ f.t.inicio|date:"D j M" }}, {{ f.t.get_actividad_display }}{% if f.sin_clabe %}. Falta su CLABE{% endif %}</span></span></label>
+                        <strong>${{ f.t.neto|floatformat:"2g" }}</strong></li>
+                {% endfor %}
+                </ul>
+                <div class="qkt-campo">
+                    <label for="id_cuenta">Cuenta de la que sale</label>
+                    <select name="cuenta" id="id_cuenta" required><option value="">Elige…</option>{% for c in cuentas %}<option value="{{ c.pk }}"{% if c.pk == sugerida %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                </div>
+                <button type="submit" class="qkt-btn qkt-btn--primario">Preparar pago</button>
+            </form>
+            {% else %}<p>No hay nadie por pagar. Primero confirma su asistencia.</p>{% endif %}
+        </div>
+    </div>
+    {% if dispersiones %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Pagos anteriores</h2></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <ul class="qkt-pasos-lista">
+            {% for d in dispersiones %}
+                <li><span class="qkt-badge qkt-badge--{% if d.estado == 'PAGADA' %}exito{% else %}alerta{% endif %}">{{ d.get_estado_display }}</span>
+                    <span class="qkt-pasos-lista__texto"><strong>{{ d.folio }}: ${{ d.total|floatformat:"2g" }}</strong><span class="qkt-sub">{{ d.turnos.all|length }} persona{{ d.turnos.all|length|pluralize }}{% if d.fecha_pago %}, {{ d.fecha_pago|date:"d/m/Y" }}{% endif %}</span></span>
+                    <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:pago' d.pk %}">Abrir</a></li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

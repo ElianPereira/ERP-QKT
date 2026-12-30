@@ -1,0 +1,58 @@
+{% extends "admin/base_site.html" %}
+{% load humanize %}
+
+{% block breadcrumbs %}{% include "admin/nomina/eventuales/_cabecera.html" %}{% endblock %}
+
+{% block content %}
+<div class="qkt-pagina">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-id-badge" aria-hidden="true"></i> {{ d.folio }}: ${{ d.total|floatformat:"2g" }}</h1>
+        <p class="qkt-pagina__intro">Sale de {{ d.cuenta_bancaria }}. <span class="qkt-badge qkt-badge--{% if d.estado == 'PAGADA' %}exito{% elif d.estado == 'CANCELADA' %}neutro{% else %}alerta{% endif %}">{{ d.get_estado_display }}</span></p>
+    </div>
+
+    {% if d.estado != 'CANCELADA' %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">{% if d.estado == 'PREPARADA' %}1. Hazlo en BBVA{% else %}Personas pagadas{% endif %}</h2>
+            <a class="qkt-btn qkt-btn--secundario" href="{% url 'eventuales:pago_excel' d.pk %}"><i class="fas fa-download" aria-hidden="true"></i> Lista en Excel</a></div>
+        <div class="qkt-panel__cuerpo">
+            {% if d.estado == 'PREPARADA' %}<p>Entra a la dispersión de nómina de BBVA y captura a cada persona. Toca un dato para copiarlo. Antes de autorizar, compara que el total sea ${{ d.total|floatformat:"2g" }}.</p>{% endif %}
+            <ul class="qkt-pasos-lista qkt-pasos-lista--suelta">
+            {% for t in turnos %}
+                <li><span class="qkt-pasos-lista__texto"><strong>{{ t.empleado.nombre_para_documentos }}</strong><span class="qkt-sub">{{ t.empleado.banco|default:"Banco sin capturar" }}, COT-{{ t.cotizacion_id|stringformat:"03d" }}</span></span>
+                    {% if d.estado == 'PREPARADA' %}<span class="qkt-copiar">
+                        <button type="button" class="qkt-btn qkt-btn--secundario" data-qkt-copiar="{{ t.empleado.nombre_para_documentos }}">Nombre</button>
+                        <button type="button" class="qkt-btn qkt-btn--secundario" data-qkt-copiar="{{ t.empleado.clabe }}" aria-label="Copiar CLABE">{{ t.empleado.clabe }}</button>
+                        <button type="button" class="qkt-btn qkt-btn--secundario" data-qkt-copiar="{{ t.neto|stringformat:'s' }}" aria-label="Copiar importe">${{ t.neto|floatformat:"2g" }}</button>
+                    </span>{% else %}<strong>${{ t.neto|floatformat:"2g" }}</strong>{% endif %}</li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if d.estado == 'PREPARADA' %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">2. Regístralo aquí</h2></div>
+        <div class="qkt-panel__cuerpo">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="qkt-rejilla">{% for campo in form %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div>
+                <button type="submit" class="qkt-btn qkt-btn--primario" data-qkt-confirmar="Se registrará el pago por ${{ d.total|floatformat:'2g' }} y su póliza. ¿Ya salió en BBVA?">Ya pagué: registrar</button>
+            </form>
+        </div>
+    </div>
+    {% elif d.estado == 'PAGADA' %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Pagado el {{ d.fecha_pago|date:"d/m/Y" }}</h2></div>
+        <div class="qkt-panel__cuerpo">
+            <p>{% if poliza %}Póliza <a href="{% url 'admin:contabilidad_poliza_change' poliza.pk %}">{{ poliza.tipo }}-{{ poliza.folio }}</a>.{% endif %}{% if d.referencia %} Referencia {{ d.referencia }}.{% endif %}{% if comprobante %} <a href="{{ comprobante }}" target="_blank" rel="noopener">Ver comprobante</a>.{% endif %}</p>
+            <p>Ahora falta la baja en el IMSS y el CFDI de nómina:</p>
+            <div class="qkt-botonera">{% for e in eventos %}<a class="qkt-btn qkt-btn--primario" href="{% url 'eventuales:evento' e %}">Seguir con COT-{{ e|stringformat:"03d" }}</a>{% endfor %}</div>
+        </div>
+    </div>
+    {% endif %}
+    {% if d.estado != 'CANCELADA' %}
+    <form method="post" class="qkt-botonera">{% csrf_token %}<button type="submit" name="cancelar" value="1" class="qkt-btn qkt-btn--peligro" formnovalidate data-qkt-confirmar="{% if d.estado == 'PAGADA' %}Se cancelará el registro y su póliza. Esto no regresa dinero en BBVA.{% else %}Las personas volverán a la lista por pagar.{% endif %} ¿Continuar?">Cancelar este pago</button></form>
+    {% endif %}
+</div>
+{% endblock %}

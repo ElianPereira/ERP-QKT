@@ -1,0 +1,44 @@
+{% extends "admin/base_site.html" %}
+{% load humanize %}
+
+{% block breadcrumbs %}{% include "admin/nomina/eventuales/_cabecera.html" %}{% endblock %}
+
+{% block content %}
+<div class="qkt-pagina">
+    <div class="qkt-pagina__cabecera">
+        <h1 class="qkt-pagina__titulo"><i class="fas fa-id-badge" aria-hidden="true"></i> IMSS e impuestos</h1>
+        <p class="qkt-pagina__intro">Lo que se paga por las altas de cada mes. El importe es un estimado para que apartes el dinero: paga lo que diga la línea que te mande el contador y regístrala aquí.</p>
+    </div>
+    {% for f in pendientes %}
+    <div class="qkt-panel qkt-panel--{{ f.tono }}">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">{{ f.c }}</h2><span class="qkt-badge qkt-badge--{{ f.tono }}">Vence el {{ f.limite|date:"d/m/Y" }}</span></div>
+        <div class="qkt-panel__cuerpo">
+            <p>Estimado: <strong>${{ f.c.estimado|floatformat:"2g" }}</strong></p>
+            <details class="qkt-paso"{% if f.abierta %} open{% endif %}>
+                <summary>Ya la pagué</summary>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}<input type="hidden" name="cuota" value="{{ f.c.pk }}">
+                    <div class="qkt-rejilla">{% for campo in f.form %}{% include "admin/nomina/eventuales/_campo.html" %}{% endfor %}</div>
+                    <button type="submit" class="qkt-btn qkt-btn--primario">Registrar pago</button>
+                </form>
+            </details>
+        </div>
+    </div>
+    {% empty %}
+    <div class="qkt-aviso qkt-aviso--exito"><p>No hay nada por pagar.</p></div>
+    {% endfor %}
+    {% if pagadas %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab"><h2 class="qkt-panel__titulo">Pagadas</h2></div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <ul class="qkt-pasos-lista">
+            {% for f in pagadas %}
+                <li><span class="qkt-pasos-lista__texto"><strong>{{ f.c }}: ${{ f.c.importe|floatformat:"2g" }}</strong><span class="qkt-sub">Pagada el {{ f.c.fecha_pago|date:"d/m/Y" }}. Se estimaba ${{ f.c.estimado|floatformat:"2g" }}.{% if f.url %} <a href="{{ f.url }}" target="_blank" rel="noopener">Comprobante</a>{% endif %}</span></span>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="cuota" value="{{ f.c.pk }}"><button type="submit" name="cancelar" value="1" class="qkt-btn qkt-btn--peligro" data-qkt-confirmar="Se cancelará el registro y su póliza. Esto no regresa dinero en el banco. ¿Continuar?">Cancelar</button></form></li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

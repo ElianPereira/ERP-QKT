@@ -272,6 +272,9 @@ ERP_CONTRATO_PROPIO_ACTIVO = env('ERP_CONTRATO_PROPIO_ACTIVO', default=True, cas
 # Emite el contrato solo al confirmarse la cotización (comercial/signals.py).
 # False vuelve al botón «Generar contrato» del admin sin desplegar.
 ERP_CONTRATO_AUTOMATICO_ACTIVO = env('ERP_CONTRATO_AUTOMATICO_ACTIVO', default=True, cast=bool)
+# Contrato de trabajo del personal eventual: sale con marca «BORRADOR» hasta que el
+# abogado valide el texto y se encienda aquí.
+ERP_NOMINA_CONTRATO_VALIDADO = env('ERP_NOMINA_CONTRATO_VALIDADO', default=False, cast=bool)
 
 # Registro PROFECO del contrato propio de Evento/Pasadía. La NOM-174-SCFI-2007
 # (numeral 5.1) obliga a registrarlo; el propietario decidió emitirlo mientras
@@ -726,6 +729,7 @@ JAZZMIN_SETTINGS = {
         "comunicacion.InspeccionDeposito":  "fas fa-magnifying-glass-dollar",
         "comunicacion.Hallazgo":            "fas fa-binoculars",
         "nomina.AprobacionNomina":          "fas fa-thumbs-up",
+        "nomina.ValoresEventuales":         "fas fa-ruler",
 
         # AUTH
         "auth":                             "fas fa-shield-alt",
@@ -776,6 +780,8 @@ JAZZMIN_SETTINGS = {
     # alta "+" desde un inline) pero no aparecen como módulo propio en el
     # menú: se administran por completo desde la pantalla de otro modelo.
     "hide_models": [
+        # Se abre desde Nómina → Eventuales.
+        "nomina.ValoresEventuales",
         # Costeo por receta (Insumo → Subproducto → Producto): en la práctica
         # casi todo se captura como "Precio de venta fijo" directo en
         # Producto, así que este flujo casi no se usa y solo agrega ruido al
@@ -869,6 +875,7 @@ JAZZMIN_SETTINGS = {
 
         # === NÓMINA ===
         "nomina",
+        "eventuales",
         "nomina.Empleado",
         "nomina.ReciboNomina",
         "nomina.AprobacionNomina",
@@ -975,6 +982,12 @@ JAZZMIN_SETTINGS = {
             {"name": "Plan del año", "url": "indicadores:plan", "icon": "fas fa-route",
              "permissions": ["indicadores.view_metamensual"]},
         ],
+        "nomina": [{
+            "name": "Eventuales",
+            "url": "eventuales:inicio",
+            "icon": "fas fa-id-badge",
+            "permissions": ["nomina.change_turnoevento", "nomina.ver_expediente_empleado"],
+        }],
         "ventas": [{
             "name": "Tablero",
             "url": "ventas:tablero",

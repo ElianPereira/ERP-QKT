@@ -826,6 +826,8 @@ class ConfiguracionContable(models.Model):
         ('GASTOS_NOMINA_EXT', 'Costo - Staff externo de eventos'),
         ('COSTO_RENTA_EVENTOS', 'Costo - Renta de mobiliario y equipo para eventos'),
         ('COSTO_SERVICIOS_EVENTOS', 'Costo - Servicios subcontratados para eventos'),
+        ('COSTO_PERSONAL_EVENTOS', 'Costo - Personal eventual de eventos'),
+        ('COSTO_CUOTAS_EVENTOS', 'Costo - Cuotas e impuestos del personal eventual'),
         ('GASTO_LUZ', 'Gastos - Energía eléctrica'),
         ('GASTO_AGUA', 'Gastos - Agua'),
         ('GASTO_GAS', 'Gastos - Gas'),
