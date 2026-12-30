@@ -18,7 +18,7 @@
                 <thead><tr><th>Periodo</th><th class="qkt-der">Total</th><th>Estado</th></tr></thead>
                 <tbody>
                 {% for r in recibos %}
-                    <tr><th>{{ r.periodo }}<span class="qkt-sub">{{ r.horas_trabajadas }} horas</span>{% if r.archivo_pdf %}<a href="{% url 'mi_recibo_pdf' r.pk %}" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> Ver recibo</a>{% endif %}</th><td class="qkt-der qkt-num">{{ r.total_pagado|moneda }}</td>
+                    <tr><th>{{ r.periodo }}<div class="qkt-sub">{{ r.horas_trabajadas }} horas</div>{% if r.archivo_pdf %}<a href="{% url 'mi_recibo_pdf' r.pk %}" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> Ver recibo</a>{% endif %}</th><td class="qkt-der qkt-num">{{ r.total_pagado|moneda }}</td>
                         <td>{% if r.estado == 'PAGADO' %}<span class="qkt-badge qkt-badge--exito">Pagado</span>{% if r.fecha_pago %}<span class="qkt-sub">{{ r.fecha_pago|date:"d/m/Y" }}</span>{% endif %}{% else %}<span class="qkt-badge qkt-badge--alerta">Por pagar</span>{% endif %}</td></tr>
                 {% empty %}
                     <tr class="qkt-tabla__vacio"><td colspan="3">Todavía no tienes recibos.</td></tr>
