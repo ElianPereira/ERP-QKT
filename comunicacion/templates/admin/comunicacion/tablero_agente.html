@@ -6,7 +6,7 @@
     <div class="qkt-pagina__cabecera">
         <h1 class="qkt-pagina__titulo"><i class="fas fa-robot" aria-hidden="true"></i> Tablero de Kooxi</h1>
         <p class="qkt-pagina__intro">
-            Lo que hizo el agente de WhatsApp desde el {{ m.desde|date:"d/m/Y" }}: cuánta gente escribió,
+            Lo que hizo Kooxi en WhatsApp, Messenger, Instagram y comentarios desde el {{ m.desde|date:"d/m/Y" }}: cuánta gente escribió,
             cuánto costó la IA, cuándo hizo falta una persona y cuántas conversaciones terminaron en cotización y en pago.
         </p>
     </div>
@@ -55,7 +55,7 @@
         <div class="qkt-kpi qkt-kpi--exito">
             <div class="qkt-kpi__label">Terminaron en cotización</div>
             <div class="qkt-kpi__valor">{{ m.conversion.tasa_cotizacion }}%</div>
-            <div class="qkt-kpi__sub">{{ m.conversion.con_cotizacion }} de {{ m.conversion.nuevas }} conversaciones nuevas</div>
+            <div class="qkt-kpi__sub">{{ m.conversion.con_cotizacion }} de {{ m.conversion.nuevas }} conversaciones nuevas de WhatsApp</div>
         </div>
         <div class="qkt-kpi qkt-kpi--exito">
             <div class="qkt-kpi__label">Terminaron en pago</div>
@@ -63,6 +63,58 @@
             <div class="qkt-kpi__sub">{{ m.conversion.con_pago }} de {{ m.conversion.nuevas }}</div>
         </div>
     </div>
+
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab qkt-panel__cab--apilada">
+            <h2 class="qkt-panel__titulo">Actividad y costo por canal</h2>
+            <p class="qkt-campo__ayuda">Costo de la IA que redacta, a precio de lista. No incluye el revisor de respuestas ni lo que cobre Meta por WhatsApp.</p>
+        </div>
+        <div class="qkt-panel__cuerpo qkt-panel__cuerpo--tabla">
+            <table class="qkt-tabla">
+                <thead><tr><th>Canal</th><th class="qkt-der">Recibidos</th><th class="qkt-der">Kooxi</th><th class="qkt-der">Equipo</th><th class="qkt-der">USD</th><th class="qkt-der">USD por respuesta</th></tr></thead>
+                <tbody>
+                {% for c in m.canales %}
+                <tr>
+                    <td>{{ c.nombre }}</td>
+                    <td class="qkt-der qkt-num">{{ c.recibidos }}</td>
+                    <td class="qkt-der qkt-num">{{ c.respuestas_ia }}</td>
+                    <td class="qkt-der qkt-num">{{ c.respuestas_equipo }}</td>
+                    <td class="qkt-der qkt-num">{% if c.costo_usd is not None %}${{ c.costo_usd }}{% else %}—{% endif %}</td>
+                    <td class="qkt-der qkt-num">{% if c.costo_por_respuesta_usd is not None %}${{ c.costo_por_respuesta_usd }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if m.comentarios.recibidos %}
+    <div class="qkt-panel">
+        <div class="qkt-panel__cab qkt-panel__cab--apilada">
+            <h2 class="qkt-panel__titulo">Comentarios en Facebook e Instagram</h2>
+            <p class="qkt-campo__ayuda">Muchas respuestas genéricas indican datos que a Kooxi le faltan.</p>
+        </div>
+        <div class="qkt-panel__cuerpo">
+            <div class="qkt-kpis">
+                <div class="qkt-kpi {% if m.comentarios.sin_contestar %}qkt-kpi--alerta{% else %}qkt-kpi--exito{% endif %}">
+                    <div class="qkt-kpi__label">Contestados</div>
+                    <div class="qkt-kpi__valor">{{ m.comentarios.tasa }}%</div>
+                    <div class="qkt-kpi__sub">{{ m.comentarios.sin_contestar }} sin contestar, {{ m.comentarios.omitidos }} omitidos</div>
+                </div>
+                <div class="qkt-kpi qkt-kpi--info">
+                    <div class="qkt-kpi__label">Respuesta específica</div>
+                    <div class="qkt-kpi__valor">{{ m.comentarios.especificas }}</div>
+                    <div class="qkt-kpi__sub">{{ m.comentarios.genericas }} genéricas, {{ m.comentarios.quejas }} quejas</div>
+                </div>
+                <div class="qkt-kpi qkt-kpi--info">
+                    <div class="qkt-kpi__label">Minutos en contestar</div>
+                    <div class="qkt-kpi__valor">{{ m.comentarios.minutos|default_if_none:"—" }}</div>
+                    <div class="qkt-kpi__sub">promedio de Kooxi</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="qkt-panel">
         <div class="qkt-panel__cab qkt-panel__cab--apilada">
@@ -169,7 +221,7 @@
                 {% for pase in m.ultimos_pases %}
                 <tr>
                     <td>{{ pase.created_at|date:"d/m/Y H:i" }}</td>
-                    <td>{{ pase.conversacion.nombre|default:pase.conversacion.telefono }}</td>
+                    <td>{{ pase.conversacion.nombre|default:pase.conversacion.contacto }}</td>
                     <td>{{ pase.motivo|default:"—" }}</td>
                     <td class="qkt-der"><a href="{% url 'admin:comunicacion_conversacionwhatsapp_change' pase.conversacion_id %}" class="qkt-btn qkt-btn--secundario qkt-btn--sm">Ver conversación</a></td>
                 </tr>

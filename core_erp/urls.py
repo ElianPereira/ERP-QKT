@@ -54,7 +54,7 @@ from comercial.views_portal import (
     portal_solicitar_cancelacion,
     portal_subir_identificacion,
 )
-from comunicacion.views_comentarios import comentarios_webhook
+from comunicacion.views_redes import redes_webhook
 from comunicacion.views_whatsapp import whatsapp_webhook
 from contabilidad.views_estados_correo import estado_cuenta_correo_webhook
 from contabilidad.views_impuestos_correo import impuestos_correo_webhook
@@ -152,7 +152,7 @@ urlpatterns = [
 
     # --- 4. MÓDULOS EXTRA ---
     path('api/whatsapp/webhook/', whatsapp_webhook, name='whatsapp_webhook'),
-    path('api/comentarios/webhook/', comentarios_webhook, name='comentarios_webhook'),
+    path('api/redes/webhook/', redes_webhook, name='redes_webhook'),
     path('api/contabilidad/estados-cuenta/correo/', estado_cuenta_correo_webhook, name='estado_cuenta_correo_webhook'),
     path('api/contabilidad/impuestos/correo/', impuestos_correo_webhook, name='impuestos_correo_webhook'),
 

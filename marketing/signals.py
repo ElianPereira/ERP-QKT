@@ -32,6 +32,8 @@ def _diferir(funcion, *args, **kwargs):
 def _mensaje(mensaje_id):
     mensaje = MensajeWhatsApp.objects.select_related('conversacion').get(pk=mensaje_id)
     conv = mensaje.conversacion
+    if conv.es_red:
+        return  # sin teléfono no se puede ligar a un prospecto
     if mensaje.direccion == 'ENTRADA':
         pipeline.registrar_contacto(telefono=conv.telefono, nombre=conv.nombre, conversacion=conv,
                                     cliente=conv.cliente, momento=mensaje.created_at,
@@ -41,7 +43,9 @@ def _mensaje(mensaje_id):
 
 
 def _anuncio(conv_id):
-    pipeline.aplicar_anuncio(ConversacionWhatsApp.objects.get(pk=conv_id))
+    conv = ConversacionWhatsApp.objects.get(pk=conv_id)
+    if not conv.es_red:
+        pipeline.aplicar_anuncio(conv)
 
 
 def _visita(visita_id):

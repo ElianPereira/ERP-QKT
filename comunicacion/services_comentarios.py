@@ -32,10 +32,11 @@ from .models import ComentarioRed
 from .services_guardia import revisar_filtro, revisar_juez
 from .services_meta_social import CredencialMetaError, MetaError, PaginaMeta, YaNoExisteError
 from .services_pendientes import registrar_pendiente
+from .services_redes import sin_palabra_de_prueba, trae_palabra_de_prueba
 
 logger = logging.getLogger(__name__)
 
-APAGADO, BORRADOR, PUBLICAR = 'APAGADO', 'BORRADOR', 'PUBLICAR'
+APAGADO, PRUEBA, BORRADOR, PUBLICAR = 'APAGADO', 'PRUEBA', 'BORRADOR', 'PUBLICAR'
 DIAS_ATRAS = timedelta(days=7)
 RETOMAR_TRAS = timedelta(minutes=10)
 MAX_INTENTOS = 12
@@ -102,7 +103,7 @@ GENERICA si no tienes el dato."""
 
 def modo() -> str:
     valor = settings.ERP_KOOXI_COMENTARIOS_MODO.strip().upper()
-    if valor not in (BORRADOR, PUBLICAR) or not PaginaMeta.configurada():
+    if valor not in (PRUEBA, BORRADOR, PUBLICAR) or not PaginaMeta.configurada():
         return APAGADO
     return valor
 
@@ -138,7 +139,12 @@ def respuesta_queja() -> str:
 
 def recibir(plataforma, *, comentario_id, texto='', raiz_id='', publicacion_id='', autor_id='', autor='',
             publicado_en=None, enlace=''):
-    """Guarda un comentario nuevo. Devuelve None si ya estaba o es demasiado viejo para contestarlo."""
+    """Guarda un comentario nuevo. Devuelve None si ya estaba o es demasiado viejo para contestarlo.
+    En modo PRUEBA solo entra el que trae la palabra de prueba: el resto no se guarda ni se contesta."""
+    if modo() == PRUEBA:
+        if not trae_palabra_de_prueba(texto):
+            return None
+        texto = sin_palabra_de_prueba(texto)
     publicado_en = publicado_en or timezone.now()
     if publicado_en < timezone.now() - DIAS_ATRAS \
             or ComentarioRed.objects.filter(comentario_id=comentario_id).exists():
@@ -265,7 +271,7 @@ def atender(comentario_id: int, pagina=None, *, publicar_borrador=False) -> str:
     comentario = ComentarioRed.objects.get(pk=comentario_id)
     pagina = pagina or PaginaMeta()
     try:
-        comentario.estado = _resolver(comentario, pagina, publicar=publicar_borrador or actual == PUBLICAR)
+        comentario.estado = _resolver(comentario, pagina, publicar=publicar_borrador or actual in (PRUEBA, PUBLICAR))
     except YaNoExisteError:
         comentario.estado, comentario.motivo = 'OMITIDO', 'El comentario ya no existe.'
     except MetaError as exc:

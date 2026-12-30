@@ -11,7 +11,7 @@
   <aside class="qkt-chat__lista" aria-label="Chats">
     <div class="qkt-chat__lista-cabecera">
       <div class="qkt-chat__lista-titulo">
-        <i class="fab fa-whatsapp" aria-hidden="true"></i> Chats
+        <i class="fas fa-comments" aria-hidden="true"></i> Chats
         <span class="qkt-chat__herramientas">
           {% if url_tablero %}<a href="{{ url_tablero }}" class="qkt-btn qkt-btn--icono" title="Tablero de Kooxi" aria-label="Tablero de Kooxi"><i class="fas fa-chart-bar" aria-hidden="true"></i></a>{% endif %}
           <a href="{{ url_tabla }}" class="qkt-btn qkt-btn--icono" title="Ver como tabla" aria-label="Ver como tabla"><i class="fas fa-table" aria-hidden="true"></i></a>
@@ -38,7 +38,7 @@
           <span class="qkt-chat__avatar qkt-chat__avatar--{{ c.estado }}" aria-hidden="true">{{ c.conv.nombre|default:"?"|slice:":1"|upper }}</span>
           <span class="qkt-chat__item-cuerpo">
             <span class="qkt-chat__item-fila">
-              <span class="qkt-chat__item-nombre">{{ c.conv.nombre|default:c.conv.telefono }}</span>
+              <span class="qkt-chat__item-nombre">{% if c.conv.canal == 'MESSENGER' %}<i class="fab fa-facebook-messenger" title="Messenger"></i> {% elif c.conv.canal == 'INSTAGRAM' %}<i class="fab fa-instagram" title="Instagram"></i> {% endif %}{{ c.conv.nombre|default:c.conv.contacto }}</span>
               <span class="qkt-chat__item-hora">{{ c.conv.ultimo_mensaje|date:"d/m H:i" }}</span>
             </span>
             <span class="qkt-chat__item-fila">
@@ -62,9 +62,9 @@
       <a href="{{ url_lista }}{% if pestana != 'todas' %}?ver={{ pestana }}{% endif %}" class="qkt-btn qkt-btn--icono qkt-chat__volver" aria-label="Volver a los chats"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
       <span class="qkt-chat__avatar qkt-chat__avatar--{{ abierta.estado }}" aria-hidden="true">{{ conv.nombre|default:"?"|slice:":1"|upper }}</span>
       <div class="qkt-chat__quien">
-        <div class="qkt-chat__nombre">{{ conv.nombre|default:conv.telefono }}</div>
+        <div class="qkt-chat__nombre">{% if conv.canal == 'MESSENGER' %}<i class="fab fa-facebook-messenger" title="Messenger"></i> {% elif conv.canal == 'INSTAGRAM' %}<i class="fab fa-instagram" title="Instagram"></i> {% endif %}{{ conv.nombre|default:conv.contacto }}</div>
         <div class="qkt-chat__sub">
-          +{{ conv.telefono }}
+          {% if conv.es_red %}{{ conv.contacto }}{% else %}+{{ conv.telefono }}{% endif %}
           {% if conv.cliente %} · <a href="{% url 'admin:comercial_cliente_change' conv.cliente.pk %}">{{ conv.cliente.nombre }}</a>{% endif %}
           {% if conv.anuncio_titulo %} · Llegó por: {{ conv.anuncio_titulo|truncatechars:40 }}{% endif %}
         </div>
@@ -114,15 +114,15 @@
       {% else %}
       <div class="qkt-chat__cerrado">
         <i class="fas fa-lock" aria-hidden="true"></i>
-        El cliente no ha escrito en las últimas 24 horas y WhatsApp no deja mandarle mensajes libres.
-        Podrás contestar en cuanto vuelva a escribir; mientras, llámalo o escríbele por correo.
+        El cliente no ha escrito en las últimas 24 horas y {{ conv.get_canal_display }} no deja mandarle mensajes libres.
+        Podrás contestar en cuanto vuelva a escribir{% if not conv.es_red %}; mientras, llámalo o escríbele por correo{% endif %}.
       </div>
       {% endif %}
     {% endif %}
     {% endwith %}
     {% else %}
     <div class="qkt-chat__bienvenida">
-      <i class="fab fa-whatsapp" aria-hidden="true"></i>
+      <i class="fas fa-comments" aria-hidden="true"></i>
       <p>Elige un chat de la lista para leerlo y contestar.</p>
       {% if esperan %}<p><a href="{{ url_lista }}?ver=humano">{{ esperan }} cliente{{ esperan|pluralize }} te espera{{ esperan|pluralize:"n" }}</a></p>{% endif %}
     </div>

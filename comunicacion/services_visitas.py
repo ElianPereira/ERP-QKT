@@ -157,10 +157,11 @@ def es_boton(texto: str) -> bool:
     return bool(RE_BOTON.match(texto) or RE_BOTON_LLEGADA.match(texto) or RE_BOTON_CIERRE.match(texto))
 
 
-def agendar(conv, inicio_texto, nombre, personas=None) -> dict:
+def agendar(conv, inicio_texto, nombre, personas=None, telefono=None) -> dict:
     """Crea la visita POR_CONFIRMAR y avisa al encargado. Devuelve el resultado
     para el modelo (`error` si no se pudo). El horario debe ser uno de los que
-    `horarios_disponibles` ofrece: lo que dicte el modelo no se acepta tal cual."""
+    `horarios_disponibles` ofrece: lo que dicte el modelo no se acepta tal cual.
+    `telefono`: el que dictó el cliente en Messenger o Instagram, donde la conversación no trae uno."""
     nombre = str(nombre or '').strip()[:200]
     if conv is None or not nombre:
         return {'error': 'Falta el nombre de quien visita: pídeselo al cliente.'}
@@ -171,7 +172,7 @@ def agendar(conv, inicio_texto, nombre, personas=None) -> dict:
         return {'error': 'Horario no válido: usa exactamente uno de horarios_de_visita (AAAA-MM-DDTHH:MM).'}
     if inicio not in horarios_disponibles(dias=HORIZONTE_DIAS, limite=None):
         return {'error': 'Ese horario ya no está disponible. Vuelve a consultar horarios_de_visita y ofrece otros.'}
-    telefono = normalizar_telefono_wa(conv.telefono)
+    telefono = normalizar_telefono_wa(telefono or conv.telefono)
     if Visita.objects.filter(telefono=telefono, estado__in=Visita.ACTIVAS, inicio__gte=timezone.now()).exists():
         return {'error': 'Este cliente ya tiene una visita agendada. Si quiere cambiarla, usa pasar_a_humano.'}
     try:

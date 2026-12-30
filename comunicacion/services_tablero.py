@@ -1,5 +1,5 @@
 """
-Tablero del agente de WhatsApp (Issue #366, fase B).
+Tablero de Kooxi (Issue #366, fase B): WhatsApp, Messenger, Instagram y comentarios.
 
 Mide, para un periodo: cuánta gente escribió, cuántas respuestas dio la IA y
 cuánto costaron, cuántas veces se pasó a una persona y por qué, y si las
@@ -8,10 +8,11 @@ conversaciones terminaron en cotización y en pago. Solo lectura.
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Count, Sum
+from django.db.models import Avg, Count, F, Q, Sum
 from django.utils import timezone
 
 from .models import (
+    ComentarioRed,
     ComunicacionCliente,
     ConversacionWhatsApp,
     MensajeWhatsApp,
@@ -43,13 +44,18 @@ def _costo_usd(fila) -> Decimal | None:
     return (total / Decimal('1000000')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
-def _consumo(respuestas) -> dict:
-    filas = (respuestas.exclude(modelo='').values('modelo').annotate(
-        respuestas=Count('id'), entrada=Sum('tokens_entrada'), salida=Sum('tokens_salida'),
-        cache_lectura=Sum('tokens_cache_lectura'), cache_escritura=Sum('tokens_cache_escritura'),
-    ).order_by('modelo'))
+def _consumo(*consultas) -> dict:
+    """Consumo del modelo sumado entre `consultas` (mensajes de chat y comentarios)."""
+    juntas = {}
+    for consulta in consultas:
+        for fila in consulta.exclude(modelo='').values('modelo').annotate(
+                respuestas=Count('id'), entrada=Sum('tokens_entrada'), salida=Sum('tokens_salida'),
+                cache_lectura=Sum('tokens_cache_lectura'), cache_escritura=Sum('tokens_cache_escritura')).order_by():
+            total = juntas.setdefault(fila['modelo'], {**dict.fromkeys(fila, 0), 'modelo': fila['modelo']})
+            for campo in fila.keys() - {'modelo'}:
+                total[campo] += fila[campo] or 0
     por_modelo, costo, sin_precio = [], Decimal('0.00'), False
-    for fila in filas:
+    for _, fila in sorted(juntas.items()):
         fila['costo_usd'] = _costo_usd(fila)
         if fila['costo_usd'] is None:
             sin_precio = True
@@ -65,6 +71,46 @@ def _consumo(respuestas) -> dict:
             (costo / medidas).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
             if medidas and not sin_precio else None),
     }
+
+
+def _canales(mensajes, respuestas_ia, comentarios) -> list:
+    """Actividad y costo de cada canal; solo los que tuvieron movimiento (WhatsApp siempre)."""
+    def fila(nombre, recibidos, ia, equipo, consumo):
+        return {'nombre': nombre, 'recibidos': recibidos, 'respuestas_ia': ia, 'respuestas_equipo': equipo,
+                'costo_usd': consumo['costo_usd'] if consumo['costo_completo'] else None,
+                'costo_por_respuesta_usd': consumo['costo_por_respuesta_usd']}
+
+    filas = []
+    for canal, nombre in ConversacionWhatsApp.CANAL_CHOICES:
+        suyos = mensajes.filter(conversacion__canal=canal)
+        ia = respuestas_ia.filter(conversacion__canal=canal)
+        if canal == 'WHATSAPP' or suyos.exists():
+            filas.append(fila(nombre, suyos.filter(direccion='ENTRADA').count(), ia.count(),
+                              suyos.filter(direccion='HUMANO').count(), _consumo(ia)))
+    for red, nombre in ComentarioRed.PLATAFORMA_CHOICES:
+        suyos = comentarios.filter(plataforma=red)
+        if suyos.exists():
+            filas.append(fila(f'Comentarios de {nombre}', suyos.count(), suyos.filter(estado='RESPONDIDO').count(),
+                              suyos.filter(estado='ATENDIDO').count(), _consumo(suyos)))
+    return filas
+
+
+def _comentarios(comentarios) -> dict:
+    """Qué tanto se contesta en público, con qué tipo de respuesta y en cuánto tiempo."""
+    datos = comentarios.aggregate(
+        recibidos=Count('id'),
+        contestados=Count('id', filter=Q(estado__in=('RESPONDIDO', 'ATENDIDO'))),
+        especificas=Count('id', filter=Q(estado='RESPONDIDO', tipo_respuesta='ESPECIFICA')),
+        genericas=Count('id', filter=Q(estado='RESPONDIDO', tipo_respuesta='GENERICA')),
+        quejas=Count('id', filter=Q(estado='RESPONDIDO', tipo_respuesta='QUEJA')),
+        omitidos=Count('id', filter=Q(estado='OMITIDO')),
+        sin_contestar=Count('id', filter=Q(estado__in=('PENDIENTE', 'PROCESANDO', 'BORRADOR', 'ERROR'))),
+        espera=Avg(F('respondido_en') - F('publicado_en'), filter=Q(estado='RESPONDIDO')),
+    )
+    espera = datos.pop('espera')
+    por_contestar = datos['recibidos'] - datos['omitidos']
+    return {**datos, 'tasa': round(datos['contestados'] * 100 / por_contestar) if por_contestar else 0,
+            'minutos': None if espera is None else max(0, round(espera.total_seconds() / 60))}
 
 
 def _voz(mensajes) -> dict:
@@ -155,7 +201,9 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
     mensajes = MensajeWhatsApp.objects.filter(created_at__gte=desde, created_at__lt=hasta)
     respuestas_ia = mensajes.filter(direccion='AGENTE', automatico=False).exclude(modelo='')
     pases = PaseAHumano.objects.filter(created_at__gte=desde, created_at__lt=hasta)
-    nuevas = list(ConversacionWhatsApp.objects.filter(created_at__gte=desde, created_at__lt=hasta))
+    # Solo WhatsApp: en Messenger e Instagram no hay teléfono con qué ligar una cotización.
+    nuevas = list(ConversacionWhatsApp.objects.filter(canal='WHATSAPP', created_at__gte=desde, created_at__lt=hasta))
+    comentarios = ComentarioRed.objects.filter(created_at__gte=desde, created_at__lt=hasta)
     activas = mensajes.filter(direccion='ENTRADA').values('conversacion').distinct().count()
     bloqueadas = RespuestaBloqueada.objects.filter(created_at__gte=desde, created_at__lt=hasta)
 
@@ -170,7 +218,9 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
         'conversaciones_a_humano': pases.values('conversacion').distinct().count(),
         'motivos': list(pases.values('motivo').annotate(veces=Count('id')).order_by('-veces', 'motivo')[:10]),
         'ultimos_pases': list(pases.select_related('conversacion')[:15]),
-        'consumo': _consumo(respuestas_ia),
+        'consumo': _consumo(respuestas_ia, comentarios),
+        'canales': _canales(mensajes, respuestas_ia, comentarios),
+        'comentarios': _comentarios(comentarios),
         'voz': _voz(mensajes),
         'conversion': _conversion(nuevas),
         'por_anuncio': _por_anuncio(nuevas),

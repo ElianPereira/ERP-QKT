@@ -529,15 +529,18 @@ ERP_KOOXI_VOZ_RESPUESTA_ACTIVO = env('ERP_KOOXI_VOZ_RESPUESTA_ACTIVO', default=F
 ERP_KOOXI_VOZ_RESPUESTA_MODELO = env('ERP_KOOXI_VOZ_RESPUESTA_MODELO', default='gpt-audio-1.5')
 ERP_KOOXI_VOZ_RESPUESTA_VOZ = env('ERP_KOOXI_VOZ_RESPUESTA_VOZ', default='marin')
 
-# Kooxi en los comentarios públicos de Facebook e Instagram. Usa la misma app de Meta que WhatsApp (firma y
+# Kooxi en Facebook e Instagram: comentarios públicos y mensajes privados. Usa la misma app de Meta que WhatsApp (firma y
 # token de verificación del webhook). El token es de un usuario del sistema con acceso a la página; la cuenta de
-# Instagram se toma de la que esté ligada a ella. Modos: APAGADO (no guarda nada), BORRADOR (redacta y no
-# publica) y PUBLICAR. Encender solo con el Aviso de Privacidad ya actualizado. Al pasar el tope diario sale
+# Instagram se toma de la que esté ligada a ella. Modos: APAGADO (no guarda nada), PRUEBA (solo atiende a quien
+# escribe la palabra de prueba), BORRADOR (solo comentarios: redacta y no publica) y PUBLICAR. Salir de PRUEBA
+# solo con el Aviso de Privacidad ya actualizado. En comentarios, al pasar el tope diario sale
 # la respuesta genérica, sin IA: nadie se queda sin contestar.
 META_PAGINA_ID = env('META_PAGINA_ID', default='')
 META_PAGINA_TOKEN = env('META_PAGINA_TOKEN', default='')
 META_PAGINA_API_VERSION = env('META_PAGINA_API_VERSION', default='v23.0')
 ERP_KOOXI_COMENTARIOS_MODO = env('ERP_KOOXI_COMENTARIOS_MODO', default='APAGADO')
+ERP_KOOXI_MENSAJES_MODO = env('ERP_KOOXI_MENSAJES_MODO', default='APAGADO')
+ERP_KOOXI_PALABRA_PRUEBA = env('ERP_KOOXI_PALABRA_PRUEBA', default='pruebakooxi')
 ERP_KOOXI_COMENTARIOS_MAX_DIA = env('ERP_KOOXI_COMENTARIOS_MAX_DIA', default=150, cast=int)
 
 # --- STORAGES (Cloudflare R2, S3-compatible) ---

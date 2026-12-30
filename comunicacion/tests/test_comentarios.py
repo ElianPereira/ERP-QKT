@@ -219,7 +219,7 @@ class AtenderTest(Base):
 
 @wa_settings(**COMENTARIOS)
 class WebhookTest(TestCase):
-    URL = '/api/comentarios/webhook/'
+    URL = '/api/redes/webhook/'
 
     def enviar(self, objeto, campo, valor, firma=None, entrada=None):
         cuerpo = json.dumps({'object': objeto, 'entry': [{'id': IG, 'time': int(timezone.now().timestamp()),
@@ -329,7 +329,7 @@ class RepasoTest(Base):
         self.assertIn('apagado', salida.getvalue())
         meta = MetaFalsa({'debug_token': {'data': {'scopes': ['pages_show_list']}}})
         with patch('comunicacion.services_meta_social.requests.request', meta):
-            call_command('revisar_comentarios_meta', stdout=salida)
+            call_command('revisar_redes_meta', stdout=salida)
         self.assertIn('instagram_manage_comments', salida.getvalue())
 
 

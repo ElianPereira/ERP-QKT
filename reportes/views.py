@@ -723,7 +723,7 @@ def reporte_conciliacion(request):
 @staff_member_required
 @permission_required('comunicacion.view_conversacionwhatsapp', raise_exception=True)
 def reporte_kooxi(request):
-    """Uso, costo y resultados del agente de WhatsApp en el periodo."""
+    """Uso, costo y resultados de Kooxi en el periodo, por canal."""
     from .services.operacion import KooxiService
 
     datos = KooxiService.generar(*_periodo(request))
@@ -740,6 +740,19 @@ def reporte_kooxi(request):
             ('… con cotización', datos['conversion']['con_cotizacion']),
             ('… con pago', datos['conversion']['con_pago']),
             ('Costo (USD)', float(datos['consumo']['costo_usd'])),
+        ]),
+        ('Canales', ['Canal', 'Recibidos', 'Respuestas de Kooxi', 'Respuestas del equipo', 'Costo (USD)'],
+         [(c['nombre'], c['recibidos'], c['respuestas_ia'], c['respuestas_equipo'],
+           float(c['costo_usd']) if c['costo_usd'] is not None else None) for c in datos['canales']]),
+        ('Comentarios', ['Indicador', 'Valor'], [
+            ('Recibidos', datos['comentarios']['recibidos']),
+            ('Contestados', datos['comentarios']['contestados']),
+            ('Respuestas específicas', datos['comentarios']['especificas']),
+            ('Respuestas genéricas', datos['comentarios']['genericas']),
+            ('Quejas', datos['comentarios']['quejas']),
+            ('Omitidos', datos['comentarios']['omitidos']),
+            ('Sin contestar', datos['comentarios']['sin_contestar']),
+            ('Minutos en contestar (promedio)', datos['comentarios']['minutos']),
         ]),
         ('Consumo por modelo', ['Modelo', 'Respuestas', 'Tokens de entrada', 'Tokens de salida',
                                 'Lectura de caché', 'Escritura de caché', 'Costo (USD)'],

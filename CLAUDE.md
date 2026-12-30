@@ -301,12 +301,14 @@ Registro de decisiones técnicas y errores resueltos. Formato:
 arriba cada vez que se resuelva algo no obvio; no borres entradas viejas
 salvo que queden obsoletas.
 
-- 2026-12-30 — **Kooxi contesta los comentarios de Facebook e Instagram** (Issue #618, sin ManyChat; sin zonas restringidas; migración `comunicacion.0027`, una
-  tabla). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` = `APAGADO`/`BORRADOR`/`PUBLICAR`; **no se enciende hasta publicar un Aviso que incluya los comentarios** (el v2.10 solo
-  habla de WhatsApp). `comunicacion/services_comentarios.py`: entra por webhook y por `atender_comentarios` (cada 10 min), que recorre las publicaciones de los anuncios, así uno
-  nuevo queda cubierto solo. Todo comentario recibe respuesta: sin dato, con falla de la IA, sobre el tope o detenida por la guardia sale la genérica. Es texto público: solo
-  herramientas `PUBLICAS` y la guardia corre con `conv=None`. Antes de publicar se mira si la página ya contestó; por eso las respuestas automáticas de Meta se apagan al
-  encender esto. Sin Messenger ni Direct. Sin probar contra Meta ni el modelo real; pasos en `docs/kooxi_comentarios.md`.
+- 2026-12-30 — **Kooxi en Facebook e Instagram: comentarios y mensajes** (Issue #618, sin ManyChat; sin zonas restringidas; migraciones `comunicacion.0027`, una
+  tabla, y `0028`, dos campos con `db_default`). Nace apagado: `ERP_KOOXI_COMENTARIOS_MODO` y `ERP_KOOXI_MENSAJES_MODO`; en `PRUEBA` solo atiende (y guarda) a quien escribe
+  `ERP_KOOXI_PALABRA_PRUEBA`. **No pasa a `PUBLICAR` hasta publicar el Aviso v2.11** (borrador en `docs/borradores/`). Un webhook para todo, `/api/redes/webhook/`.
+  **Comentarios** (`services_comentarios.py`): además un repaso cada 10 min recorre los anuncios, así uno nuevo queda cubierto solo; siempre sale algo (sin dato, falla o tope =
+  genérica). **Messenger e Instagram** (`services_redes.py`): misma bandeja, topes, guardia y pausa que WhatsApp con `ConversacionWhatsApp.canal`. Meta no da el teléfono:
+  `telefono` guarda una **clave sin dígitos**, porque todo el ERP liga reservaciones y permisos por los últimos 10 y un id numérico podría coincidir con el de otra persona; ahí
+  no se consultan reservaciones ni se crean cotizaciones (manda a WhatsApp) y no llegan a los manejadores de botones u órdenes. Las respuestas automáticas de Meta se apagan al
+  publicar. El tablero y el reporte de Kooxi traen costo por canal. Sin probar contra Meta ni el modelo real; pasos en `docs/kooxi_redes.md`.
 
 - 2026-12-30 — **«Cierre mensual» en el Generador de reportes** (pedido del propietario; migración `reportes.0009`, solo choices). El cierre solo se veía en
   Contabilidad → Cierres. `reporte_cierre` usa el mismo `services_cierre.armar` y es solo consulta: si el mes no tiene cierre lo arma en memoria, porque crear la fila

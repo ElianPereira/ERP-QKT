@@ -1,7 +1,7 @@
 {% extends "documentos/_base.html" %}
 {% load qkt_documentos %}
 
-{% block subtitulo %}Uso, costo y resultados del agente de WhatsApp{% endblock %}
+{% block subtitulo %}Uso, costo y resultados en WhatsApp, Messenger, Instagram y comentarios{% endblock %}
 
 {% block filtros %}
 <span><b>Periodo:</b> {{ fecha_inicio|date:"d/m/Y" }} al {{ fecha_fin|date:"d/m/Y" }}</span>
@@ -21,12 +21,37 @@
   <div><dt>Respuestas del equipo</dt><dd>{{ respuestas_equipo }}</dd></div>
   <div><dt>Pases a persona</dt><dd>{{ pases_a_humano }} (en {{ conversaciones_a_humano }} conversaci{{ conversaciones_a_humano|pluralize:"ón,ones" }})</dd></div>
   <div><dt>Conversaciones nuevas</dt><dd>{{ conversion.nuevas }}</dd></div>
-  <div><dt>Terminaron en cotización</dt><dd>{{ conversion.con_cotizacion }} ({{ conversion.tasa_cotizacion }} %)</dd></div>
+  <div><dt>Terminaron en cotización (WhatsApp)</dt><dd>{{ conversion.con_cotizacion }} ({{ conversion.tasa_cotizacion }} %)</dd></div>
   <div><dt>Terminaron en pago</dt><dd>{{ conversion.con_pago }} ({{ conversion.tasa_pago }} %)</dd></div>
   <div><dt>Seguimientos enviados</dt><dd>{{ seguimientos }}</dd></div>
   <div><dt>Respuestas detenidas por el filtro</dt><dd>{{ bloqueadas }}</dd></div>
   {% if consumo.costo_por_respuesta_usd is not None %}<div><dt>Costo por respuesta</dt><dd>US${{ consumo.costo_por_respuesta_usd }}</dd></div>{% endif %}
 </dl>
+
+<h2 class="doc-seccion">Actividad y costo por canal</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Canal</th><th class="num col-corta">Recibidos</th><th class="num col-corta">Kooxi</th><th class="num col-corta">Equipo</th><th class="num col-monto">Costo (USD)</th><th class="num col-monto">Por respuesta</th></tr></thead>
+  <tbody>
+    {% for c in canales %}
+    <tr><td>{{ c.nombre }}</td><td class="num">{{ c.recibidos }}</td><td class="num">{{ c.respuestas_ia }}</td><td class="num">{{ c.respuestas_equipo }}</td>
+      <td class="num">{% if c.costo_usd is not None %}{{ c.costo_usd|cifra }}{% else %}Sin precio{% endif %}</td>
+      <td class="num">{{ c.costo_por_respuesta_usd|default_if_none:"—" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if comentarios.recibidos %}
+<h2 class="doc-seccion">Comentarios en Facebook e Instagram</h2>
+<dl class="doc-datos">
+  <div><dt>Contestados</dt><dd>{{ comentarios.contestados }} ({{ comentarios.tasa }} %)</dd></div>
+  <div><dt>Sin contestar</dt><dd>{{ comentarios.sin_contestar }}</dd></div>
+  <div><dt>Respuestas específicas</dt><dd>{{ comentarios.especificas }}</dd></div>
+  <div><dt>Respuestas genéricas</dt><dd>{{ comentarios.genericas }}</dd></div>
+  <div><dt>Quejas</dt><dd>{{ comentarios.quejas }}</dd></div>
+  <div><dt>Omitidos (spam o pláticas)</dt><dd>{{ comentarios.omitidos }}</dd></div>
+  {% if comentarios.minutos is not None %}<div><dt>Minutos en contestar (promedio)</dt><dd>{{ comentarios.minutos }}</dd></div>{% endif %}
+</dl>
+{% endif %}
 
 {% if consumo.por_modelo %}
 <h2 class="doc-seccion">Consumo por modelo</h2>

@@ -1,9 +1,11 @@
 """
-Página de Facebook y cuenta de Instagram de la Quinta en la Graph API: leer y contestar comentarios.
+Página de Facebook y cuenta de Instagram de la Quinta en la Graph API: comentarios y mensajes privados.
 
 Basta el token de un usuario del sistema con acceso a la página: el token de la página y la cuenta de
 Instagram ligada se piden a Meta. El token viaja en la cabecera, nunca en la URL ni en un mensaje de error.
 """
+import json
+
 import requests
 from django.conf import settings
 from django.utils import timezone
@@ -11,6 +13,7 @@ from django.utils.dateparse import parse_datetime
 
 TIMEOUT = 20
 MAX_PAGINAS = 5
+AVISOS_DE_META = 'feed,messages,message_echoes,messaging_postbacks,messaging_referrals'
 CODIGOS_CREDENCIAL = {10, 102, 190}
 
 
@@ -168,6 +171,20 @@ class PaginaMeta:
         ruta = 'comments' if comentario.plataforma == 'FACEBOOK' else 'replies'
         return str(self._pedir('POST', f'{comentario.raiz_id}/{ruta}', {'message': texto}).get('id', ''))
 
+    # ── Mensajes privados (Messenger e Instagram) ──
+
+    def enviar_mensaje(self, contacto_id, texto) -> str:
+        return str(self._pedir('POST', f'{self.pagina_id}/messages', {
+            'recipient': json.dumps({'id': contacto_id}), 'messaging_type': 'RESPONSE',
+            'message': json.dumps({'text': texto})}).get('message_id', ''))
+
+    def nombre_de(self, canal, contacto_id) -> str:
+        if canal == 'INSTAGRAM':
+            datos = self._pedir('GET', contacto_id, {'fields': 'name,username'})
+            return datos.get('name') or datos.get('username') or ''
+        datos = self._pedir('GET', contacto_id, {'fields': 'first_name,last_name'})
+        return ' '.join(filter(None, (datos.get('first_name'), datos.get('last_name'))))
+
     # ── Puesta en marcha ──
 
     def diagnostico(self) -> dict:
@@ -183,4 +200,4 @@ class PaginaMeta:
         }
 
     def suscribir(self) -> None:
-        self._pedir('POST', f'{self.pagina_id}/subscribed_apps', {'subscribed_fields': 'feed'})
+        self._pedir('POST', f'{self.pagina_id}/subscribed_apps', {'subscribed_fields': AVISOS_DE_META})

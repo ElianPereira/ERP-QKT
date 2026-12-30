@@ -80,6 +80,10 @@ def _datos_del_cliente(conv) -> tuple[set, set]:
     return folios, correos
 
 
+def _entradas(conv):
+    return conv.mensajes.filter(direccion='ENTRADA').values_list('texto', flat=True) if conv else ()
+
+
 def revisar_filtro(conv, texto: str) -> str:
     """'' si la respuesta pasa; si no, el motivo. Sin `conv` es un texto público
     (comentarios): no hay ningún dato de cliente permitido."""
@@ -100,6 +104,9 @@ def revisar_filtro(conv, texto: str) -> str:
     # La CLABE de la Quinta (la que la herramienta le da al cliente para transferir) es la única
     # cuenta que puede salir; cualquier otra de 10+ dígitos sigue deteniéndose.
     sin_clabe_propia = texto.replace(CLABE_QKT, ' ')
+    if conv and conv.es_red:
+        # Sin teléfono propio en el canal: el que el cliente dictó para su visita se le puede repetir.
+        permitidos |= {_digitos(m.group(0))[-10:] for t in _entradas(conv) for m in _RE_TELEFONO.finditer(t or '')}
     for m in _RE_TELEFONO.finditer(_RE_FOLIO_ARCO.sub(' ', _RE_FECHA.sub(' ', sin_clabe_propia))):
         digitos = _digitos(m.group(0))
         if len(digitos) >= 10 and digitos[-10:] not in permitidos:
@@ -107,8 +114,7 @@ def revisar_filtro(conv, texto: str) -> str:
 
     # Un correo que el propio cliente escribió en este chat (p. ej. el de su solicitud
     # ARCO) puede repetírsele: no revela nada que no haya dicho él.
-    entradas = conv.mensajes.filter(direccion='ENTRADA').values_list('texto', flat=True) if conv else ()
-    escritos = {c.lower() for m in entradas for c in _RE_CORREO.findall(m or '')}
+    escritos = {c.lower() for m in _entradas(conv) for c in _RE_CORREO.findall(m or '')}
     for correo in _RE_CORREO.findall(texto):
         correo = correo.lower()
         if not correo.endswith('@' + DOMINIO_PUBLICO) and correo not in correos_cliente | escritos:

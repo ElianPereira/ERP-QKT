@@ -54,6 +54,7 @@ from . import (
     services_direccion,
     services_encuesta,
     services_inspeccion,
+    services_redes,
     services_visitas,
     services_voz,
 )
@@ -423,9 +424,13 @@ def recibir_mensaje(*, telefono, nombre, texto, wamid, referral=None, media_id='
     telefono = normalizar_telefono_wa(telefono)
     if not telefono:
         return None
-    conv = _conversacion(telefono, nombre)
-    if _guardar_mensaje(conv, 'ENTRADA', texto, wamid, procesado=False,
-                        media_id=media_id, media_mime=media_mime, es_voz=es_voz) is None:
+    return registrar_entrada(_conversacion(telefono, nombre), texto, wamid, referral=referral, media_id=media_id,
+                             media_mime=media_mime, es_voz=es_voz)
+
+
+def registrar_entrada(conv, texto, wamid, *, referral=None, **adjunto):
+    """Mensaje nuevo del cliente en `conv`, de cualquier canal; None si ya estaba."""
+    if _guardar_mensaje(conv, 'ENTRADA', texto, wamid, procesado=False, **adjunto) is None:
         return None
     _guardar_origen_anuncio(conv, referral)
     conv.ultimo_mensaje = timezone.now()
@@ -438,7 +443,10 @@ def registrar_respuesta_humana(*, telefono, texto, wamid):
     telefono = normalizar_telefono_wa(telefono)
     if not telefono:
         return
-    conv = _conversacion(telefono)
+    registrar_salida_humana(_conversacion(telefono), texto, wamid)
+
+
+def registrar_salida_humana(conv, texto, wamid) -> None:
     if _guardar_mensaje(conv, 'HUMANO', texto, wamid, procesado=True) is None:
         return
     horas = getattr(settings, 'ERP_KOOXI_PAUSA_HUMANO_HORAS', 12)
@@ -518,11 +526,11 @@ def responder_como_persona(conv, texto: str, usuario) -> MensajeWhatsApp:
         raise ValueError('La respuesta está vacía.')
     if not ventana_abierta(conv):
         raise VentanaCerrada(
-            'El cliente no ha escrito en las últimas 24 h y WhatsApp no permite mandarle '
+            f'El cliente no ha escrito en las últimas 24 h y {conv.get_canal_display()} no permite mandarle '
             'texto libre. Contáctalo por otro medio o espera a que vuelva a escribir.')
-    comm = enviar_whatsapp(tipo='OTRO', telefono=conv.telefono, mensaje=texto, trigger='MANUAL')
+    comm = _transmitir(conv, texto, tipo='OTRO', trigger='MANUAL')
     if comm is None or comm.estado == 'FALLIDO':
-        raise ValueError(f"WhatsApp no aceptó el mensaje: {getattr(comm, 'error', '') or 'sin detalle'}")
+        raise ValueError(f"{conv.get_canal_display()} no aceptó el mensaje: {getattr(comm, 'error', '') or 'sin detalle'}")
     mensaje = MensajeWhatsApp.objects.create(
         conversacion=conv, direccion='HUMANO', texto=texto, procesado=True,
         wamid=comm.proveedor_id or None, enviado_por=usuario,
@@ -575,6 +583,8 @@ def _kooxi_encendido_para(telefono: str) -> bool:
 
 def _numero_habilitado(conv) -> bool:
     """¿El sistema le escribe a este número? (agente encendido, lista de prueba, no es el propietario)."""
+    if conv.es_red:
+        return services_redes.modo() != services_redes.APAGADO
     if not _kooxi_encendido_para(conv.telefono):
         return False
     # Los números del directorio de responsables (destino de las alertas
@@ -689,6 +699,11 @@ def _atender_pendientes(conversacion_id: int) -> None:
     if not pendientes:
         return
     MensajeWhatsApp.objects.filter(pk__in=[m.pk for m in pendientes]).update(procesado=True)
+    if conv.es_red:
+        # Ni botones ni órdenes del equipo: aquí nadie acredita quién es.
+        services_redes.completar_nombre(conv)
+        _contestar_cliente(conv, pendientes)
+        return
     # Una nota de voz solo llega al agente público: lo que se oyó nunca activa
     # botones, códigos, órdenes ni archivos de los manejadores de abajo.
     voz = [m for m in pendientes if m.es_voz]
@@ -835,6 +850,12 @@ def _atender_pendientes(conversacion_id: int) -> None:
     # Un proveedor con un pedido en curso habla de ese pedido, no es un cliente.
     if pendientes and _atender_proveedor(conv, pendientes):
         return
+    _contestar_cliente(conv, pendientes, voz)
+
+
+def _contestar_cliente(conv, pendientes, voz=()) -> None:
+    """Respuesta del agente público, igual en todos los canales."""
+    voz = list(voz)
     _reactivar_si_nadie_atendio(conv)
     if not agente_contesta_a(conv):
         if _toca_aviso_espera(conv):
@@ -845,8 +866,9 @@ def _atender_pendientes(conversacion_id: int) -> None:
     nuevos = _sin_contestar(conv, pendientes + voz)
     if not nuevos:
         return
-    if not conv.mensajes.filter(direccion='AGENTE', texto=AVISO_INICIAL).exists():
-        _enviar(conv, AVISO_INICIAL)
+    aviso = services_redes.AVISO_INICIAL if conv.es_red else AVISO_INICIAL
+    if not conv.mensajes.filter(direccion='AGENTE', texto=aviso).exists():
+        _enviar(conv, aviso)
     if _tope_alcanzado(conv):
         _enviar(conv, MENSAJE_HUMANO)
         return
@@ -854,7 +876,7 @@ def _atender_pendientes(conversacion_id: int) -> None:
         if not _escuchar(conv, voz) and not pendientes:
             return
         nuevos = list(MensajeWhatsApp.objects.filter(pk__in=[m.pk for m in nuevos]).order_by('created_at', 'id'))
-    hablar = services_voz.contesta_con_voz(conv, nuevos)
+    hablar = not conv.es_red and services_voz.contesta_con_voz(conv, nuevos)
     texto = _como_turno(nuevos, hablar)
     respuesta, uso = responder(conv, texto)
     _enviar_respuesta(conv, texto, respuesta, uso, hablar)
@@ -890,6 +912,15 @@ def _enviar_respuesta(conv, texto_cliente: str, respuesta, uso, hablar: bool = F
     Con `hablar`, una respuesta sin datos sale solo como nota de voz; con datos sale escrita y
     además hablada en breve. Lo que detuvo el filtro, un pase a una persona o el enlace del
     portal van siempre por texto, igual que cualquier respuesta cuya voz falle."""
+    enlace_whatsapp = getattr(conv, 'enlace_whatsapp', '')
+    if conv.es_red:
+        conv.enlace_whatsapp = ''
+        texto = filtrar_respuesta(conv, texto_cliente, respuesta) if respuesta else ''
+        if enlace_whatsapp:
+            texto = bloques(texto or 'Aquí seguimos por WhatsApp:', enlace=enlace_whatsapp)
+        if texto:
+            _enviar(conv, texto, uso=uso)
+        return
     pendiente = getattr(conv, 'enlace_portal_pendiente', None)
     conv.enlace_portal_pendiente = None
     if not respuesta and not pendiente:
@@ -1101,7 +1132,7 @@ def _respuestas_de_hoy():
     inicio = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
     return MensajeWhatsApp.objects.filter(
         direccion='AGENTE', automatico=False, created_at__gte=inicio,
-    ).exclude(texto__in=(AVISO_INICIAL, AVISO_ESPERA, MENSAJE_HUMANO)).exclude(es_voz=True, modelo='')
+    ).exclude(texto__in=(AVISO_INICIAL, services_redes.AVISO_INICIAL, AVISO_ESPERA, MENSAJE_HUMANO)).exclude(es_voz=True, modelo='')
 
 
 def _tope_alcanzado(conv) -> bool:
@@ -1168,9 +1199,15 @@ def _como_turno(recientes, hablar: bool = False) -> str:
             + '\n'.join(f"{etiquetas[m.direccion]}: {services_voz.linea_para_el_modelo(m)}" for m in recientes))
 
 
+def _transmitir(conv, texto: str, tipo: str = 'AGENTE_IA', trigger: str = 'SIGNAL'):
+    if conv.es_red:
+        return services_redes.enviar(conv, texto)
+    return enviar_whatsapp(tipo=tipo, telefono=conv.telefono, mensaje=texto, trigger=trigger)
+
+
 def _enviar(conv, texto: str, uso: dict | None = None):
     texto = texto.strip()[:LIMITE_WHATSAPP]
-    comm = enviar_whatsapp(tipo='AGENTE_IA', telefono=conv.telefono, mensaje=texto, trigger='SIGNAL')
+    comm = _transmitir(conv, texto)
     MensajeWhatsApp.objects.create(
         conversacion=conv, direccion='AGENTE', texto=texto, procesado=True,
         wamid=(comm.proveedor_id or None) if comm else None, **(uso or {}),
@@ -1206,7 +1243,7 @@ def _pedir_autorizacion_medios(conv) -> None:
 def _enviar_automatico(conv, texto: str) -> None:
     """Texto fijo del sistema: no cuenta como respuesta del modelo, así que
     los demás mensajes pendientes del cliente se le siguen pasando al agente."""
-    comm = enviar_whatsapp(tipo='AGENTE_IA', telefono=conv.telefono, mensaje=texto, trigger='SIGNAL')
+    comm = _transmitir(conv, texto)
     MensajeWhatsApp.objects.create(
         conversacion=conv, direccion='AGENTE', texto=texto, procesado=True, automatico=True,
         wamid=(comm.proveedor_id or None) if comm else None,
@@ -1225,16 +1262,16 @@ def _pasar_a_humano(conv, motivo: str, avisar: bool = True, categoria: str = '')
     alertar_equipo_email(
         None,
         pendiente=False,  # el pase a humano tiene su propio pendiente URGENTE, sin el texto del cliente
-        asunto=f"WhatsApp: {conv.nombre or conv.telefono} necesita atención",
-        cuerpo=(f"El agente de WhatsApp pasó la conversación a una persona.\n\n"
-                f"Cliente: {conv.nombre or '—'} ({conv.telefono})\nMotivo: {conv.motivo_humano}\n\n"
+        asunto=f"{conv.get_canal_display()}: {conv.nombre or conv.contacto} necesita atención",
+        cuerpo=(f"El agente de {conv.get_canal_display()} pasó la conversación a una persona.\n\n"
+                f"Cliente: {conv.nombre or '—'} ({conv.contacto})\nMotivo: {conv.motivo_humano}\n\n"
                 f"Últimos mensajes:\n{resumen}\n\n"
                 "Contesta desde Admin → Comunicación → Conversaciones (campo «Responder»). "
                 "Para que el agente vuelva a contestar, desmarca «Requiere humano» "
                 "(se reactiva solo si en 24 h nadie le escribe al cliente)."),
     )
     registrar_pendiente(
-        titulo=f"{conv.nombre or 'Un cliente'} ({conv.telefono}) necesita atención en WhatsApp",
+        titulo=f"{conv.nombre or 'Un cliente'} ({conv.contacto}) necesita atención en {conv.get_canal_display()}",
         detalle=f'Motivo: {conv.motivo_humano}. Contéstale desde Admin, Conversaciones.',
         rol=_rol_del_pase(conv, categoria), tipo='QUEJA' if categoria == 'queja' else 'PASE_HUMANO',
         severidad='URGENTE', objeto=conv)
@@ -1306,6 +1343,7 @@ def responder(conv, texto_cliente: str, *, propuestas: list | None = None):
     Sin ella, es el agente público de siempre."""
     direccion = propuestas is not None
     sistema, herramientas = (SYSTEM_PROMPT_DIRECCION, HERRAMIENTAS_DIRECCION) if direccion \
+        else (services_redes.SYSTEM_PROMPT, services_redes.HERRAMIENTAS_REDES) if conv.es_red \
         else (SYSTEM_PROMPT, HERRAMIENTAS)
     ahora = timezone.localtime()
     historial = list(conv.historial or [])
@@ -1315,10 +1353,11 @@ def responder(conv, texto_cliente: str, *, propuestas: list | None = None):
         historial = []
 
     fecha_hoy = date_format(ahora, 'l j \\d\\e F \\d\\e Y, H:i')
+    contexto = '' if direccion or conv.es_red else contexto_de_hoy(conv)
     messages = historial + [{
         'role': 'user',
         'content': [{'type': 'text',
-                     'text': (f'{"" if direccion else nota_para_el_modelo(conv) + contexto_de_hoy(conv)}'
+                     'text': (f'{"" if direccion else nota_para_el_modelo(conv) + contexto}'
                               f'[Hoy es {fecha_hoy}, hora de Yucatán]\n{texto_cliente}')}],
     }]
 
@@ -1368,10 +1407,15 @@ def _resultados_herramientas(conv, contenido, propuestas: list | None = None) ->
             continue
         if propuestas is not None:
             salida, error = ejecutar_direccion(bloque.name, bloque.input or {}, conv, propuestas)
+        elif conv.es_red and bloque.name not in services_redes.NOMBRES:
+            salida, error = json.dumps({'error': 'Herramienta no disponible en este canal.'}), True
         elif bloque.name == 'pasar_a_humano':
             entrada = bloque.input or {}
             _pasar_a_humano(conv, entrada.get('motivo', ''), categoria=entrada.get('categoria', ''))
             salida, error = json.dumps({'ok': True, 'nota': 'El equipo fue avisado.'}), False
+        elif conv.es_red and bloque.name in ('agendar_visita', 'continuar_en_whatsapp'):
+            r = services_redes.ejecutar_propia(conv, bloque.name, bloque.input or {})
+            salida, error = json.dumps(r, ensure_ascii=False), 'error' in r
         elif impedimento := services_voz.impedimento(conv, bloque.name, bloque.input or {}):
             salida, error = json.dumps({'error': impedimento}, ensure_ascii=False), True
         else:

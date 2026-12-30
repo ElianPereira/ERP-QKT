@@ -3,15 +3,15 @@ from django.core.management.base import BaseCommand, CommandError
 from comunicacion.services_meta_social import MetaError, PaginaMeta
 
 NECESARIOS = ('pages_read_engagement', 'pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata',
-              'pages_show_list')
-INSTAGRAM = ('instagram_basic', 'instagram_manage_comments')
+              'pages_show_list', 'pages_messaging')
+INSTAGRAM = ('instagram_basic', 'instagram_manage_comments', 'instagram_manage_messages')
 
 
 class Command(BaseCommand):
-    help = 'Comprueba el acceso de Kooxi a los comentarios de la página; --suscribir activa los avisos de Meta.'
+    help = 'Comprueba el acceso de Kooxi a los comentarios y mensajes de la página; --suscribir activa los avisos de Meta.'
 
     def add_arguments(self, parser):
-        parser.add_argument('--suscribir', action='store_true', help='Pide a Meta avisar de cada comentario nuevo.')
+        parser.add_argument('--suscribir', action='store_true', help='Pide a Meta avisar de cada comentario y mensaje nuevo.')
 
     def handle(self, *args, **opciones):
         if not PaginaMeta.configurada():

@@ -110,8 +110,16 @@ class ConversacionWhatsApp(models.Model):
     parte ya enviada cambia. Se reinicia entero, nunca a medias, cuando la
     conversación lleva más de 24 h sin mensajes.
     """
-    telefono = models.CharField(max_length=20, unique=True, verbose_name='Teléfono')
-    nombre = models.CharField(max_length=200, blank=True, verbose_name='Nombre en WhatsApp')
+    CANAL_CHOICES = [('WHATSAPP', 'WhatsApp'), ('MESSENGER', 'Messenger'), ('INSTAGRAM', 'Instagram')]
+
+    canal = models.CharField(max_length=10, choices=CANAL_CHOICES, default='WHATSAPP', db_default='WHATSAPP',
+                             db_index=True, verbose_name='Canal')
+    # Messenger e Instagram no dan teléfono: aquí va el id de la persona con la página y
+    # `telefono` lleva una clave sin dígitos (`services_redes.clave_contacto`).
+    contacto_id = models.CharField(max_length=64, blank=True, default='', db_default='', db_index=True,
+                                   verbose_name='ID en Meta')
+    telefono = models.CharField(max_length=80, unique=True, verbose_name='Teléfono')
+    nombre = models.CharField(max_length=200, blank=True, verbose_name='Nombre')
     cliente = models.ForeignKey(
         'comercial.Cliente', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='conversaciones_whatsapp', verbose_name='Cliente',
@@ -150,7 +158,16 @@ class ConversacionWhatsApp(models.Model):
         ordering = ['-ultimo_mensaje']
 
     def __str__(self):
-        return f"{self.nombre or 'Sin nombre'} ({self.telefono})"
+        return f"{self.nombre or 'Sin nombre'} ({self.contacto})"
+
+    @property
+    def es_red(self) -> bool:
+        return self.canal != 'WHATSAPP'
+
+    @property
+    def contacto(self) -> str:
+        """Cómo se identifica ante el equipo: su teléfono o la red desde la que escribe."""
+        return self.get_canal_display() if self.es_red else self.telefono
 
     def agente_en_pausa(self, ahora=None) -> bool:
         ahora = ahora or timezone.now()
@@ -231,7 +248,7 @@ class PaseAHumano(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.conversacion.telefono}: {self.motivo[:60]}"
+        return f"{self.conversacion.contacto}: {self.motivo[:60]}"
 
 
 class RespuestaBloqueada(models.Model):
