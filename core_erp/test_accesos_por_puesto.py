@@ -213,3 +213,5 @@ class NumerosDelEncargadoTest(_Base):
         self.assertIn('Lo que no supo contestar', html)
         for texto in ('Costo de la IA', 'Consumo por modelo', 'cuánto costó'):
             self.assertNotIn(texto, html)
+        self.assertNotIn('USD', html)
+        self.assertIn('Actividad por canal', html)

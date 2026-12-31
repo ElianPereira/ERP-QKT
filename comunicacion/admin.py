@@ -9,15 +9,18 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.html import format_html
+from django.utils.text import Truncator
 
 from core_erp import admin_ui as ui
-from core_erp.admin_filtros import con_titulo
+from core_erp.admin_filtros import con_titulo, filtro_periodo
 from core_erp.admin_utils import confirmar_accion_destructiva
 from core_erp.descargas import url_descarga
 from ventas.permisos import es_vendedor
 
 from . import (
     services_agente,
+    services_comentarios,
     services_direccion,
     services_pendientes,
     services_responsables,
@@ -27,6 +30,7 @@ from . import (
 from .models import (
     BajaWhatsApp,
     CambioResponsable,
+    ComentarioRed,
     ComunicacionCliente,
     ConversacionWhatsApp,
     EncuestaPostEvento,
@@ -91,7 +95,7 @@ class MensajeWhatsAppInline(admin.TabularInline):
 
 class FiltroOrigenAnuncio(admin.SimpleListFilter):
     """Conversaciones por el anuncio de Meta que las trajo (o sin anuncio)."""
-    title = 'Origen'
+    title = 'Anuncio'
     parameter_name = 'origen'
 
     def lookups(self, request, model_admin):
@@ -143,17 +147,19 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
     La lista y el detalle son una bandeja de chats (`admin/comunicacion/chat.html`);
     la tabla clásica sigue en `tabla/` y los datos del registro en `<id>/datos/`.
     """
-    list_display = ('ultimo_display', 'nombre', 'telefono', 'estado_badge', 'anuncio_display', 'cliente')
-    list_filter = ('requiere_humano', FiltroOrigenAnuncio)
+    list_display = ('ultimo_display', 'folio_display', 'nombre', 'contacto_display', 'canal', 'origen', 'estado_badge', 'anuncio_display', 'cliente')
+    list_filter = ('requiere_humano', 'canal', 'origen', FiltroOrigenAnuncio)
     search_fields = ('telefono', 'nombre', 'cliente__nombre', 'mensajes__texto')
-    fields = ('nombre', 'telefono', 'cliente', 'requiere_humano', 'motivo_humano',
-              'pausado_hasta', 'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
+    fields = ('nombre', 'canal', 'contacto_display', 'cliente', 'folio_display', 'contacto_id', 'vinculada_a', 'origen',
+              'requiere_humano', 'motivo_humano', 'pausado_hasta', 'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
               'anuncio_titulo', 'anuncio_id', 'anuncio_url')
     # El estado de Kooxi se cambia con el botón del chat, no editando campos.
-    readonly_fields = ('nombre', 'telefono', 'requiere_humano', 'motivo_humano', 'pausado_hasta',
+    readonly_fields = ('nombre', 'canal', 'contacto_display', 'folio_display', 'contacto_id', 'vinculada_a', 'origen',
+                       'requiere_humano', 'motivo_humano', 'pausado_hasta',
                        'ultimo_mensaje', 'consentimiento_en', 'consentimiento_marketing',
                        'anuncio_titulo', 'anuncio_id', 'anuncio_url')
     autocomplete_fields = ('cliente',)
+    list_select_related = ('cliente', 'vinculada_a')
     inlines = (MensajeWhatsAppInline,)
     actions = ('reactivar_agente',)
 
@@ -252,7 +258,7 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
         return TemplateResponse(request, 'admin/comunicacion/chat.html', {
             **self.admin_site.each_context(request),
             'opts': self.opts,
-            'title': conv.nombre or conv.telefono if conv else 'Conversaciones',
+            'title': conv.nombre or conv.contacto if conv else 'Conversaciones',
             'chats': chats,
             'abierta': abierta,
             'pestana': pestana,
@@ -319,6 +325,14 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
     def ultimo_display(self, obj):
         return date_format(timezone.localtime(obj.ultimo_mensaje), 'd M Y H:i')
 
+    @admin.display(description='Folio', ordering='id')
+    def folio_display(self, obj):
+        return obj.folio
+
+    @admin.display(description='Teléfono', ordering='telefono')
+    def contacto_display(self, obj):
+        return obj.telefono_verificado or ui.vacio()
+
     @admin.display(description='Anuncio')
     def anuncio_display(self, obj):
         if not (obj.anuncio_id or obj.anuncio_url):
@@ -336,6 +350,70 @@ class ConversacionWhatsAppAdmin(admin.ModelAdmin):
         for conv in convs:
             services_agente.reactivar_agente(conv, request.user)
         self.message_user(request, f'Agente reactivado en {len(convs)} conversación(es).')
+
+
+@admin.register(ComentarioRed)
+class ComentarioRedAdmin(admin.ModelAdmin):
+    """Comentarios de Facebook e Instagram y lo que Kooxi contestó. Solo consulta, más publicar y reintentar."""
+    list_display = ('texto_corto', 'red', 'estado_badge', 'respuesta_corta', 'autor', 'fecha')
+    list_filter = ('estado', 'plataforma', 'tipo_respuesta', filtro_periodo('publicado_en', 'Comentó'))
+    search_fields = ('texto', 'respuesta', 'autor')
+    columnas_texto = ('texto_corto', 'respuesta_corta')
+    actions = ['publicar_borradores', 'reintentar']
+    fields = ('plataforma', 'autor', 'publicado_en', 'texto', 'ver_en_red', 'estado', 'tipo_respuesta', 'respuesta',
+              'respondido_en', 'motivo', 'intentos', 'modelo', 'tokens_entrada', 'tokens_salida')
+    readonly_fields = fields
+
+    TONOS_ESTADO = {'PENDIENTE': ui.ALERTA, 'PROCESANDO': ui.ALERTA, 'BORRADOR': ui.INFO, 'RESPONDIDO': ui.EXITO,
+                    'ATENDIDO': ui.EXITO, 'OMITIDO': ui.NEUTRO, 'ERROR': ui.ERROR}
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description='Comentario')
+    def texto_corto(self, obj):
+        return Truncator(obj.texto).chars(120) or 'Sin texto'
+
+    @admin.display(description='Respuesta')
+    def respuesta_corta(self, obj):
+        return Truncator(obj.respuesta or obj.motivo).chars(160) or ui.vacio()
+
+    @admin.display(description='Red', ordering='plataforma')
+    def red(self, obj):
+        return ui.badge(obj.get_plataforma_display(), ui.NEUTRO, categoria=True)
+
+    @admin.display(description='Estado', ordering='estado')
+    def estado_badge(self, obj):
+        return ui.badge_por_valor(obj.estado, self.TONOS_ESTADO, obj.get_estado_display())
+
+    @admin.display(description='Comentó', ordering='publicado_en')
+    def fecha(self, obj):
+        return date_format(timezone.localtime(obj.publicado_en), 'd M H:i')
+
+    @admin.display(description='Publicación')
+    def ver_en_red(self, obj):
+        if not obj.enlace.startswith('https://'):
+            return ui.vacio()
+        return format_html('<a href="{}" target="_blank" rel="noopener noreferrer">Abrir en {}</a>', obj.enlace,
+                           obj.get_plataforma_display())
+
+    @admin.action(permissions=['change'], description='Publicar los borradores')
+    @confirmar_accion_destructiva('La respuesta se publica en la red y cualquiera puede leerla.')
+    def publicar_borradores(self, request, queryset):
+        pagina = services_comentarios.PaginaMeta()
+        ids = list(queryset.filter(estado='BORRADOR').values_list('pk', flat=True)[:10])
+        hechos = sum(services_comentarios.atender(pk, pagina, publicar_borrador=True) == 'RESPONDIDO' for pk in ids)
+        self.message_user(request, f'{hechos} de {len(ids)} respuesta(s) publicada(s).',
+                          messages.SUCCESS if hechos else messages.WARNING)
+
+    @admin.action(permissions=['change'], description='Volver a intentar')
+    def reintentar(self, request, queryset):
+        hechos = queryset.filter(estado='ERROR').update(estado='PENDIENTE', intentos=0)
+        self.message_user(request, f'{hechos} comentario(s) en cola; Kooxi los contesta en unos minutos.',
+                          messages.SUCCESS if hechos else messages.WARNING)
 
 
 @admin.register(BajaWhatsApp)

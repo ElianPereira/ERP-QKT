@@ -110,8 +110,28 @@ class ConversacionWhatsApp(models.Model):
     parte ya enviada cambia. Se reinicia entero, nunca a medias, cuando la
     conversación lleva más de 24 h sin mensajes.
     """
-    telefono = models.CharField(max_length=20, unique=True, verbose_name='Teléfono')
-    nombre = models.CharField(max_length=200, blank=True, verbose_name='Nombre en WhatsApp')
+    CANAL_CHOICES = [('WHATSAPP', 'WhatsApp'), ('MESSENGER', 'Messenger'), ('INSTAGRAM', 'Instagram')]
+
+    canal = models.CharField(max_length=10, choices=CANAL_CHOICES, default='WHATSAPP', db_default='WHATSAPP',
+                             db_index=True, verbose_name='Canal')
+    # Messenger e Instagram no dan teléfono: aquí va el id de la persona con la página y
+    # `telefono` lleva una clave sin dígitos (`services_redes.clave_contacto`).
+    contacto_id = models.CharField(max_length=64, blank=True, default='', db_default='', db_index=True,
+                                   verbose_name='ID en Meta')
+    telefono = models.CharField(max_length=80, unique=True, verbose_name='Teléfono')
+    # El cliente siguió por WhatsApp con el enlace de Kooxi: el número con que llegó queda verificado.
+    codigo_enlace = models.CharField(max_length=6, null=True, blank=True, unique=True,
+                                     verbose_name='Código del enlace a WhatsApp')
+    codigo_enlace_en = models.DateTimeField(null=True, blank=True, verbose_name='Código creado el')
+    vinculada_a = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name='redes', verbose_name='WhatsApp verificado')
+    ORIGEN_CHOICES = [
+        ('ANUNCIO', 'Anuncio'), ('HISTORIA', 'Historia o publicación'), ('ENLACE', 'Enlace o código QR'),
+        ('WEB', 'Página web'), ('RED', 'Messenger o Instagram'), ('DIRECTO', 'Orgánico'),
+    ]
+    origen = models.CharField(max_length=10, choices=ORIGEN_CHOICES, blank=True, default='', db_default='',
+                              verbose_name='Cómo llegó')
+    nombre = models.CharField(max_length=200, blank=True, verbose_name='Nombre')
     cliente = models.ForeignKey(
         'comercial.Cliente', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='conversaciones_whatsapp', verbose_name='Cliente',
@@ -150,7 +170,32 @@ class ConversacionWhatsApp(models.Model):
         ordering = ['-ultimo_mensaje']
 
     def __str__(self):
-        return f"{self.nombre or 'Sin nombre'} ({self.telefono})"
+        return f"{self.nombre or 'Sin nombre'} ({self.contacto})"
+
+    @property
+    def es_red(self) -> bool:
+        return self.canal != 'WHATSAPP'
+
+    @property
+    def folio(self) -> str:
+        """Identificador único del chat, para reportes: MSG-0012, IG-0015 o WA-0003."""
+        return '%s-%04d' % ({'MESSENGER': 'MSG', 'INSTAGRAM': 'IG'}.get(self.canal, 'WA'), self.pk or 0)
+
+    @property
+    def telefono_verificado(self) -> str:
+        """El número con que de verdad escribió por WhatsApp; vacío si solo ha escrito por una red."""
+        if not self.es_red:
+            return self.telefono
+        return self.vinculada_a.telefono if self.vinculada_a_id else ''
+
+    @property
+    def llego_por(self) -> str:
+        return 'ANUNCIO' if self.anuncio_id or self.anuncio_url else self.origen or 'DIRECTO'
+
+    @property
+    def contacto(self) -> str:
+        """Cómo se identifica ante el equipo: su teléfono o la red desde la que escribe."""
+        return self.get_canal_display() if self.es_red else self.telefono
 
     def agente_en_pausa(self, ahora=None) -> bool:
         ahora = ahora or timezone.now()
@@ -231,7 +276,7 @@ class PaseAHumano(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.conversacion.telefono}: {self.motivo[:60]}"
+        return f"{self.conversacion.contacto}: {self.motivo[:60]}"
 
 
 class RespuestaBloqueada(models.Model):
@@ -738,3 +783,52 @@ class FotoInspeccion(models.Model):
         verbose_name = 'Foto de inspección'
         verbose_name_plural = 'Fotos'
         ordering = ['id']
+
+
+class ComentarioRed(models.Model):
+    """Comentario público en una publicación o anuncio de Facebook o Instagram y lo que Kooxi contestó."""
+    PLATAFORMA_CHOICES = [('FACEBOOK', 'Facebook'), ('INSTAGRAM', 'Instagram')]
+    ESTADO_CHOICES = [
+        ('PENDIENTE', 'Por contestar'),
+        ('PROCESANDO', 'Contestando'),
+        ('BORRADOR', 'Borrador sin publicar'),
+        ('RESPONDIDO', 'Contestado por Kooxi'),
+        ('ATENDIDO', 'Ya lo contestó la página'),
+        ('OMITIDO', 'No requiere respuesta'),
+        ('ERROR', 'No se pudo contestar'),
+    ]
+    TIPO_CHOICES = [('ESPECIFICA', 'Específica'), ('GENERICA', 'Genérica'), ('QUEJA', 'Queja')]
+
+    plataforma = models.CharField(max_length=10, choices=PLATAFORMA_CHOICES, verbose_name='Red')
+    comentario_id = models.CharField(max_length=100, unique=True, verbose_name='ID en Meta')
+    raiz_id = models.CharField(max_length=100, verbose_name='Comentario principal del hilo')
+    publicacion_id = models.CharField(max_length=100, blank=True, db_index=True, verbose_name='Publicación')
+    enlace = models.URLField(max_length=500, blank=True, verbose_name='Enlace')
+    autor_id = models.CharField(max_length=100, blank=True, verbose_name='ID del autor')
+    autor = models.CharField(max_length=200, blank=True, verbose_name='Autor')
+    texto = models.TextField(blank=True, verbose_name='Comentario')
+    publicado_en = models.DateTimeField(db_index=True, verbose_name='Comentó')
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default='PENDIENTE', db_index=True,
+                              verbose_name='Estado')
+    tipo_respuesta = models.CharField(max_length=10, choices=TIPO_CHOICES, blank=True, verbose_name='Tipo')
+    respuesta = models.TextField(blank=True, verbose_name='Respuesta')
+    respuesta_id = models.CharField(max_length=100, blank=True, verbose_name='ID de la respuesta')
+    respondido_en = models.DateTimeField(null=True, blank=True, verbose_name='Contestado')
+    motivo = models.CharField(max_length=300, blank=True, verbose_name='Detalle')
+    intentos = models.PositiveSmallIntegerField(default=0, verbose_name='Intentos')
+    tomado_en = models.DateTimeField(null=True, blank=True, verbose_name='Último intento')
+    modelo = models.CharField(max_length=60, blank=True, verbose_name='Modelo')
+    tokens_entrada = models.PositiveIntegerField(default=0, verbose_name='Tokens de entrada')
+    tokens_salida = models.PositiveIntegerField(default=0, verbose_name='Tokens de salida')
+    tokens_cache_lectura = models.PositiveIntegerField(default=0, verbose_name='Tokens leídos de caché')
+    tokens_cache_escritura = models.PositiveIntegerField(default=0, verbose_name='Tokens escritos en caché')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Creado')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Actualizado')
+
+    class Meta:
+        verbose_name = 'Comentario'
+        verbose_name_plural = 'Comentarios'
+        ordering = ['-publicado_en', '-id']
+
+    def __str__(self):
+        return f'{self.get_plataforma_display()} · {self.autor or "Sin nombre"}'

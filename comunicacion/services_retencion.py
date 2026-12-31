@@ -16,7 +16,8 @@ desde el último mensaje de la conversación:
 
 Vencido el plazo se borran la conversación, sus mensajes y las copias del
 texto que quedaron en la bitácora de comunicaciones (respuestas del agente
-y respuestas del equipo desde el admin). Es borrado físico a propósito: el
+y respuestas del equipo desde el admin). Los comentarios de Facebook e
+Instagram son consultas: 1 año desde que se publicaron. Es borrado físico a propósito: el
 aviso promete supresión, y una conversación no es un registro contable.
 """
 from datetime import timedelta
@@ -25,7 +26,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import ComunicacionCliente, ConversacionWhatsApp
+from .models import ComentarioRed, ComunicacionCliente, ConversacionWhatsApp
 
 PLAZOS = {
     'CONTRATACION': timedelta(days=365 * 5),
@@ -39,7 +40,7 @@ def categoria(conv) -> str:
     from comercial.models import Cotizacion
     contratada = Cotizacion.objects.filter(
         Q(estado__in=ESTADOS_CONTRATADOS) | Q(pagos__isnull=False),
-        cliente__telefono__endswith=conv.telefono[-10:],
+        cliente__telefono__endswith=(conv.telefono_verificado or conv.telefono)[-10:],
     ).exists()
     if contratada:
         return 'CONTRATACION'
@@ -79,4 +80,8 @@ def purgar_conversaciones(*, aplicar=False, ahora=None) -> dict:
             with transaction.atomic():
                 copias.delete()
                 conv.delete()  # sus MensajeWhatsApp caen en cascada
+    comentarios = ComentarioRed.objects.filter(publicado_en__lt=ahora - PLAZOS['CONSULTA'])
+    resumen['comentarios'] = comentarios.count()
+    if aplicar:
+        comentarios.delete()
     return resumen

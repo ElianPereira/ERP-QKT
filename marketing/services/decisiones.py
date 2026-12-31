@@ -25,7 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterator, List, Optional
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
@@ -586,6 +586,10 @@ def en_horario(ahora: datetime) -> bool:
     return HORA_INICIO <= timezone.localtime(ahora).hour < HORA_FIN
 
 
+def _contacto(lead) -> str:
+    return f'teléfono terminado en {lead.telefono[-4:]}' if lead.telefono else f'chat {lead.conversacion.folio}'
+
+
 def revisar_sin_respuesta(ahora: Optional[datetime] = None, parametros: Optional[ParametroMarketing] = None) -> list:
     """Pendiente URGENTE al ENCARGADO por cada prospecto abierto cuyo último mensaje es suyo y lleva más de
     N minutos sin respuesta, dentro de 8:00 a 20:00 (Mérida). La espera de lo escrito fuera de horario se
@@ -600,7 +604,8 @@ def revisar_sin_respuesta(ahora: Optional[datetime] = None, parametros: Optional
     leads = (Lead.objects.exclude(etapa__in=Lead.CERRADAS).filter(conversacion__isnull=False)
              .select_related('conversacion').order_by('id'))
     for lead in leads:
-        ultimo = MensajeWhatsApp.objects.filter(conversacion=lead.conversacion).order_by('-created_at', '-id').first()
+        ultimo = MensajeWhatsApp.objects.filter(
+            Q(conversacion=lead.conversacion) | Q(conversacion__vinculada_a=lead.conversacion)).order_by('-created_at', '-id').first()
         if ultimo is None or ultimo.direccion != 'ENTRADA' or ultimo.created_at < ahora - timedelta(hours=MAX_ESPERA_HORAS):
             continue
         espera = ahora - max(ultimo.created_at, apertura)
@@ -610,7 +615,7 @@ def revisar_sin_respuesta(ahora: Optional[datetime] = None, parametros: Optional
         pendiente = registrar_pendiente(
             titulo=f'Prospecto sin respuesta hace {minutos} min', rol=rol_ventas(), tipo='PROSPECTO',
             severidad='URGENTE', objeto=lead, clave_idempotencia=f'mkt_sin_respuesta:{lead.pk}',
-            detalle=(f'Prospecto: {lead.nombre or "sin nombre"} (teléfono terminado en {lead.telefono[-4:]})\n'
+            detalle=(f'Prospecto: {lead.nombre or "sin nombre"} ({_contacto(lead)})\n'
                      f'Canal: {lead.get_fuente_display()}\n'
                      f'Su último mensaje espera respuesta desde las {timezone.localtime(max(ultimo.created_at, apertura)):%H:%M}.\n'
                      f'Responde desde Conversaciones: {_base_url()}{reverse("admin:comunicacion_conversacionwhatsapp_changelist")}'))

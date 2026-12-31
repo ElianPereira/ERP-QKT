@@ -71,7 +71,7 @@ def _datos_del_cliente(conv) -> tuple[set, set]:
     """Folios y correos que sí son de quien escribe, en cualquier estado
     (mismo criterio de teléfono que `herramientas_agente.cotizaciones_del_telefono`)."""
     from comercial.models import Cotizacion
-    telefono = _digitos(conv.telefono)
+    telefono = _digitos(conv.telefono) if conv else ''
     if len(telefono) < 10:
         return set(), set()
     suyas = Cotizacion.objects.filter(cliente__telefono__endswith=telefono[-10:])
@@ -80,8 +80,13 @@ def _datos_del_cliente(conv) -> tuple[set, set]:
     return folios, correos
 
 
+def _entradas(conv):
+    return conv.mensajes.filter(direccion='ENTRADA').values_list('texto', flat=True) if conv else ()
+
+
 def revisar_filtro(conv, texto: str) -> str:
-    """'' si la respuesta pasa; si no, el motivo."""
+    """'' si la respuesta pasa; si no, el motivo. Sin `conv` es un texto público
+    (comentarios): no hay ningún dato de cliente permitido."""
     if _RE_INTERNO.search(texto):
         return f'Menciona algo interno: «{_RE_INTERNO.search(texto).group(0)}».'
     if _RE_TOKEN_PORTAL.search(texto):
@@ -92,13 +97,16 @@ def revisar_filtro(conv, texto: str) -> str:
         if int(m.group(1)) not in folios_cliente:
             return f'Menciona un folio que no es de este número ({m.group(0)}).'
 
-    permitidos = {_digitos(conv.telefono)[-10:]}
+    permitidos = {_digitos(conv.telefono)[-10:]} if conv else set()
     publico = _digitos(getattr(settings, 'META_WA_KOOXI_NUMERO', ''))
     if len(publico) >= 10:
         permitidos.add(publico[-10:])
     # La CLABE de la Quinta (la que la herramienta le da al cliente para transferir) es la única
     # cuenta que puede salir; cualquier otra de 10+ dígitos sigue deteniéndose.
     sin_clabe_propia = texto.replace(CLABE_QKT, ' ')
+    if conv and conv.es_red:
+        # Sin teléfono propio en el canal: el que el cliente dictó para su visita se le puede repetir.
+        permitidos |= {_digitos(m.group(0))[-10:] for t in _entradas(conv) for m in _RE_TELEFONO.finditer(t or '')}
     for m in _RE_TELEFONO.finditer(_RE_FOLIO_ARCO.sub(' ', _RE_FECHA.sub(' ', sin_clabe_propia))):
         digitos = _digitos(m.group(0))
         if len(digitos) >= 10 and digitos[-10:] not in permitidos:
@@ -106,8 +114,7 @@ def revisar_filtro(conv, texto: str) -> str:
 
     # Un correo que el propio cliente escribió en este chat (p. ej. el de su solicitud
     # ARCO) puede repetírsele: no revela nada que no haya dicho él.
-    escritos = {c.lower() for m in conv.mensajes.filter(direccion='ENTRADA').values_list('texto', flat=True)
-                for c in _RE_CORREO.findall(m or '')}
+    escritos = {c.lower() for m in _entradas(conv) for c in _RE_CORREO.findall(m or '')}
     for correo in _RE_CORREO.findall(texto):
         correo = correo.lower()
         if not correo.endswith('@' + DOMINIO_PUBLICO) and correo not in correos_cliente | escritos:
@@ -201,7 +208,8 @@ def revisar_juez(conv, pregunta: str, texto: str) -> str:
         )
         datos = json.loads(next(b.text for b in r.content if b.type == 'text'))
     except (anthropic.APIError, StopIteration, ValueError, KeyError):
-        logger.exception("Agente WhatsApp: el juez no respondió para %s; la respuesta sigue", conv.telefono)
+        logger.exception("Agente WhatsApp: el juez no respondió para %s; la respuesta sigue",
+                         conv.telefono if conv else 'un comentario')
         return ''
     categoria = datos.get('categoria')
     cita = (datos.get('cita') or '').strip()
