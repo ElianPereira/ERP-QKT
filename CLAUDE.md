@@ -312,6 +312,22 @@ salvo que queden obsoletas.
   el prospecto de un chat con `pipeline.identidad(conv)`; `Lead.objects` excluye los fusionados (`Lead.todos` los trae). `origen` dice cómo llegó cada chat. Las respuestas automáticas de Meta se apagan al
   publicar. El tablero y el reporte de Kooxi traen costo por canal. Sin probar contra Meta ni el modelo real; pasos en `docs/kooxi_redes.md`.
 
+- 2026-12-30 — **Rentabilidad por servicio** (aprobado por el propietario; sin migración, sin zonas restringidas; ninguna cifra previa cambió). El reporte
+  «Rentabilidad por evento» trae el servicio de cada venta y un bloque «Por servicio» (`por_servicio`: venta, costos, utilidad bruta, margen y comisión) en PDF y
+  Excel. Es utilidad **real del periodo**; la de Indicadores es unitaria, para planear. Los gastos operativos no se reparten entre servicios. El Estado
+  de resultados no los distingue: ambos son la unidad QUINTA.
+
+- 2026-12-30 — **El encargado sube y clasifica compras y da de alta insumos** (pedido del propietario; corrige la entrada de abajo; sin migración ni zonas
+  restringidas). `compra` e `insumo` con view/add/change, sin borrar. El costo del insumo solo se captura en el alta. «Cambiar forma de pago» es solo de
+  Dirección. «Gastos por categoría» pide ahora `view_gasto` (Dirección y contador), no `view_compra`.
+
+- 2026-12-30 — **Cada puesto ve solo lo suyo** (pedido del propietario; sin zonas restringidas; migraciones `nomina.0011` y `reportes.0010`, solo permisos).
+  **Staff** ya no tiene permisos de modelo: solo «Mis recibos» (`nomina/views_recibos.py`; el Empleado sale de `Empleado.usuario`, nunca de un parámetro). **Encargado**:
+  precio, pagado, saldo, depósitos y cartera; sin costos, Compras, utilidad, «Cobrado», reportes de ventas ni pendientes de Dirección o del contador
+  (`services_pendientes.sin_los_de_direccion`), y en la bitácora no salen los avisos internos. Una cifra del negocio completo va con `ventas.permisos.solo_direccion`; una
+  columna de costo en el admin, con `SinCostosMixin`. **Un enlace de la barra superior pide el mismo permiso que su vista** (`core_erp/test_accesos_por_puesto.py` abre todos
+  los de cada grupo). `/admin/manual/` atrapaba la lista «Descargas»: una ruta `<slug>` junto al admin debe excluir los modelos de esa app.
+
 - 2026-12-30 — **Grupos con el nombre del puesto** (pedido del propietario; sin zonas restringidas; migración `comercial.0153`, solo renombra). `Ventas` →
   **`Encargado`**, `Vendedor` → **`Ventas`** (la vendedora; `ventas.permisos.es_vendedor`), `Nómina` → **`Staff`**; `Contabilidad` = el contador. **Las entradas
   anteriores usan los nombres viejos.** Regresar a una versión anterior exige revertir antes la 0153: su `crear_grupos_permisos` le daría a la vendedora los permisos

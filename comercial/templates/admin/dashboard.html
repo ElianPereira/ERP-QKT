@@ -10,6 +10,9 @@
         </div>
         {% if perms.comercial.add_cotizacion %}
         <a href="{% url 'admin:comercial_cotizacion_add' %}" class="qkt-btn qkt-btn--primario"><i class="fas fa-plus" aria-hidden="true"></i> Nueva cotización</a>
+        {% elif perms.nomina.ver_mis_recibos %}
+        {# En celular la barra superior no se ve: este botón es su entrada. #}
+        <a href="{% url 'mis_recibos' %}" class="qkt-btn qkt-btn--primario"><i class="fas fa-money-check-alt" aria-hidden="true"></i> Mis recibos</a>
         {% endif %}
     </div>
 

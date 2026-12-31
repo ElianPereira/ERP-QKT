@@ -10,10 +10,10 @@ roles: [DIRECCION]
 
 | Grupo | Qué recibe |
 |---|---|
-| Encargado | El encargado: operación diaria |
+| Encargado | El encargado: operación diaria. De dinero ve el precio, lo pagado y el saldo de cada venta, los depósitos y la cartera. Sube y clasifica compras y da de alta insumos. No ve costos de las ventas, utilidad ni reportes de ventas o gastos |
 | Ventas | La vendedora: cotizar, cobrar, visitas. Sin costos ni cancelaciones |
 | Contabilidad | El contador: contabilidad y facturación. Consulta, sin cambiar nada, las compras y los recibos de nómina |
-| Staff | Empleados y recibos de nómina. Ve y cambia los de **todos**: no lo asignes a quien solo deba ver lo suyo |
+| Staff | Cada empleado: solo **Mis recibos**, con los suyos. Su usuario debe estar ligado a su ficha en **Nómina → Empleados** |
 
 2. **Baja de alguien**: desactiva su usuario; **no lo borres**.
 3. El usuario de **Dirección** es superusuario y pide código de verificación al entrar.

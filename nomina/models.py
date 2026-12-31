@@ -230,6 +230,7 @@ class ReciboNomina(models.Model):
     class Meta:
         verbose_name = "Recibo"
         verbose_name_plural = "Recibos"
+        permissions = [('ver_mis_recibos', 'Puede ver su propia pantalla «Mis recibos»')]
 
     def __str__(self):
         return f"Pago {self.empleado} - ${self.total_pagado} [{self.estado}]"

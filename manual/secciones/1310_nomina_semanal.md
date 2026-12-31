@@ -25,6 +25,13 @@ Regístralo en Jibble y en **Nómina → Empleados** con el **mismo nombre** y s
 
 Cuando pagas en efectivo, en **Nómina → Recibos** marca el recibo y elige **Marcar como pagado en efectivo (solo administrativo)**. Es solo un registro: no mueve dinero.
 
+### Que cada empleado vea sus recibos
+
+1. Crea su usuario con el grupo **Staff** (sección *Administrar el sistema*).
+2. En **Nómina → Empleados**, abre su ficha y elígelo en **Usuario**.
+
+Al entrar verá el botón **Mis recibos**, solo con los suyos.
+
 ### Qué hacer si…
 
 :::quehacer Llega el pendiente «Nómina: por revisar»

@@ -104,7 +104,7 @@ class RolesTest(TestCase):
         self.assertEqual(sv.roles_de(usuario('ven', 'Ventas')), {'TODOS', 'VENTAS'})
         self.assertEqual(sv.roles_de(usuario('enc', 'Encargado')), {'TODOS', 'ENCARGADO'})
         self.assertEqual(sv.roles_de(usuario('con', 'Contabilidad')), {'TODOS', 'CONTADOR'})
-        self.assertEqual(sv.roles_de(usuario('nom', 'Staff')), {'TODOS'})
+        self.assertEqual(sv.roles_de(usuario('nom', 'Staff')), {'TODOS', 'OPERACION'})
         self.assertEqual(sv.roles_de(usuario('sin')), {'TODOS'})
         self.assertEqual(sv.roles_de(usuario('dir', superusuario=True)), set(sv.ROLES_VALIDOS))
 

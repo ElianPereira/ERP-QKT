@@ -5,7 +5,7 @@ SOLO LECTURA. Cada cifra sale del servicio que ya la define (Indicadores, cobran
 pagos recibidos, cumplimiento): aquí no se redefine ninguna, así el panel nunca dice algo distinto
 que su pantalla de detalle, a la que siempre enlaza.
 
-Quién ve qué: cada bloque pide el permiso de su área. Venta contra meta, utilidad y venta por mes son
+Quién ve qué: cada bloque pide el permiso de su área. Venta contra meta, utilidad, cobrado y venta por mes son
 solo de Dirección (superusuario), igual que Indicadores. El personal de ventas (grupo Ventas) no ve
 dinero: ni siquiera se calcula (Issue #505).
 
@@ -176,10 +176,11 @@ def embudo(hoy, con_marketing: bool) -> list:
 
 def _pendientes(usuario, hoy, cobranza):
     from comunicacion.models import Pendiente
+    from comunicacion.services_pendientes import sin_los_de_direccion
 
     abiertos = Pendiente.objects.filter(estado='ABIERTO')
     if not usuario.is_superuser:
-        abiertos = abiertos.exclude(tipo='PROVEEDOR')  # Igual que la bandeja: llevan costos.
+        abiertos = sin_los_de_direccion(abiertos)
     datos = abiertos.aggregate(n=Count('pk'), urgentes=Count('pk', filter=Q(severidad='URGENTE')),
                                vencidos=Count('pk', filter=Q(vence_en__lt=timezone.now())))
     if not datos['n']:
@@ -400,7 +401,7 @@ def armar_panel(usuario, hoy=None) -> dict:
         'hoy': hoy,
         'atencion': por_atender(usuario, hoy, cobranza),
         'por_cobrar': cobranza,
-        'cobrado': _seguro(cobrado, hoy) if ve_cobros else None,
+        'cobrado': _seguro(cobrado, hoy) if direccion else None,
         'disponible': _seguro(disponible) if usuario.has_perm('contabilidad.view_cuentabancaria') else None,
         'mes': _seguro(mes_contra_meta, hoy) if direccion else None,
         'embudo': _seguro(embudo, hoy, direccion) if ve_cotizaciones and not vendedor else None,
