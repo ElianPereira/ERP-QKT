@@ -8,7 +8,9 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -94,6 +96,26 @@ class TableroTest(TestCase):
         Cotizacion.objects.filter(pk=cot.pk).update(estado='CONFIRMADA')
         c = services_tablero.metricas_agente(30)['conversion']
         self.assertEqual((c['nuevas'], c['con_cotizacion'], c['con_pago'], c['tasa_pago']), (1, 1, 1, 100))
+
+    def test_las_consultas_no_crecen_con_las_conversaciones(self):
+        with CaptureQueriesContext(connection) as antes:
+            services_tablero.metricas_agente(30)
+        ahora = timezone.now()
+        for i in range(12):  # 4 sin pagar, 4 con un pago y 4 que ya habían cotizado antes de escribir
+            conv = services_agente.recibir_mensaje(
+                telefono=f'52999000{i:04d}', nombre=f'C{i}', texto='Hola', wamid=f'n{i}')
+            cliente = Cliente.objects.create(nombre=f'C{i}', telefono=conv.telefono[-10:])
+            cot = Cotizacion.objects.create(cliente=cliente, tipo_servicio='PASADIA', num_personas=15,
+                                            fecha_evento=timezone.localdate() + timedelta(days=30))
+            if i % 3 == 1:
+                Pago.objects.bulk_create([Pago(cotizacion=cot, monto=Decimal('1000.00'), metodo='EFECTIVO')])
+            elif i % 3 == 2:
+                Cotizacion.objects.filter(pk=cot.pk).update(created_at=ahora - timedelta(days=1))
+        with self.assertNumQueries(len(antes)):
+            m = services_tablero.metricas_agente(30)
+        c = m['conversion']
+        self.assertEqual((c['nuevas'], c['con_cotizacion'], c['con_pago']), (13, 8, 4))
+        self.assertEqual([(f['conversaciones'], f['con_cotizacion'], f['con_pago']) for f in m['origenes']], [(13, 8, 4)])
 
     def test_modelo_sin_precio_no_inventa_costo(self):
         MensajeWhatsApp.objects.update(modelo='claude-desconocido')
