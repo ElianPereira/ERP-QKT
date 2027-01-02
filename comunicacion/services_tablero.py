@@ -8,7 +8,7 @@ conversaciones terminaron en cotización y en pago. Solo lectura.
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Avg, Count, F, Q, Sum
+from django.db.models import Avg, Count, Exists, F, OuterRef, Q, Sum
 from django.utils import timezone
 
 from .models import (
@@ -133,26 +133,36 @@ def _voz(mensajes) -> dict:
     }
 
 
-def _conversion(conversaciones) -> dict:
-    """Conversaciones nuevas del periodo que acabaron en cotización y en pago.
+def _resultados(conversaciones) -> dict:
+    """{id: si pagó} de las conversaciones que acabaron en cotización, en una sola consulta.
 
     Liga por los últimos 10 dígitos del teléfono (mismo criterio que
     `herramientas_agente.cotizaciones_del_telefono`) y solo cuenta
     cotizaciones creadas después del primer mensaje: la que ya existía no la
     trajo el agente.
     """
-    from comercial.models import Cotizacion
+    from comercial.models import Cotizacion, Pago
 
-    con_cotizacion = con_pago = 0
+    if not conversaciones:
+        return {}
+    por_telefono = {}
+    for telefono, creada, estado, con_pagos in Cotizacion.objects.filter(
+            created_at__gte=min(c.created_at for c in conversaciones)).values_list(
+            'cliente__telefono', 'created_at', 'estado', Exists(Pago.objects.filter(cotizacion=OuterRef('pk')))):
+        por_telefono.setdefault((telefono or '')[-10:], []).append((creada, estado in ESTADOS_PAGADOS or con_pagos))
+    resultados = {}
     for conv in conversaciones:
-        cotizaciones = Cotizacion.objects.filter(
-            cliente__telefono__endswith=(conv.telefono_verificado or conv.telefono)[-10:], created_at__gte=conv.created_at)
-        if not cotizaciones.exists():
-            continue
-        con_cotizacion += 1
-        if cotizaciones.filter(estado__in=ESTADOS_PAGADOS).exists() or cotizaciones.filter(
-                pagos__isnull=False).exists():
-            con_pago += 1
+        pagadas = [pagada for creada, pagada in por_telefono.get(
+            (conv.telefono_verificado or conv.telefono)[-10:], ()) if creada >= conv.created_at]
+        if pagadas:
+            resultados[conv.pk] = any(pagadas)
+    return resultados
+
+
+def _conversion(conversaciones, resultados) -> dict:
+    """Conversaciones nuevas del periodo que acabaron en cotización y en pago (`_resultados`)."""
+    suyos = [resultados[c.pk] for c in conversaciones if c.pk in resultados]
+    con_cotizacion, con_pago = len(suyos), sum(suyos)
     total = len(conversaciones)
     return {
         'nuevas': total,
@@ -163,7 +173,7 @@ def _conversion(conversaciones) -> dict:
     }
 
 
-def _origenes(conversaciones) -> list:
+def _origenes(conversaciones, resultados) -> list:
     """Conversaciones nuevas por canal y por cómo llegó la persona, con o sin anuncio."""
     canales, origenes = dict(ConversacionWhatsApp.CANAL_CHOICES), dict(ConversacionWhatsApp.ORIGEN_CHOICES)
     grupos = {}
@@ -171,7 +181,7 @@ def _origenes(conversaciones) -> list:
         grupos.setdefault((conv.canal, conv.llego_por), []).append(conv)
     filas = []
     for (canal, origen), convs in grupos.items():
-        conversion = _conversion(convs)
+        conversion = _conversion(convs, resultados)
         filas.append({
             'canal': canales[canal], 'origen': origenes[origen], 'conversaciones': len(convs),
             'con_telefono': sum(1 for c in convs if c.telefono_verificado),
@@ -180,7 +190,7 @@ def _origenes(conversaciones) -> list:
     return sorted(filas, key=lambda f: (-f['conversaciones'], f['canal'], f['origen']))
 
 
-def _por_anuncio(conversaciones) -> list:
+def _por_anuncio(conversaciones, resultados) -> list:
     """Conversaciones nuevas agrupadas por el anuncio de Meta que las trajo,
     con cuántas acabaron en cotización y en pago. Las que no vienen de un
     anuncio (`referral` vacío) no entran: son el resto del tablero."""
@@ -190,7 +200,7 @@ def _por_anuncio(conversaciones) -> list:
             grupos.setdefault(conv.anuncio_id or conv.anuncio_url, []).append(conv)
     filas = []
     for clave, convs in grupos.items():
-        conversion = _conversion(convs)
+        conversion = _conversion(convs, resultados)
         filas.append({
             'anuncio_id': clave,
             'titulo': next((c.anuncio_titulo for c in convs if c.anuncio_titulo), ''),
@@ -221,6 +231,7 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
     # Un WhatsApp que nació del enlace de Messenger o Instagram es la misma persona: cuenta en la red que la trajo.
     nuevas = list(ConversacionWhatsApp.objects.filter(created_at__gte=desde, created_at__lt=hasta)
                   .exclude(origen='RED', redes__isnull=False).select_related('vinculada_a').distinct())
+    resultados = _resultados(nuevas)
     comentarios = ComentarioRed.objects.filter(created_at__gte=desde, created_at__lt=hasta)
     activas = mensajes.filter(direccion='ENTRADA').values('conversacion').distinct().count()
     bloqueadas = RespuestaBloqueada.objects.filter(created_at__gte=desde, created_at__lt=hasta)
@@ -240,9 +251,9 @@ def metricas_periodo(desde_fecha, hasta_fecha) -> dict:
         'canales': _canales(mensajes, respuestas_ia, comentarios),
         'comentarios': _comentarios(comentarios),
         'voz': _voz(mensajes),
-        'conversion': _conversion(nuevas),
-        'por_anuncio': _por_anuncio(nuevas),
-        'origenes': _origenes(nuevas),
+        'conversion': _conversion(nuevas, resultados),
+        'por_anuncio': _por_anuncio(nuevas, resultados),
+        'origenes': _origenes(nuevas, resultados),
         'seguimientos': ComunicacionCliente.objects.filter(
             tipo='SEGUIMIENTO', estado__in=('ENVIADO', 'ENTREGADO', 'ABIERTO'),
             fecha_envio__gte=desde, fecha_envio__lt=hasta).count(),
